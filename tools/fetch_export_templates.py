@@ -143,6 +143,7 @@ def main():
     parser.add_argument("--version", default="4.7.2-stable")
     parser.add_argument("--destination", type=Path, help="Override the exact Godot template-version directory")
     parser.add_argument("--list-only", action="store_true", help="Inspect central ZIP metadata without downloading template bodies")
+    parser.add_argument("--web-only", action="store_true", help="Fetch only the templates used by the single-threaded Web export")
     parser.add_argument("--timeout", type=float, default=40)
     parser.add_argument("--max-download-mib", type=int, default=192)
     args = parser.parse_args()
@@ -158,7 +159,8 @@ def main():
     with HttpRangeReader(source, args.timeout, args.max_download_mib * MIB) as remote:
         with zipfile.ZipFile(remote) as archive:
             entries = {}
-            for name in REQUIRED:
+            requested = ("version.txt", "web_nothreads_release.zip") if args.web_only else REQUIRED
+            for name in requested:
                 matches = [info for info in archive.infolist() if info.filename == f"templates/{name}"]
                 if len(matches) != 1:
                     raise ValueError(f"Expected one exact templates/{name} archive entry")

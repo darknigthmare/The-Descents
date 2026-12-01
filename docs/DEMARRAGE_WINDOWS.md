@@ -1,6 +1,6 @@
 # The Tower Descent — prototype 0.13.0
 
-Ce guide décrit la candidature v0.13.0, du toit 31 au relais du 17. Les cibles de distribution sont [Windows x86_64](https://github.com/darknigthmare/The-Descents/raw/refs/heads/feat/live-tower-collapse/releases/v0.13/TheTowerDescent-v0.13-Windows-x86_64.zip), [les sources Godot et documents](https://github.com/darknigthmare/The-Descents/raw/refs/heads/feat/live-tower-collapse/releases/v0.13/TheTowerDescent-v0.13-Godot-Source.zip) et [l’export Web](https://github.com/darknigthmare/The-Descents/raw/refs/heads/feat/live-tower-collapse/releases/v0.13/TheTowerDescent-v0.13-Web.zip). Leur vérification et leur publication finales restent en cours au statut candidat. Consultez [l’état de livraison](https://github.com/darknigthmare/The-Descents/blob/feat/live-tower-collapse/docs/ETAT_DE_LIVRAISON.md) pour connaître les fichiers effectivement disponibles et leur portée de vérification.
+Ce guide décrit la candidature v0.13.0, du toit 31 au relais du 17. Les cibles de distribution sont [Windows x86_64](../releases/v0.13/TheTowerDescent-v0.13-Windows-x86_64.zip), [les sources Godot et documents](../releases/v0.13/TheTowerDescent-v0.13-Godot-Source.zip) et [l’export Web](../releases/v0.13/TheTowerDescent-v0.13-Web.zip). Leur vérification et leur publication finales restent en cours au statut candidat. Consultez [l’état de livraison](ETAT_DE_LIVRAISON.md) pour connaître les fichiers effectivement disponibles et leur portée de vérification.
 
 ## Lancer l’intervention
 
@@ -189,7 +189,7 @@ Prototype solo sous **Godot 4.7.2**, du toit 31 au relais du 17, avec onze ident
 
 La campagne complète, les niveaux 16 à 1, les laboratoires profonds, l’Enfer, Alma, l’intérieur d’Hespérie et le futur portage UE5 restent à produire. Le Retranché et le Répondant n’ont pas de système de combat. La corde suit des segments locaux prédéfinis. La préparation de Jeanne reste une action de secours abstraite.
 
-Les contrôles finaux de la candidature sont en cours. Le chargement des ressources d’un export dans Godot Linux ne constitue pas une partie sur un PC Windows ni une exécution WebAssembly dans un navigateur. [L’état de livraison](https://github.com/darknigthmare/The-Descents/blob/feat/live-tower-collapse/docs/ETAT_DE_LIVRAISON.md) conserve les résultats et leurs limites ; `EXPORTS.md` décrit les formats prévus.
+Les contrôles finaux de la candidature sont en cours. Le chargement des ressources d’un export dans Godot Linux ne constitue pas une partie sur un PC Windows ni une exécution WebAssembly dans un navigateur. [L’état de livraison](ETAT_DE_LIVRAISON.md) conserve les résultats et leurs limites ; `EXPORTS.md` décrit les formats prévus.
 
 [Projet, sources et Bible sur GitHub](https://github.com/darknigthmare/The-Descents/tree/feat/live-tower-collapse)
 

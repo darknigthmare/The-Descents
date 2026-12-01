@@ -1,0 +1,105 @@
+name: Publier les éditions de Nacre
+
+on:
+  push:
+    branches: [main]
+    paths: ['.publication/nacre-release.json']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: nacre-release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    permissions:
+      contents: write
+    env:
+      GODOT_SHA256: cadd3204e728a35d3f13adb7fd0d7902636b79f6b95c40c265eb73b6c35329e4
+    steps:
+      - name: Récupérer les sources de la livraison
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+
+      - name: Vérifier la version et la publication existante
+        id: state
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          marker=.publication/nacre-release.json
+          TAG=$(jq -r .tag "$marker")
+          [[ "$TAG" =~ ^nacre-[1-9][0-9]*$ ]]
+          echo "TAG=$TAG" >> "$GITHUB_ENV"
+          grep -Fx "config/version=\"$(jq -r .version "$marker")\"" prototype/project.godot
+          refs=$(gh api "repos/$GITHUB_REPOSITORY/git/matching-refs/tags/$TAG")
+          if jq -e --arg ref "refs/tags/$TAG" 'any(.[]; .ref == $ref)' <<<"$refs" >/dev/null; then
+            test "$(gh api "repos/$GITHUB_REPOSITORY/commits/$TAG" --jq .sha)" = "$GITHUB_SHA"
+          fi
+          published=false
+          if gh release view "$TAG" --json isDraft,targetCommitish > "$RUNNER_TEMP/nacre-release.json"; then
+            if jq -e '.isDraft == false' "$RUNNER_TEMP/nacre-release.json" >/dev/null; then
+              resolved=$(gh api "repos/$GITHUB_REPOSITORY/commits/$TAG" --jq .sha)
+              test "$resolved" = "$GITHUB_SHA"
+              published=true
+            else
+              test "$(jq -r .targetCommitish "$RUNNER_TEMP/nacre-release.json")" = "$GITHUB_SHA"
+            fi
+          fi
+          echo "published=$published" >> "$GITHUB_OUTPUT"
+
+      - name: Installer Godot et ses modèles d’export
+        if: steps.state.outputs.published != 'true'
+        run: |
+          set -euo pipefail
+          curl --fail --location --retry 3 --output "$RUNNER_TEMP/godot.zip" \
+            https://github.com/godotengine/godot-builds/releases/download/4.7.2-stable/Godot_v4.7.2-stable_linux.x86_64.zip
+          echo "$GODOT_SHA256  $RUNNER_TEMP/godot.zip" | sha256sum --check -
+          unzip -q "$RUNNER_TEMP/godot.zip" -d "$RUNNER_TEMP/godot"
+          chmod +x "$RUNNER_TEMP/godot/Godot_v4.7.2-stable_linux.x86_64"
+          ln -s "$RUNNER_TEMP/godot/Godot_v4.7.2-stable_linux.x86_64" "$RUNNER_TEMP/godot/godot"
+          echo "$RUNNER_TEMP/godot" >> "$GITHUB_PATH"
+          python3 tools/fetch_export_templates.py --version 4.7.2-stable
+
+      - name: Construire et exercer les deux paquets
+        if: steps.state.outputs.published != 'true'
+        run: |
+          set -euo pipefail
+          output="$RUNNER_TEMP/nacre"
+          mkdir -p "$output/web" "$output/windows"
+          godot --headless --path prototype --editor --import
+          godot --headless --path prototype --export-release Web "$output/web/index.html"
+          godot --headless --path prototype --export-release 'Windows Desktop' "$output/windows/TheTowerDescent.exe"
+          for packed in "$output/web/index.pck" "$output/windows/TheTowerDescent.exe"; do
+            log="$RUNNER_TEMP/$(basename "$packed").log"
+            XDG_DATA_HOME=$(mktemp -d) godot --headless --fixed-fps 60 --main-pack "$packed" \
+              --script "$GITHUB_WORKSPACE/prototype/tests/test_exported_pack.gd" 2>&1 | tee "$log"
+            grep -E '^PASS exported pack: [0-9]+ checks' "$log"
+            if grep -Eq '^(SCRIPT ERROR|ERROR|WARNING):' "$log"; then exit 1; fi
+          done
+          python3 tools/package_nacre.py "$output" "$RUNNER_TEMP/downloads"
+
+      - name: Publier les trois archives et leurs empreintes
+        if: steps.state.outputs.published != 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          downloads="$RUNNER_TEMP/downloads"
+          if ! gh release view "$TAG" >/dev/null 2>&1; then
+            gh release create "$TAG" --draft --target "$GITHUB_SHA" \
+              --title "$(jq -r .name .publication/nacre-release.json)" --notes-file docs/Nacre/JOUER.md
+          fi
+          gh release view "$TAG" --json isDraft,targetCommitish \
+            | jq -e --arg sha "$GITHUB_SHA" '.isDraft and .targetCommitish == $sha'
+          gh release upload "$TAG" "$downloads"/*.zip "$downloads/SHA256SUMS.txt" --clobber
+          gh release download "$TAG" --dir "$RUNNER_TEMP/verify-release"
+          (cd "$RUNNER_TEMP/verify-release" && sha256sum --check "$downloads/SHA256SUMS.txt" && cmp SHA256SUMS.txt "$downloads/SHA256SUMS.txt")
+          gh release edit "$TAG" --draft=false

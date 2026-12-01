@@ -141,16 +141,16 @@ Les vérifications de packs montent les ressources avec Godot Linux ; elles n’
 
 ### Exports historiques du prototype 0.9
 
-**Moteur fixé : Godot 4.7.2 stable officiel — rendu Compatibility.** Ce guide décrit les formats, le contenu et les contrôles de la v0.9. Les résultats observés et les limites figurent dans [État de livraison](https://github.com/darknigthmare/The-Descents/blob/feat/live-tower-collapse/docs/ETAT_DE_LIVRAISON.md).
+**Moteur fixé : Godot 4.7.2 stable officiel — rendu Compatibility.** Ce guide décrit les formats, le contenu et les contrôles de la v0.9. Les résultats observés et les limites figurent dans [État de livraison](ETAT_DE_LIVRAISON.md).
 
 ## Formats de distribution
 
 | Format | Emplacement de livraison | Usage et contenu |
 | --- | --- | --- |
-| Windows x64 | [ZIP Windows v0.9](https://github.com/darknigthmare/The-Descents/raw/refs/heads/feat/live-tower-collapse/releases/The-Tower-Descent-v0.9-Windows-x64.zip) | Extraire puis lancer TheTowerDescent.exe ; guide et notices joints |
-| Sources | [ZIP Sources v0.9](https://github.com/darknigthmare/The-Descents/raw/refs/heads/feat/live-tower-collapse/releases/The-Tower-Descent-v0.9-Sources.zip) | Code, assets actifs, tests, guides, Bible source et preuves ; captures et Word/PDF courants |
+| Windows x64 | [ZIP Windows v0.9](../releases/The-Tower-Descent-v0.9-Windows-x64.zip) | Extraire puis lancer TheTowerDescent.exe ; guide et notices joints |
+| Sources | [ZIP Sources v0.9](../releases/The-Tower-Descent-v0.9-Sources.zip) | Code, assets actifs, tests, guides, Bible source et preuves ; captures et Word/PDF courants |
 | Web | dist/ | Chargeur, WebAssembly, paquet de ressources et licences à servir ensemble |
-| Bible | [Word v0.9](https://github.com/darknigthmare/The-Descents/raw/refs/heads/feat/live-tower-collapse/docs/The-Tower-Descent-Bible-v0.9.docx) · [PDF v0.9](https://github.com/darknigthmare/The-Descents/raw/refs/heads/feat/live-tower-collapse/docs/The-Tower-Descent-Bible-v0.9.pdf) | Volume complet de seize sources ; 186 pages PDF ; 186/186 pages PDF examinées ; Word contrôlé séparément sur 186 pages |
+| Bible | [Word v0.9](The-Tower-Descent-Bible-v0.9.docx) · [PDF v0.9](The-Tower-Descent-Bible-v0.9.pdf) | Volume complet de seize sources ; 186 pages PDF ; 186/186 pages PDF examinées ; Word contrôlé séparément sur 186 pages |
 
 Windows embarque son paquet de ressources dans l’exécutable. La distribution Web figure dans `dist/` au commit de livraison ; elle n’est pas incluse dans le ZIP Sources. Ce dossier n’établit pas à lui seul qu’un site public a été déployé. Le [rapport final des archives](../releases/VERIFICATION_V0.9.json) est produit après l’emballage et reste accessible séparément.
 
@@ -208,4 +208,4 @@ Godot et Open Sans accompagnent les exports avec leurs notices. Les archives 0.1
 
 Le pipeline conserve les preuves et les fichiers de plateforme dans un artefact Actions avant publication. Il ne pousse ses sorties que si la branche pointe encore sur le commit demandé. Une évolution concurrente conserve cet artefact sans forcer l’historique. L’exécutable Windows reste dans l’artefact et le ZIP Windows ; il n’est pas ajouté individuellement au dépôt.
 
-La [procédure complète v0.9](https://github.com/darknigthmare/The-Descents/blob/feat/live-tower-collapse/docs/VALIDATION_V0.9.md), le [catalogue des captures](https://github.com/darknigthmare/The-Descents/blob/feat/live-tower-collapse/docs/CAPTURES_V0.9.md) et [l’état de livraison](https://github.com/darknigthmare/The-Descents/blob/feat/live-tower-collapse/docs/ETAT_DE_LIVRAISON.md) relient les rapports dans `docs/validation/v0.9` et le contrôle final `releases/VERIFICATION_V0.9.json`.
+La [procédure complète v0.9](VALIDATION_V0.9.md), le [catalogue des captures](CAPTURES_V0.9.md) et [l’état de livraison](ETAT_DE_LIVRAISON.md) relient les rapports dans `docs/validation/v0.9` et le contrôle final `releases/VERIFICATION_V0.9.json`.
