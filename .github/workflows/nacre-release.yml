@@ -103,3 +103,27 @@ jobs:
           gh release download "$TAG" --dir "$RUNNER_TEMP/verify-release"
           (cd "$RUNNER_TEMP/verify-release" && sha256sum --check "$downloads/SHA256SUMS.txt" && cmp SHA256SUMS.txt "$downloads/SHA256SUMS.txt")
           gh release edit "$TAG" --draft=false
+
+      - name: Actualiser la copie Web du dépôt avec les fichiers distribués
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          published_dir="$RUNNER_TEMP/published-web"
+          gh release download "$TAG" --pattern '*-Web.zip' --pattern 'SHA256SUMS.txt' --dir "$published_dir"
+          web_zip=$(basename "$published_dir"/*-Web.zip)
+          (cd "$published_dir" && awk -v file="$web_zip" '$2==file {print; n++} END {exit n!=1}' SHA256SUMS.txt | sha256sum --check --strict -)
+          unzip -q "$published_dir/$web_zip" 'The-Tower-Descent/index.*' -d "$published_dir"
+          gh auth setup-git --hostname github.com
+          git fetch --no-tags --depth=1 origin main
+          current=$(git rev-parse FETCH_HEAD)
+          if ! git diff --quiet "$GITHUB_SHA" "$current" -- prototype tools/package_nacre.py .publication/nacre-release.json dist; then
+            echo "Les sources ou la distribution ont changé depuis cette construction. La release vérifiée reste disponible."
+            exit 0
+          fi
+          git switch --detach "$current"
+          cp "$published_dir"/The-Tower-Descent/index.* dist/
+          git add -- dist/index.*
+          if git diff --cached --quiet; then exit 0; fi
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m "Actualiser le jeu Web distribué pour $TAG"
+          git push origin HEAD:refs/heads/main

@@ -583,7 +583,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("coastal_survey"):
 		if coastal_scope.visible:
 			coastal_scope.close_scope()
-		elif player.nearest_floor() == 31 and player.is_at_landing():
+		elif _can_use_coastal_scope():
 			coastal_scope.open_scope(player.camera,world,player)
 		get_viewport().set_input_as_handled()
 		return
@@ -1695,9 +1695,22 @@ func _process_continuation(delta: float) -> void:
 			_save_checkpoint(25)
 
 
+func _can_use_coastal_scope() -> bool:
+	if player.nearest_floor() != 31 or player.on_rope:
+		return false
+	if player.is_at_landing():
+		return true
+	if not player.is_on_floor():
+		return false
+	# The lookout sits above the campaign's normal rescue landing.
+	var feet: Vector3 = player.global_position
+	var ray := PhysicsRayQueryParameters3D.create(feet + Vector3.UP * 0.12, feet - Vector3.UP * 0.16, 1, [player.get_rid()])
+	var hit := player.get_world_3d().direct_space_state.intersect_ray(ray)
+	return not hit.is_empty() and hit.collider.is_in_group(&"coastal_lookout_deck")
+
 func _physics_process(delta: float) -> void:
 	if is_instance_valid(coastal_scope) and coastal_scope.visible:
-		if player.nearest_floor() == 31 and player.is_at_landing():
+		if _can_use_coastal_scope():
 			coastal_scope.update_scope(str(world.atmosphere.snapshot().weather_label))
 		else:
 			coastal_scope.close_scope()

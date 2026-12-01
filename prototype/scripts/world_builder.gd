@@ -918,7 +918,37 @@ func _build_roof() -> Dictionary:
 	for pos in [Vector3(8,45,-6),Vector3(-7,45,7)]:
 		_light(roof,pos,Color("eabb83"),1.6,13)
 	Presentation.roof_dressing(self, roof)
+	_build_coastal_lookout(roof)
 	return {"helicopter":helicopter,"rotor":rotor}
+
+func _build_coastal_lookout(roof: Node3D) -> void:
+	var deck := Node3D.new()
+	deck.name = "BelvedereSud"
+	roof.add_child(deck)
+	deck.position = Vector3(-27.5, 42.0, 16.0)
+	# The ramp is flush at both ends so a rescuer can walk onto the watch
+	# platform. A short overhang clears the tower cornice below the binoculars.
+	var rise := 1.5
+	var run := 6.0
+	var pitch := -atan(rise / run)
+	var ramp_length := Vector2(run, rise).length()
+	var ramp := _box(deck, Vector3(0, rise * 0.5 - 0.10, run * 0.5), Vector3(3.0, 0.20, ramp_length), materials["metal"], true)
+	ramp.rotation.x = pitch
+	var landing := _box(deck, Vector3(0, rise - 0.11, 8.27), Vector3(3.0, 0.22, 4.56), materials["metal"], true)
+	landing.get_child(0).add_to_group(&"coastal_lookout_deck")
+	for side: float in [-1.0, 1.0]:
+		var x := side * 1.5
+		var handrail := _box(deck, Vector3(x, rise * 0.5 + 1.0, run * 0.5), Vector3(0.10, 0.10, ramp_length), materials["yellow"], true)
+		handrail.rotation.x = pitch
+		_box(deck, Vector3(x, rise + 1.0, 8.3), Vector3(0.10, 0.10, 4.64), materials["yellow"], true)
+		for height_and_z: Vector2 in [Vector2(0.0, 0.0), Vector2(rise * 0.5, 3.0), Vector2(rise, 6.0), Vector2(rise, 10.58)]:
+			_box(deck, Vector3(x, height_and_z.x + 0.5, height_and_z.y), Vector3(0.10, 1.05, 0.10), materials["metal"], true)
+		_box(deck, Vector3(x, rise + 0.15, 8.3), Vector3(0.10, 0.3, 4.64), materials["metal"], true)
+	_box(deck, Vector3(0, rise + 0.09, 10.55), Vector3(3.05, 0.18, 0.08), materials["metal"], true)
+	_box(deck, Vector3(0, rise + 1.0, 10.60), Vector3(3.1, 0.10, 0.10), materials["yellow"], true)
+	var sign := _box(deck, Vector3(-1.5, 1.35, 0.1), Vector3(1.45, 0.62, 0.09), materials["dark"])
+	var inscription := _label(sign, Vector3(0, 0, -0.05), "VEILLE CÔTIÈRE\nGARE MARITIME", 44, Color("f1e5c6"), 0.003, false)
+	inscription.rotation.y = PI
 
 func _build_roof_reception(roof: Node3D) -> void:
 	roof_medical_group = Node3D.new()

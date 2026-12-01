@@ -12,6 +12,7 @@ const RIDGE_SUMMIT := Vector2(-100.0, -100.0)
 const LIGHTHOUSE := Vector2(-155.0, -78.0)
 const PALACE := Vector2(119.0, 108.0)
 const MARINA := Vector2(-72.0, 68.0)
+const FERRY_LIGHT := Vector3(-29.5, SEA_Y + 10.4, 84.0)
 const LIMESTONE := Color("#e1d6bc")
 const IVORY := Color("#efe6cd")
 const ROSE := Color("#cdab96")
@@ -36,6 +37,7 @@ static func landmarks() -> Dictionary:
 		"phare": Vector3(LIGHTHOUSE.x, ground_height(LIGHTHOUSE) + 26.0, LIGHTHOUSE.y),
 		"palace": Vector3(PALACE.x, SEA_Y + 29.0, PALACE.y),
 		"marina": Vector3(MARINA.x, SEA_Y + 3.0, MARINA.y),
+		"gare_maritime": FERRY_LIGHT,
 		"crete": Vector3(RIDGE_SUMMIT.x,ground_height(RIDGE_SUMMIT)+0.40,RIDGE_SUMMIT.y),
 		"promenade": Vector3(-58.0,SEA_Y + 3.2,40.0)
 	}
@@ -77,6 +79,7 @@ func build() -> void:
 	add_child(terrain)
 	_resort_districts()
 	_build_marina()
+	_build_ferry_landing()
 	_build_palace()
 	_build_lighthouse()
 	_plant_headland()
@@ -356,6 +359,62 @@ func _build_marina() -> void:
 	_put("Maconnerie",Vector3(45,SEA_Y+4.7,46),Vector3(15,1.3,5),CONCRETE,Basis(Vector3.BACK,-0.31))
 	for x in [12.0,30.0,51.0]:
 		_block(Vector3(x,SEA_Y+0.3,46),Vector3(1.7,13.6,3.4),CONCRETE)
+
+func _build_ferry_landing() -> void:
+	# The high quay joins the last dry slab of the promenade at z=44.
+	# Its damaged boarding ramp reaches a pontoon whose deck is under water.
+	var quay := Vector3(FERRY_LIGHT.x, SEA_Y + 1.55, 68.0)
+	_block(quay, Vector3(9.2, 1.2, 48.0), CONCRETE)
+	for side: float in [-1.0, 1.0]:
+		var x := quay.x + side * 4.25
+		_block(Vector3(x, quay.y + 0.63, quay.z), Vector3(0.38, 0.09, 47.7), IVORY)
+		for z: float in [46.0, 60.0, 74.0, 90.0]:
+			_beam(Vector3(x, SEA_Y - 9.0, z), Vector3(x, SEA_Y + 2.75, z), 0.47, INK)
+
+	# A butterfly canopy on one row of branching columns shelters the benches.
+	for side: float in [-1.0, 1.0]:
+		_put("Maconnerie", Vector3(quay.x + side * 2.45, SEA_Y + 7.45, 72.0),
+			Vector3(5.05, 0.46, 16.5), JADE, Basis(Vector3.BACK, side * 0.20))
+		_block(Vector3(quay.x + side * 4.9, SEA_Y + 7.95, 72.0), Vector3(0.22, 0.58, 16.5), IVORY)
+		_block(Vector3(quay.x + side * 2.4, SEA_Y + 2.8, 72.0), Vector3(0.9, 0.75, 6.5), TIMBER)
+	for z: float in [66.0, 72.0, 78.0]:
+		var joint := Vector3(quay.x, SEA_Y + 5.1, z)
+		_beam(Vector3(quay.x, SEA_Y + 2.15, z), joint, 0.29, IVORY)
+		for side: float in [-1.0, 1.0]:
+			_beam(joint, Vector3(quay.x + side * 3.6, SEA_Y + 7.4, z), 0.17, IVORY)
+
+	var ramp_pitch := 0.24
+	var ramp_axes := Basis(Vector3.RIGHT, ramp_pitch)
+	var hinge := Vector3(quay.x, SEA_Y + 2.0, 92.0)
+	var ramp_end := hinge + ramp_axes * Vector3(0.0, 0.0, 12.0)
+	_put("Maconnerie", (hinge + ramp_end) * 0.5, Vector3(4.4, 0.34, 12.0), TIMBER, ramp_axes)
+	for side: float in [-1.0, 1.0]:
+		var rail := Vector3(side * 2.15, 1.02, 0.0)
+		_beam(hinge + rail, ramp_end + rail, 0.11, IVORY)
+		for t: float in [0.0, 0.5, 1.0]:
+			var foot := hinge.lerp(ramp_end, t) + Vector3.RIGHT * rail.x
+			_beam(foot, foot + Vector3.UP * rail.y, 0.11, IVORY)
+	_block(ramp_end + Vector3(0, -0.43, 2.8), Vector3(11.5, 0.8, 6.4), CONCRETE)
+
+	# The fixed amber berth light is the precise optical target from Aube.
+	_beam(Vector3(FERRY_LIGHT.x, SEA_Y + 2.15, FERRY_LIGHT.z), FERRY_LIGHT, 0.29, INK)
+	_put("Maconnerie", FERRY_LIGHT - Vector3.UP * 1.8, Vector3(3.6, 1.45, 0.56), IVORY)
+	_put("Balises", FERRY_LIGHT, Vector3(1.5, 1.3, 1.5), Color("#ffda90"))
+
+	# A stranded passenger catamaran lists towards its quay. Its twin bows,
+	# long saloon and wheelhouse distinguish it from the nearby sailing boats.
+	var keel := Vector3(quay.x + 10.3, SEA_Y + 0.35, 89.0)
+	var heel := Basis(Vector3.UP, -0.07) * Basis(Vector3.BACK, 0.09)
+	for side: float in [-1.0, 1.0]:
+		_put("Coques", keel + heel * Vector3(side * 2.75, 0, 0), Vector3(2.9, 3.0, 20.8), IVORY, heel)
+	_put("Maconnerie", keel + heel * Vector3.UP * 1.15, Vector3(7.9, 0.77, 16.8), COPPER, heel)
+	_put("Maconnerie", keel + heel * Vector3(0, 2.49, 0.2), Vector3(6.65, 1.92, 13.8), INK, heel)
+	_put("Maconnerie", keel + heel * Vector3(0, 3.55, 0.2), Vector3(7.5, 0.32, 14.65), IVORY, heel)
+	for z: float in [-5.8, -2.4, 1.0, 4.4]:
+		for side: float in [-1.0, 1.0]:
+			_put("Maconnerie", keel + heel * Vector3(side * 3.34, 2.47, z), Vector3(0.21, 1.9, 0.27), IVORY, heel)
+	_put("Maconnerie", keel + heel * Vector3(0, 4.17, -3.8), Vector3(4.4, 1.13, 4.2), JADE, heel)
+	_put("Maconnerie", keel + heel * Vector3(0, 4.83, -3.8), Vector3(4.85, 0.24, 4.7), IVORY, heel)
 
 func _build_lighthouse() -> void:
 	var base_y := ground_height(LIGHTHOUSE)

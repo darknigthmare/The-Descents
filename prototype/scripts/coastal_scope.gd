@@ -9,7 +9,7 @@ const MAGNIFICATION := 4.0
 const MAX_ANGLE := 1.65
 const NAMES := {
 	"phare":"Phare de Nacre", "marina":"Marina", "palace":"Palace",
-	"crete":"Crête de Nacre", "promenade":"Promenade"
+	"crete":"Crête de Nacre", "promenade":"Promenade", "gare_maritime":"Gare maritime"
 }
 const CARDINAL := ["N","NE","E","SE","S","SO","O","NO"]
 const TEXT := Color("e3f0ed")

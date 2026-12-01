@@ -1,6 +1,6 @@
 # The Tower Descent · Île de Nacre
 
-**Édition Nacre 3.** Cette édition reprend la campagne Aube A16.2, du restaurant du 30 au terrain de sport du 16. Le premier plan de l’approche présente les deux tours et la ville côtière inondée. Lors d’une première partie, l’ouverture, le menu et le déploiement utilisent le même monde 3D pour la graine proposée.
+**Édition Nacre 4 · Gare maritime.** Cette édition reprend la campagne Aube A16.2, du restaurant du 30 au terrain de sport du 16. Le premier plan de l’approche présente les deux tours et la ville côtière inondée. Lors d’une première partie, l’ouverture, le menu et le déploiement utilisent le même monde 3D pour la graine proposée.
 
 ## Démarrer
 
@@ -12,7 +12,13 @@
 
 Sur Web, le lanceur utilise la même adresse locale que l’édition Aube A16.2. Pour retrouver une partie, utiliser le même navigateur et son même profil. Si le lanceur d’une autre version est encore ouvert, fermer d’abord sa fenêtre.
 
-## Voir le nouveau littoral
+## Repérer la gare maritime
+
+Après **Commencer l’intervention** puis **Déployer Alpha**, rejoignez le côté sud du toit d’Aube. Suivez le panneau **Veille côtière · Gare maritime** et montez la rampe à garde-corps jaunes. Avancez jusqu’à la rambarde au bout du belvédère, puis regardez vers le bas, presque plein sud.
+
+Appuyez sur **B** et centrez la balise ambrée au bout du quai. Depuis la rambarde, les jumelles affichent **Gare maritime**, à environ **182°** et **176 m**. Cherchez la toiture turquoise à deux pans, la passerelle dont l’extrémité disparaît sous l’eau et le catamaran incliné contre le quai. **B** ou **Échap** permet de revenir à la vue normale.
+
+## Voir le littoral
 
 Au menu principal, choisir **Commencer l’intervention**, puis **Déployer Alpha**. L’approche survole l’île avant de déposer les deux équipes. Depuis le toit d’Aube, rejoindre le parapet nord-ouest pour voir le phare et la crête. Au sud-ouest, on distingue les quais et les pontons de la marina. La coupole du palace se trouve sur l’autre rive de la baie, au sud-est.
 

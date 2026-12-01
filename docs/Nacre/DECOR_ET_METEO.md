@@ -8,6 +8,7 @@ Le même littoral sert au vol d’approche, aux vues depuis les étages et à la
 | --- | --- |
 | Crête au nord-ouest | Relief volcanique, ressauts de basalte, végétation et phare. Le sommet et la lanterne forment deux repères différents aux jumelles. |
 | Marina au sud-ouest | Bassin, capitainerie, passerelle, pontons, voiliers et brèche dans la digue. Une marque cylindrique et une marque conique indiquent le chenal. |
+| Gare maritime au sud | Un quai sur pilotis prolonge la promenade. Son auvent abrite les bancs. À côté du catamaran échoué, la passerelle d’embarquement plonge vers un ponton submergé. Depuis la rambarde du belvédère d’Aube, sa balise ambrée se trouve à environ 176 m et au relèvement 182°. |
 | Quartiers et promenade | Les rues et les trottoirs suivent les altitudes. Des tronçons disparaissent sous la mer. Les hôtels, terrasses et résidences occupent plusieurs hauteurs au-dessus du rivage. |
 | Rive sud-est | La coupole et les ailes du palace émergent de la baie. |
 | Aube | La façade reprend les dalles de 48 × 48 m, un socle partiellement noyé, un hall à colonnes et une porte-cochère. Les chambres et les fenêtres du parcours de secours restent visibles depuis le bâtiment. |
