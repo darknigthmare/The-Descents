@@ -1,5 +1,6 @@
 extends Node3D
 
+const Dimensions = preload("res://scripts/tower_dimensions.gd")
 const Generator = preload("res://scripts/floor_generator.gd")
 const World = preload("res://scripts/world_builder.gd")
 const Player = preload("res://scripts/player_controller.gd")
@@ -48,6 +49,7 @@ var world: Node3D
 # Only a blank cinematic/menu preview can become a new mission in place.
 var blank_preview: bool = false
 var player: CharacterBody3D
+var scope_from_lookout := false
 var coastal_scope: Control
 var hud: CanvasLayer
 var menu_camera: Camera3D
@@ -548,7 +550,7 @@ func _save_checkpoint(floor_number: int) -> bool:
 	var error: Error = Save.save_data(data, save_path)
 	if error == OK:
 		checkpoint_floor = floor_number
-		_notify("Point sûr enregistré  ·  %s" % ("toit" if floor_number == 31 else "étage %d" % floor_number))
+		_notify("Point sûr enregistré  ·  %s" % Dimensions.wayfinding_label(floor_number))
 		return true
 	else:
 		_notify("Sauvegarde impossible : poursuivez cette session ou vérifiez le dossier utilisateur.")
@@ -616,6 +618,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		if coastal_scope.visible:
 			coastal_scope.close_scope()
 		elif _can_use_coastal_scope():
+			scope_from_lookout = _on_coastal_lookout()
 			coastal_scope.open_scope(player.camera,world,player)
 		get_viewport().set_input_as_handled()
 		return
@@ -728,9 +731,15 @@ func _render_prologue() -> void:
 	if shot in ["approach_wave", "impact"]:
 		var travel: float = frame.wave
 		world.sample_prologue_coast(&"wave", travel)
-		var pan := 0.38 if reduced_motion else smoothstep(0.0, 1.0, travel)
-		camera_pose = {"position": Vector3(237, -59, 218).lerp(Vector3(190, -50, 173), pan),
-			"target": Vector3(-29, -129, 120).lerp(Vector3(-35, -123, 51), pan), "fov": 58.0}
+		var pan := 0.38 if reduced_motion else smoothstep(0.0, 1.0, float(frame.local))
+		var datum: float = world.Island.SEA_Y
+		if shot == "approach_wave":
+			camera_pose = {"position": Vector3(350, datum + 160, 180).lerp(Vector3(306, datum + 164, 134), pan),
+				"target": Vector3(-18, datum + 40, 125).lerp(Vector3(-25, datum + 44, 74), pan), "fov": 64.0}
+		else:
+			# A second camera on the same side of the harbour sees the face hit the quay.
+			camera_pose = {"position": Vector3(205, datum + 114, 58),
+				"target": Vector3(-10, datum + 34, 165).lerp(Vector3(-15, datum + 40, 118), pan), "fov": 66.0}
 	elif shot in ["briefing", "alert"]:
 		world.sample_prologue_coast(&"typhoon", frame.storm)
 	else:
@@ -1172,7 +1181,7 @@ func _interact_node(object: Node3D) -> void:
 					_notify("Le treuil est déjà en mouvement.")
 					return
 				if int(carried.get_meta("floor", 0)) != floor_number:
-					_notify("Ramenez %s à la balise de l’étage %d." % [str(carried.get_meta("title", "le rescapé")), int(carried.get_meta("floor", 0))])
+					_notify("Ramenez %s à la balise du secteur A%d." % [str(carried.get_meta("title", "le rescapé")), int(carried.get_meta("floor", 0))])
 					return
 				_start_hoist(carried, floor_number)
 			elif is_instance_valid(hoisting):
@@ -1240,7 +1249,7 @@ func _interact_node(object: Node3D) -> void:
 				_notify("Avant de clore l’intervention, établissez le contact visuel avec Bravo à la baie Est du 29.")
 			else:
 				_save_checkpoint(25)
-				_notify("Refuge enregistré. %d personne(s) attendent encore votre aide aux étages 30, 28 ou 26." % (3 - rescued.size()))
+				_notify("Refuge enregistré. %d personne(s) attendent encore votre aide dans les secteurs A30, A28 ou A26." % (3 - rescued.size()))
 		"continuation_escort":
 			_interact_escort(object)
 		"continuation_evidence":
@@ -1369,12 +1378,13 @@ func _update_hud() -> void:
 	var spec: Dictionary = _floor_spec(floor_number)
 	var display_names: Dictionary = {31:"Poste de commandement",30:"Restaurant panoramique",29:"Suites de Nacre",28:"Bureaux et archives",27:"Jardin des enfants",26:"Spa et piscine",25:"Refuge technique",24:"Centre de congrès",23:"Histoire de Nacre",22:"Galerie des Alizés",21:"Cuisines de service",20:"Refuge des équipes",19:"Résidences hautes",18:"Duplex de Nacre",17:"Télécommunications"}
 	var name_text: String = display_names.get(floor_number, "Puits de rappel")
-	hud.location_label.text = ("TOIT" if floor_number == 31 else "ÉTAGE %02d" % floor_number) + "  ·  " + name_text
+	hud.sector_label.text = "SECOURS  /  TOUR AUBE     •     SECTEUR A%d" % floor_number
+	hud.location_label.text = ("TOIT" if floor_number == 31 else "ÉTAGE %d" % Dimensions.physical_storey(floor_number)) + "  ·  " + name_text
 	if not stair_route.is_empty():
-		hud.location_label.text = "ESCALIER %d ↔ %d  ·  Liaison locale" % [int(stair_route["upper"]), int(stair_route["lower"])]
+		hud.location_label.text = "ESCALIER %d ↔ %d  ·  Liaison locale" % [Dimensions.physical_storey(stair_route["upper"]), Dimensions.physical_storey(stair_route["lower"])]
 	var atmosphere: String = "LIAISON RADIO ACTIVE"
 	if player.on_rope:
-		atmosphere = "RAPPEL %d ↔ %d  /  %s" % [int(rope_state.get("upper", 0)), int(rope_state.get("lower", 0)), "DESCENDEUR VERROUILLÉ" if bool(rope_state.get("locked", false)) else "LIGNE LOCALE"]
+		atmosphere = "RAPPEL A%d ↔ A%d  /  %s" % [int(rope_state.get("upper", 0)), int(rope_state.get("lower", 0)), "DESCENDEUR VERROUILLÉ" if bool(rope_state.get("locked", false)) else "LIGNE LOCALE"]
 	elif not stair_route.is_empty():
 		atmosphere = "ESCALIER PRATICABLE  /  RETOUR POSSIBLE"
 	elif spec.get("hazard", "none") == "smoke":
@@ -1394,7 +1404,7 @@ func _update_hud() -> void:
 	if commerce.phase != "dormant" and not player.on_rope and stair_route.is_empty():
 		if floor_number == 20: atmosphere = "REFUGE 20 · LIAISON ACTIVE" if commerce.has_action("relay") else "REFUGE 20 · RELAIS À RÉTABLIR"
 		elif is_instance_valid(commerce_visuals) and commerce_visuals.smoke_exposure(player.global_position): atmosphere = "FUMÉE LOCALE · ISOLER PUIS CONTENIR LE FOYER"
-	hud.depth_label.text = "ALT. %d m  ·  %s" % [int(player.position.y + 132), atmosphere]
+	hud.depth_label.text = "ALT. %d m  ·  %s" % [roundi(player.position.y - (World.Island.SEA_Y + World.Island.ORDINARY_TIDE_OFFSET)), atmosphere]
 	hud.health_bar.value = health
 	hud.oxygen_bar.value = oxygen
 	hud.stress_bar.value = stress
@@ -1434,9 +1444,9 @@ func _update_hud() -> void:
 	elif incident.phase == "intact" and "survivor_30" in rescued:
 		hud.mission_label.text = "Rejoindre la baie Est du 29 et regarder l’équipe Bravo."
 	elif rescued.size() >= 3:
-		hud.mission_label.text = "Activer le relais du refuge sécurisé à l’étage 25."
+		hud.mission_label.text = "Activer le relais du refuge sécurisé en A25."
 	else:
-		hud.mission_label.text = "Secourir les personnes aux étages 30, 28 et 26."
+		hud.mission_label.text = "Secourir les personnes dans les secteurs A30, A28 et A26."
 	if arrival_playing:
 		hud.prompt_label.text = "E  Passer l’approche et rejoindre l’équipe sur le toit"
 	elif player.on_rope:
@@ -1510,15 +1520,16 @@ func _update_hud() -> void:
 	if residential.phase != "dormant": map_floors.append_array([19,18,17])
 	for n: int in map_floors:
 		var title: String = {31:"TOIT",30:"RESTAURANT",29:"SUITES",28:"ARCHIVES",27:"JARDIN",26:"SPA",25:"REFUGE",24:"CONGRÈS",23:"EXPOSITION",22:"GALERIE",21:"CUISINES",20:"REFUGE",19:"RÉSIDENCES",18:"DUPLEX",17:"TÉLÉCOMS"}[n]
-		rows.append(("▸ " if n == floor_number else "  ") + str(n) + "  " + title + ("  ✓" if "survivor_%d" % n in rescued else ""))
+		var reference := "A31" if n == 31 else "A%d  %d" % [n, Dimensions.physical_storey(n)]
+		rows.append(("▸ " if n == floor_number else "  ") + reference + "  " + title + ("  ✓" if "survivor_%d" % n in rescued else ""))
 	hud.floor_map.text = "\n".join(rows)
 
 func _journal_content() -> String:
 	var text: String = "OPÉRATION ORPHÉE — GRAINE %d\n\n" % current_seed
-	text += "Votre mission : secourir les personnes des étages 30, 28 et 26, puis rejoindre le refuge 25. Les treuils évacuent les rescapés au toit ; les hélicoptères attendent une accalmie.\n\n"
+	text += "Votre mission : secourir les personnes des secteurs A30, A28 et A26, puis rejoindre le refuge 25. Les treuils évacuent les rescapés au toit ; les hélicoptères attendent une accalmie.\n\n"
 	text += "RESCAPÉS AU POSTE DE SECOURS : %d / 3\n" % rescued.size()
 	for record: Array in [["survivor_30", "Ana Rios", 30], ["survivor_28", "Samuel Breton", 28], ["survivor_26", "Nora Haddad", 26]]:
-		text += "%s — %s\n" % [record[1], "réception confirmée, à l’abri au toit" if record[0] in rescued else "à secourir, étage %d" % record[2]]
+		text += "%s — %s\n" % [record[1], "réception confirmée, à l’abri au toit" if record[0] in rescued else "à secourir, secteur A%d" % record[2]]
 	text += "\n"
 	if incident.phase == "aftermath":
 		text += "SITUATION STRUCTURELLE\nUne réplique a fait basculer Hespérie contre la façade Est d’Aube. Bravo ne répond plus ; son sort n’est pas confirmé. Le noyau, le treuil et le poste d’Aube restent opérationnels. Le passage Est du 28 est condamné : suivre le détour intérieur. Les victimes déjà réceptionnées restent à l’abri.\n\n"
@@ -1526,7 +1537,7 @@ func _journal_content() -> String:
 		text += "SITUATION STRUCTURELLE\nDeux tours debout à notre arrivée. Alpha intervient sur Aube ; Bravo vérifie des signaux dans Hespérie. Après le sauvetage d’Ana au 30, rejoindre la baie Est du 29 pour établir le contact visuel.\n\n"
 	for spec: Dictionary in floor_specs:
 		if "evidence_%d" % int(spec["number"]) in clues:
-			text += "%s — ÉTAGE %d\n%s\n\n" % [spec["evidence_title"], spec["number"], spec["evidence_text"]]
+			text += "%s — %s\n%s\n\n" % [spec["evidence_title"], Dimensions.wayfinding_label(spec["number"]), spec["evidence_text"]]
 	if clues.is_empty():
 		text += "Aucun indice collecté. Les documents sont éclairés d’une lueur bleue.\n\n"
 	text += "TRANSMISSIONS REÇUES\n"
@@ -1779,8 +1790,9 @@ func _process_continuation(delta: float) -> void:
 func _can_use_coastal_scope() -> bool:
 	if player.nearest_floor() != 31 or player.on_rope:
 		return false
-	if player.is_at_landing():
-		return true
+	return player.is_at_landing() or _on_coastal_lookout()
+
+func _on_coastal_lookout() -> bool:
 	if not player.is_on_floor():
 		return false
 	# The lookout sits above the campaign's normal rescue landing.
@@ -1791,7 +1803,8 @@ func _can_use_coastal_scope() -> bool:
 
 func _physics_process(delta: float) -> void:
 	if is_instance_valid(coastal_scope) and coastal_scope.visible:
-		if _can_use_coastal_scope():
+		var can_observe: bool = _on_coastal_lookout() if scope_from_lookout else _can_use_coastal_scope()
+		if can_observe:
 			coastal_scope.update_scope(str(world.atmosphere.snapshot().weather_label))
 		else:
 			coastal_scope.close_scope()

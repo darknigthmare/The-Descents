@@ -9,6 +9,7 @@ signal replay_requested
 signal menu_requested
 signal descent_requested
 
+const Dimensions = preload("res://scripts/tower_dimensions.gd")
 const Dossier = preload("res://scripts/mission_dossier.gd")
 const TITLE_FONT: Font = preload("res://assets/fonts/OpenSans-CondBold.ttf")
 const BODY_FONT: Font = preload("res://assets/fonts/OpenSans-Regular.ttf")
@@ -262,7 +263,7 @@ func _refresh() -> void:
 	metric_values[0].text = "%d / %d" % [model["total_received"], model["roster_total"]]
 	metric_values[1].text = "%d / %d" % [model["clue_count"], model["evidence_total"]]
 	metric_values[2].text = model["duration"]
-	metric_values[3].text = "TOIT" if model["floor"] == 31 else "ÉTAGE %d" % model["floor"]
+	metric_values[3].text = "TOIT" if model["floor"] == 31 else "ÉTAGE %d" % Dimensions.physical_storey(model["floor"])
 	if mode == "debrief":
 		var extended: bool = model.get("continuation_phase", "dormant") != "dormant"
 		var lower: bool = model.get("commerce_phase", "dormant") != "dormant"
@@ -285,13 +286,13 @@ func _refresh() -> void:
 		for index in range(mini(cards.size(), survivor_names.size())):
 			var row: Dictionary = cards[index]
 			survivor_names[index].text = row["name"]
-			survivor_statuses[index].text = str(row["status"]) if extended else "%s · ÉTAGE %d" % [row["status"], row["floor"]]
+			survivor_statuses[index].text = str(row["status"]) if extended else "%s · %s" % [row["status"], Dimensions.wayfinding_label(row["floor"])]
 			survivor_statuses[index].add_theme_color_override("font_color", TEAL if row["confirmed"] else GOLD)
 			survivor_details[index].text = row["detail"]
 		completion_text.text = "%s\n\n%s\n\n%s\n%s\n\nRESSOURCES AU REFUGE\nÉtat physique %d %% · Air %d %% · Tension %d %%\nAncrages %d · Fusées %d · Réserves ouvertes %d / 2\n\nCette intervention s’arrête au refuge 25. Le sort de Bravo et la suite de la descente restent ouverts." % [model["relay_title"], model["relay_text"], model["structure_title"], model["structure_text"], roundi(model["health"]), roundi(model["oxygen"]), roundi(model["stress"]), model["anchors"], model["flares"], model["supplies_count"]]
 		completion_text.scroll_to_line(0)
 		if extended:
-			completion_text.text = str(model["relay_title"]) + "\n\n" + str(model["relay_text"]) + "\n\nPOINT SÛR\nÉtage 23 · Compte rendu conservé. Le dossier permet de relire les cinq personnes prises en charge et les pièces effectivement recueillies."
+			completion_text.text = str(model["relay_title"]) + "\n\n" + str(model["relay_text"]) + "\n\nPOINT SÛR\nÉtage 123 · A23 · Compte rendu conservé. Le dossier permet de relire les cinq personnes prises en charge et les pièces effectivement recueillies."
 		else:
 			completion_text.text = completion_text.text.replace("Cette intervention s’arrête au refuge 25. Le sort de Bravo et la suite de la descente restent ouverts.", "Le bilan des secours supérieurs est acquis. Poursuivre au congrès ouvre l’escalier vers le 24 après enregistrement du nouveau point sûr. Le sort de Bravo reste inconnu.")
 		replay_button.disabled = not model["replay_available"]
@@ -316,7 +317,7 @@ func _refresh() -> void:
 		for index in range(model["route"].size()):
 			var row: Dictionary = model["route"][index]
 			var suffix: String = "  ·  ÉVAC." if row["confirmed"] else ""
-			route_rows[index].text = "%s  %02d  %s%s" % ["›" if row["current"] else "·", row["floor"], row["title"], suffix]
+			route_rows[index].text = "%s  A%02d  %s%s" % ["›" if row["current"] else "·", row["floor"], row["title"], suffix]
 			route_rows[index].add_theme_color_override("font_color", GOLD if row["current"] else (WHITE if row["seen"] else MUTED))
 			route_rows[index].show()
 		select_tab(selected_tab)

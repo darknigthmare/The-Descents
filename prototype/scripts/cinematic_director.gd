@@ -63,13 +63,13 @@ func presentation() -> Dictionary:
 func camera_sample(reduced_motion: bool = false, landing: Vector3 = Vector3(7,43.85,7), facing: Vector3 = Vector3(-0.6816,0,-0.7317), gameplay_fov: float = 76.0) -> Dictionary:
 	if mode == "boot":
 		var t: float = 0.5 if reduced_motion else smoothstep(0.0, 1.0, elapsed / BOOT_DURATION)
-		return {"position": Vector3(115,73,145).lerp(Vector3(84,64,105), t), "target": Vector3(16,-10,-4), "fov": 53.0}
+		return {"position": Vector3(-110,-35,740).lerp(Vector3(-70,-51,646), t), "target": Vector3(10,-214,-4), "fov": 53.0}
 	var shot: int = mini(3, int(elapsed / 7.0))
 	var local: float = clampf((elapsed - shot * 7.0) / 7.0, 0.0, 1.0)
 	var p: float = 0.5 if reduced_motion else smoothstep(0.0, 1.0, local)
 	match shot:
 		0:
-			return {"position": Vector3(198,98,262).lerp(Vector3(144,70,198), p), "target": Vector3(-20,-50,-18), "fov": 57.0}
+			return {"position": Vector3(128,85,736).lerp(Vector3(73,61,581), p), "target": Vector3(-3,-211,-7), "fov": 57.0}
 		1:
 			return {"position": Vector3(80,62,54).lerp(Vector3(40,54,46), p), "target": Vector3(16,45,0), "fov": 53.0}
 		2:
@@ -137,9 +137,9 @@ static func menu_context(data: Dictionary) -> Dictionary:
 	return {"id":"refuge" if complete else "roof" if floor_number == 31 else "floor", "floor":floor_number, "title": "INTERVENTION TERMINÉE" if complete else names.get(floor_number,"POINT SÛR"), "detail":"Le relais tient. La suite vous attend." if complete else "Signal dégradé. Les secours continuent." if after else "Alpha et Bravo sont en liaison.", "incident":"aftermath" if after else "intact", "rescued":data.get("rescued",[]).size(), "elapsed":float(data.get("elapsed",0.0))}
 
 static func menu_camera(context: Dictionary, time: float, reduced_motion: bool) -> Dictionary:
-	var position: Vector3 = Vector3(245,47,330)
-	var target: Vector3 = Vector3(-5,-57,-2)
-	var fov: float = 52.0
+	var position: Vector3 = Vector3(75,65,804)
+	var target: Vector3 = Vector3(-115,-222,-12)
+	var fov: float = 46.0
 	var floor_number: int = int(context.get("floor",31))
 	match str(context.get("id","approach")):
 		"roof":

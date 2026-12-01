@@ -2,6 +2,7 @@ extends CanvasLayer
 
 signal action(chosen: String)
 signal setting_changed(key: String, value: Variant)
+const Dimensions = preload("res://scripts/tower_dimensions.gd")
 const HEADING = preload("res://content/a16/fonts/OpenSans-CondBold.ttf")
 const TYPE = preload("res://content/a16/fonts/OpenSans-Regular.ttf")
 const TEXT := Color("f1efe7")
@@ -35,7 +36,7 @@ func _ready() -> void:
 	hud.add_child(top)
 	var stack := VBoxContainer.new()
 	top.add_child(stack)
-	compass = _label(stack,"AUBE  /  16     •     SPORTS ET LOISIRS",17,MINT,true)
+	compass = _label(stack,"AUBE  /  %s     •     SPORTS ET LOISIRS" % Dimensions.wayfinding_label(16).to_upper(),17,MINT,true)
 	objective_label = _label(stack,"",16,TEXT)
 	objective_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	var lower := VBoxContainer.new()
@@ -166,7 +167,7 @@ func panel(title:String, section:String, preferred_height:=525.0) -> void:
 	_resize()
 
 func map_panel(client: Vector3, from_pause: bool = false) -> void:
-	panel("Plan du palier","TOUR AUBE     /     NIVEAU 16",638)
+	panel("Plan du palier","TOUR AUBE     /     %s" % Dimensions.wayfinding_label(16).to_upper(),638)
 	map_view = preload("res://content/a16/plan.gd").new()
 	content.add_child(map_view)
 	map_view.mouse_filter=Control.MOUSE_FILTER_IGNORE

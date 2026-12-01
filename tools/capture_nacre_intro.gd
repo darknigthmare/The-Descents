@@ -19,5 +19,5 @@ func _capture() -> void:
 	mission._start_new(271104)
 	for frame in range(68 * 24):
 		await process_frame
-	print("CAPTURE_NACRE_5_COMPLETE")
+	print("CAPTURE_NACRE_COMPLETE")
 	quit()

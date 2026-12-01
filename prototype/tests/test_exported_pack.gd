@@ -5,6 +5,7 @@ extends SceneTree
 
 const Store = preload("res://scripts/save_store.gd")
 const Preferences = preload("res://scripts/preferences_store.gd")
+const TowerSurvey = preload("res://scripts/tower_dimensions.gd")
 const CoastalIsland = preload("res://scripts/nacre_island.gd")
 const CoastalScope = preload("res://scripts/coastal_scope.gd")
 const Director = preload("res://scripts/cinematic_director.gd")
@@ -69,7 +70,7 @@ func _run() -> void:
 	for tick: int in range(24): kit.advance(0.125, true, true)
 	_check(kit.charges_left() == 2 and "equipment_fire_28" in kit.completed, "Packed extinguisher action or receipt is missing.")
 	_check(not ResourceLoader.exists("res://tests/test_equipment.gd") and not ResourceLoader.exists("res://tests/test_rescue_assets_v011.gd"), "New developer tests shipped in the pack.")
-	_check(ProjectSettings.get_setting("application/config/version", "") == "0.13.0+nacre.5", "Packed project has the wrong application version.")
+	_check(ProjectSettings.get_setting("application/config/version", "") == "0.13.0+nacre.6", "Packed project has the wrong application version.")
 	_check(not ResourceLoader.exists("res://tests/test_save.gd") and not ResourceLoader.exists("res://tests/test_cinematic_integration.gd"), "Developer tests unexpectedly shipped inside the pack.")
 	var scene: PackedScene = load("res://scenes/main.tscn")
 	_check(scene != null, "The mounted pack has no loadable main scene.")
@@ -86,8 +87,10 @@ func _run() -> void:
 	_disable_ticks(mission)
 	await process_frame
 	_check(not mission.started and mission.hud.menu.visible and not mission.hud.cinematic.visible and mission.menu_context["id"] == "approach", "Packed scene failed to enter its accessible initial menu.")
+	_check(TowerSurvey.STOREYS == 130 and TowerSurvey.SUMMIT_Y - TowerSurvey.BASE_Y == 550.0 and TowerSurvey.gross_area(&"aube") == 1145208 and TowerSurvey.gross_area(&"hesperie") == 1126488, "Les deux enveloppes exportées doivent respecter le relevé de Nacre.")
+	_check(mission.world.get_node("water").position.y == CoastalIsland.SEA_Y, "Le niveau d’eau exporté doit correspondre au relevé des tours.")
 	_check(CoastalIsland.landmarks().has("gare_maritime") and CoastalScope.NAMES.get("gare_maritime") == "Gare maritime", "La gare maritime doit être identifiable dans les jumelles distribuées.")
-	_check(get_nodes_in_group(&"coastal_lookout_deck").size() == 1, "Le toit distribué doit contenir le palier praticable du belvédère.")
+	_check(get_nodes_in_group(&"coastal_lookout_deck").size() >= 2 and get_nodes_in_group(&"nacre_optical_glass").size() == 1, "Le toit distribué doit contenir le palier praticable du belvédère.")
 	_check(mission.world_data.get("helicopters", []).size() == 2 and mission.world_data.get("rotors", []).size() == 2, "Mounted resources lost one of the two rescue helicopters.")
 	_check(ResourceLoader.exists("res://scripts/rescue_presentation.gd") and ResourceLoader.exists("res://scripts/maritime_atmosphere.gd"), "The mounted pack lost the v0.6 rescue or atmosphere module.")
 	_check(ResourceLoader.exists("res://scripts/mission_dossier.gd") and ResourceLoader.exists("res://scripts/mission_dossier_panel.gd") and ResourceLoader.exists("res://scripts/epilogue_director.gd"), "The mounted pack lost a v0.7 dossier or epilogue module.")

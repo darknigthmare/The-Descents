@@ -1,4 +1,6 @@
 extends RefCounted
+
+const Island = preload("res://scripts/nacre_island.gd")
 ## The ocean shares a chart datum, mesh density and shader across both viewports.
 
 static func add_to(chart: Node3D) -> MeshInstance3D:
@@ -10,7 +12,7 @@ static func add_to(chart: Node3D) -> MeshInstance3D:
 	surface.shader = preload("res://shaders/water.gdshader")
 	var sea := MeshInstance3D.new()
 	sea.name = "water"
-	sea.position.y = -132.0
+	sea.position.y = Island.SEA_Y
 	sea.mesh = grid
 	sea.material_override = surface
 	sea.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF

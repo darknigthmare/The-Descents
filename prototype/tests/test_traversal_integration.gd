@@ -85,7 +85,7 @@ func _test_three_local_links() -> void:
 		_drive("move_back", 5, 0.10)
 		_check(not mission.player.can_exit_rope(), "%s: a suspended player could exit between floors." % route_id)
 		mission._update_hud()
-		_check(mission.hud.traversal_panel.visible and mission.hud.traversal_title.text.contains("%d ↔ %d" % [route["upper"], route["lower"]]), "%s: HUD omits the actual local route." % route_id)
+		_check(mission.hud.traversal_panel.visible and mission.hud.traversal_title.text.contains("A%d ↔ A%d" % [route["upper"], route["lower"]]), "%s: HUD omits the actual local route." % route_id)
 		_check(mission.hud.traversal_metrics.text.contains("m/s") and mission.hud.traversal_metrics.text.contains("Corde") and is_equal_approx(mission.hud.traversal_stamina.value, mission.player.stamina), "%s: HUD omits speed/rope length or shows stale stamina." % route_id)
 		if route_id == "R31_30":
 			_test_lock()
@@ -230,6 +230,9 @@ func _test_stair_checkpoint() -> void:
 	mission.traversal_checkpoint_pending = false
 	_check(mission._save_checkpoint(30), "Could not create the stable pre-stair checkpoint.")
 	var saved: PackedByteArray = FileAccess.get_file_as_bytes(SAVE)
+	mission._update_hud()
+	_check(mission.hud.location_label.text.begins_with("ÉTAGE 130") and mission.hud.sector_label.text.contains("A30"), "The restaurant must show its architectural storey and radio sector together.")
+	_check(Store.load_data(SAVE).get("floor") == 30, "The displayed storey must preserve the campaign checkpoint sector.")
 	# Initial fixture on the real half landing, not a fake numbered floor.
 	mission.player.position = Vector3(-1.3, 33.06, 10.8)
 	mission.player.velocity = Vector3.ZERO
@@ -240,7 +243,7 @@ func _test_stair_checkpoint() -> void:
 	mission._process(0.01)
 	_check(mission.last_floor == 30 and not 29 in mission.seen_floors, "An intermediate stair landing prematurely entered the lower floor.")
 	mission._update_hud()
-	_check(mission.hud.location_label.text.contains("ESCALIER 30 ↔ 29") and mission.hud.traversal_title.text == "ESCALIER 30 ↔ 29", "The intermediate stair HUD reports an already reached floor.")
+	_check(mission.hud.location_label.text.contains("ESCALIER 130 ↔ 129") and mission.hud.traversal_title.text == "ESCALIER A30 ↔ A29", "The intermediate stair HUD reports an already reached floor.")
 	_check(not mission.hud.traversal_stamina.visible and mission.hud.prompt_label.text.contains("deux étages"), "The stair HUD displays rope endurance or hides the local-link rule.")
 	stair_driver = PhysicalRoutes.StairDriver.new()
 	root.add_child(stair_driver)

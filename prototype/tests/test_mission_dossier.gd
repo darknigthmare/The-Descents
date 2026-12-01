@@ -49,6 +49,7 @@ func _test_projection() -> void:
 		_check(str(model["pages"]["situation"]).contains(name_value), "Situation omits %s." % name_value)
 	_check(str(model["pages"]["situation"]).contains("réception confirmée"), "The situation omits the confirmed rooftop receipt.")
 	_check(str(model["pages"]["situation"]).contains("TRANSMISSIONS REÇUES"), "The initial page does not expose the received-radio excerpt.")
+	_check(str(model["pages"]["situation"]).contains("Étage 130 · A30") and Dossier._floor_label(16) == "Étage 116 · A16" and Dossier._floor_label(31) == "Toit · A31", "Route bearings must distinguish rescue sectors from storeys, including the roof.")
 	_check(model["duration"] == "03:00" and model["floor"] == 29 and model["checkpoint_floor"] == 30, "The dossier confused current location, elapsed or safe checkpoint.")
 	_check(model["route"].size() == 7 and model["route"][2]["current"] and not model["route"][6]["seen"], "The descent axis invents visits or loses current location.")
 	model["survivors"][0]["name"] = "Changed copy"

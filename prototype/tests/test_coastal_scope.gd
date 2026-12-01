@@ -96,7 +96,7 @@ func _run() -> void:
 	scope.update_scope("")
 	_check(scope.landmark_id == &"phare","La visibilité suit la pose de la coque.")
 	# From the flooded north shore the massif is between this point and the lantern.
-	camera.global_position = chart.to_global(Vector3(-75,-129,-178))
+	camera.global_position = chart.to_global(Vector3(-75,Island.SEA_Y + 3,-178))
 	camera.look_at(marker)
 	scope.update_scope("")
 	_check(scope.landmark_id.is_empty(),"La crête masque le phare depuis le rivage nord.")

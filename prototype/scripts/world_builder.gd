@@ -48,7 +48,7 @@ var incident_stage: String = "intact"
 var incident_player_position: Vector3 = Vector3.INF
 var twin_tower: Node3D
 var hesperie_sign: Label3D
-var twin_origin: Vector3 = Vector3(46, -144, -6)
+var twin_origin: Vector3 = TowerExterior.Dimensions.HESPERIE_HINGE
 var helicopters: Array[Node3D] = []
 var rotors: Array[Node3D] = []
 var helicopter_origins: Array[Vector3] = []
@@ -94,7 +94,6 @@ func build(seed_value: int, floor_specs: Array, enable_continuation: bool = fals
 	_build_environment()
 	_build_city()
 	_build_twin_tower()
-	_build_lower_shell()
 	TowerExterior.add_aube(self, 17 if residential_enabled else (20 if commerce_enabled else (23 if continuation_enabled else 25)))
 	for item in floor_specs:
 		if item is Dictionary:
@@ -161,7 +160,7 @@ func build(seed_value: int, floor_specs: Array, enable_continuation: bool = fals
 		"rope_top": Vector3(0, 45, 0),
 		"roof_spawn": Vector3(7, 42.2, 7),
 		"floor_y": floor_heights,
-		"sea_level": -132.0,
+		"sea_level": Island.SEA_Y,
 		"specs": specs_by_floor,
 		"routes": Routes.all_routes(continuation_enabled, commerce_enabled, residential_enabled),
 		"continuation_visuals": continuation_visuals,
@@ -418,28 +417,12 @@ func _build_twin_tower() -> void:
 	_box(bravo_gallery, Vector3(0.87, 2.8, 0), Vector3(0.12, 0.12, 2.4), materials["lit_green"])
 	_box(bravo_gallery, Vector3(-1.5, 0.95, 0), Vector3(0.08, 0.1, 7), materials["metal"])
 	_light(bravo_gallery, Vector3(-1.5, 3.5, 0), Color("9de9d6"), 1.7, 10)
-	_label(bravo_gallery, Vector3(-1, 3.8, 0), "BRAVO / 29", 34, Color("a8e9d7"), 0.015)
+	_label(bravo_gallery, Vector3(-1, 3.8, 0), "BRAVO / H29 · ÉTAGE %d" % FloorWing.Dimensions.physical_storey(29), 34, Color("a8e9d7"), 0.015)
 	# The aircraft uses the world root, so a later tower transform cannot move it.
 	var bravo_heli: Dictionary = _make_helicopter(self, twin_origin + Vector3(-5.4, 187.3, 1.5), "HelixBravo")
 	helicopters.append(bravo_heli["helicopter"])
 	rotors.append(bravo_heli["rotor"])
 	helicopter_origins.append(bravo_heli["helicopter"].global_position)
-
-func _build_lower_shell() -> void:
-	var shell: Node3D = Node3D.new()
-	shell.name = "UnplayableLowerTowerFacade"
-	add_child(shell)
-	# Stop the opaque shell below the lowest authored floor of this chapter.
-	var top: float = -42.0 if residential_enabled else (-24.0 if commerce_enabled else (-6.0 if continuation_enabled else 6.0))
-	var height: float = top + 138.0
-	var center: float = (top - 138.0) * 0.5
-	_box(shell, Vector3(-12, center, 0), Vector3(47.8, height, 47.8), materials["window"]).add_to_group(&"nacre_optical_obstacles")
-	for level in range(17 if residential_enabled else (20 if commerce_enabled else (23 if continuation_enabled else 25))):
-		var yy: float = -138.0 + float(level) * 6
-		_box(shell, Vector3(-12, yy, 0), Vector3(48.5, 0.4, 48.5), materials["edge"])
-	for xx in [-35.8, -28.0, -20.0, -12.0, -4.0, 4.0, 11.8]:
-		_box(shell, Vector3(xx, center, 24), Vector3(0.15, height, 0.25), materials["metal"])
-		_box(shell, Vector3(xx, center, -24), Vector3(0.15, height, 0.25), materials["metal"])
 
 func _floor_surface(parent: Node3D, y: float, floor_material: Material, enclosed: bool = true) -> void:
 	# The east side of the core remains open for the rescue hoist. Authored
@@ -473,30 +456,41 @@ func _floor_surface(parent: Node3D, y: float, floor_material: Material, enclosed
 	# A fixed amber strip identifies the entry lip; it remains clear of collisions.
 	_box(parent, Vector3(2.76, y + 0.015, 0), Vector3(0.16, 0.025, 3.6), materials["lit_amber"])
 	# Three contiguous extensions cover the outer footprint without filling the rescue core.
-	_box(parent, Vector3(-24, y - 0.3, 0), Vector3(24, 0.6, 24), floor_material, true)
-	for z in [-18.0, 18.0]:
-		_box(parent, Vector3(-12, y - 0.3, z), Vector3(48, 0.6, 12), floor_material, true)
-	for x in [FloorWing.WEST, FloorWing.EAST]:
-		_box(parent, Vector3(x, y + 0.55, 0), Vector3(0.28, 1.1, 48), materials["concrete"], true)
-	for z in [-FloorWing.HALF_DEPTH, FloorWing.HALF_DEPTH]:
-		_box(parent, Vector3(-12, y + 0.55, z), Vector3(48, 1.1, 0.28), materials["concrete"], true)
+	var crown := FloorWing.FOOTPRINT
+	var centre := crown.get_center()
+	var west_extension := -12.0 - crown.position.x
+	_box(parent, Vector3(-12.0 - 0.5 * west_extension, y - 0.3, 0), Vector3(west_extension, 0.6, 24), floor_material, true)
+	var outside_depth := FloorWing.HALF_DEPTH - 12.0
+	for side: float in [-1.0, 1.0]:
+		var z := side * (12.0 + 0.5 * outside_depth)
+		_box(parent, Vector3(centre.x, y - 0.3, z), Vector3(crown.size.x, 0.6, outside_depth), floor_material, true)
+	for x: float in [FloorWing.WEST, FloorWing.EAST]:
+		_box(parent, Vector3(x, y + 0.55, 0), Vector3(0.28, 1.1, crown.size.y), materials["concrete"], true)
+	for z: float in [-FloorWing.HALF_DEPTH, FloorWing.HALF_DEPTH]:
+		_box(parent, Vector3(centre.x, y + 0.55, z), Vector3(crown.size.x, 1.1, 0.28), materials["concrete"], true)
 	if not enclosed:
 		return
-	# Former east bays beside Hespérie stay at the exact impact and observation sockets.
-	for x in [-35.8, 11.8]:
-		for z in [-23.8, -12.0, -4.0, 4.0, 12.0, 23.8]:
-			_box(parent, Vector3(x, y + 2.8, z), Vector3(0.42, 5.6, 0.42), materials["edge"], true)
-		for z in [-18.0, -8.0, 0.0, 8.0, 18.0]:
-			var width := 11.7 if absf(z) > 16.0 else 7.75
-			var outward := -1.0 if x < -12.0 else 1.0
-			var pane := _glazed_pane(parent, Vector3(x + outward * 0.1, y + 3.2, z), Vector3(0.06, 4.25, width), Vector3(outward, 0, 0))
-			if x > 0 and absf(z) < 12.0 and number in [29, 28]:
-				breakable_glass.append(pane)
-	for z in [-23.8, 23.8]:
-		for x in [-24.0, -12.0, 0.0]:
-			_box(parent, Vector3(x, y + 2.8, z), Vector3(0.42, 5.6, 0.42), materials["edge"], true)
-		for x in [-30.0, -18.0, -6.0, 6.0]:
-			_glazed_pane(parent, Vector3(x, y + 3.2, z + signf(z) * 0.1), Vector3(11.7, 4.25, 0.06), Vector3(0, 0, signf(z)))
+	# Keep the three breakable east bays aligned with the observation platform.
+	for x: float in [FloorWing.WEST + 0.2, FloorWing.EAST - 0.2]:
+		var outward := -1.0 if x < centre.x else 1.0
+		var edges := PackedFloat32Array([-FloorWing.HALF_DEPTH, -24.0, -12.0, -4.0, 4.0, 12.0, 24.0, FloorWing.HALF_DEPTH])
+		for index in edges.size():
+			var edge := edges[index]
+			_box(parent, Vector3(x, y + 2.8, edge), Vector3(0.42, 5.6, 0.42), materials["edge"], true)
+			if index + 1 < edges.size():
+				var next := edges[index + 1]
+				var midpoint := (next + edge) * 0.5
+				var pane := _glazed_pane(parent, Vector3(x + outward * 0.1, y + 3.2, midpoint), Vector3(0.06, 4.25, next - edge - 0.25), Vector3(outward, 0, 0))
+				if outward > 0 and absf(midpoint) < 12.0 and number in [29, 28]:
+					breakable_glass.append(pane)
+	var bays := ceili(crown.size.x / 12.0)
+	var span := crown.size.x / bays
+	for z: float in [-FloorWing.HALF_DEPTH + 0.2, FloorWing.HALF_DEPTH - 0.2]:
+		for index in bays:
+			var edge := FloorWing.WEST + span * index
+			if index > 0:
+				_box(parent, Vector3(edge, y + 2.8, z), Vector3(0.42, 5.6, 0.42), materials["edge"], true)
+			_glazed_pane(parent, Vector3(edge + span * 0.5, y + 3.2, z + signf(z) * 0.1), Vector3(span - 0.30, 4.25, 0.06), Vector3(0, 0, signf(z)))
 
 
 func _glazed_pane(parent: Node3D, position_value: Vector3, size: Vector3, outward: Vector3) -> MeshInstance3D:
@@ -530,10 +524,10 @@ func _build_floor(number: int, spec: Dictionary) -> void:
 	wing.build(self, number, y)
 	var default_names: Dictionary = {30:"RESTAURANT PANORAMIQUE", 29:"SUITES DE L'AUBE", 28:"BUREAUX PELAGOS", 27:"JARDIN DES ENFANTS", 26:"SPA ET BASSIN", 25:"REFUGE TECHNIQUE", 24:"CENTRE DE CONGRÈS", 23:"HISTOIRE DE NACRE",22:"GALERIE DES ALIZÉS",21:"CUISINES DE SERVICE",20:"REFUGE DES ÉQUIPES",19:"RÉSIDENCES HAUTES",18:"DUPLEX ET SERVICES",17:"TÉLÉCOMMUNICATIONS"}
 	var title: String = str(spec.get("name", default_names[number])).to_upper()
-	_label(floor_node, Vector3(4.6, y + 3.8, -2.9), "%02d / %s" % [number, title], 40, Color("d7ded8"), 0.009, true)
+	_label(floor_node, Vector3(4.6, y + 3.8, -2.9), "%s / %s" % [FloorWing.Dimensions.wayfinding_label(number).to_upper(), title], 40, Color("d7ded8"), 0.009, true)
 	# Keep the landing marker above eye level and at a readable physical size.
 	# The former metre-high billboard obscured nearby rooms and their occupants.
-	_label(floor_node, Vector3(-2.64, y + 2.8, 0), "%02d" % number, 64, Color("e8a15f"), 0.005, true)
+	_label(floor_node, Vector3(-2.64, y + 2.8, 0), "A%02d" % number, 64, Color("e8a15f"), 0.005, true)
 	# Ceiling structural beams and soft indirect lights establish each volume.
 	for zz in [-10.5, 10.5]:
 		_box(floor_node, Vector3(0, y + 5.45, zz), Vector3(24, 0.3, 0.38), materials["metal"])
@@ -928,13 +922,24 @@ func _build_roof() -> Dictionary:
 	for xx in [-3.4,3.4]:
 		_box(roof,Vector3(xx,43.5,0),Vector3(0.18,3,0.18),materials["orange"])
 	_make_beacon(roof,31,42)
-	_label(roof,Vector3(4.2,44.6,-2.8),"AUBE / TOIT\nTREUIL DE SECOURS",45,Color("efd4ab"),0.010,true)
+	_label(roof,Vector3(4.2,44.6,-2.8),"AUBE / TOIT · A31\nTREUIL DE SECOURS",45,Color("efd4ab"),0.010,true)
 	var roof_sign: Label3D = _label(roof,Vector3(0,44.0,11.3),"ORPHÉE\nPOSTE DE SECOURS",66,Color("cedbd6"),0.014,false)
 	# Keep its exterior-facing orientation for the approach, with no mirrored back.
 	roof_sign.double_sided = false
 	for pos in [Vector3(8,45,-6),Vector3(-7,45,7)]:
 		_light(roof,pos,Color("eabb83"),1.6,13)
 	Presentation.roof_dressing(self, roof)
+	# Condenser batteries occupy the new west service deck. A clear central lane
+	# connects the landing, the lookout ramp and both perimeter walks.
+	for x: float in [-51.0,-42.0]:
+		for z: float in [-18.0,-8.0]:
+			_box(roof, Vector3(x,42.72,z), Vector3(4.8,1.44,5.8), materials["metal"], true)
+			for offset: float in [-1.30,1.30]:
+				_cylinder(roof, Vector3(x,43.49,z+offset), 1.16,0.15,materials["dark"])
+				for stripe: int in range(-2,3):
+					_box(roof, Vector3(x+stripe*0.32,43.59,z+offset), Vector3(0.07,0.04,1.52),materials["metal"])
+	for x: float in [-52.0,-42.0,-32.0,-22.0]:
+		_box(roof,Vector3(x,42.022,2.20),Vector3(4.6,0.024,0.10),materials["yellow"])
 	_build_coastal_lookout(roof)
 	return {"helicopter":helicopter,"rotor":rotor}
 
@@ -942,7 +947,7 @@ func _build_coastal_lookout(roof: Node3D) -> void:
 	var deck := Node3D.new()
 	deck.name = "BelvedereSud"
 	roof.add_child(deck)
-	deck.position = Vector3(-27.5, 42.0, 16.0)
+	deck.position = Vector3(-27.5, 42.0, FloorWing.HALF_DEPTH - 8.0)
 	# The ramp is flush at both ends so a rescuer can walk onto the watch
 	# platform. A short overhang clears the tower cornice below the binoculars.
 	var rise := 1.5
@@ -951,8 +956,16 @@ func _build_coastal_lookout(roof: Node3D) -> void:
 	var ramp_length := Vector2(run, rise).length()
 	var ramp := _box(deck, Vector3(0, rise * 0.5 - 0.10, run * 0.5), Vector3(3.0, 0.20, ramp_length), materials["metal"], true)
 	ramp.rotation.x = pitch
-	var landing := _box(deck, Vector3(0, rise - 0.11, 8.27), Vector3(3.0, 0.22, 4.56), materials["metal"], true)
+	ramp.get_child(0).add_to_group(&"coastal_lookout_deck")
+	var landing := _box(deck, Vector3(0, rise - 0.11, 7.25), Vector3(3.0, 0.22, 2.50), materials["metal"], true)
 	landing.get_child(0).add_to_group(&"coastal_lookout_deck")
+	var glass := _box(deck, Vector3(0, rise - 0.06, 9.55), Vector3(2.76, 0.12, 2.10), materials["clear_glass"], true)
+	glass.name = "VerriereDuBelvedere"
+	glass.get_child(0).add_to_group(&"coastal_lookout_deck")
+	glass.get_child(0).add_to_group(&"nacre_optical_glass")
+	for side: float in [-1.0, 1.0]:
+		var frame := _box(deck, Vector3(side * 1.44, rise - 0.11, 9.55), Vector3(0.12, 0.22, 2.10), materials["metal"], true)
+		frame.get_child(0).add_to_group(&"coastal_lookout_deck")
 	for side: float in [-1.0, 1.0]:
 		var x := side * 1.5
 		var handrail := _box(deck, Vector3(x, rise * 0.5 + 1.0, run * 0.5), Vector3(0.10, 0.10, ramp_length), materials["yellow"], true)

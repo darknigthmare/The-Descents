@@ -73,7 +73,7 @@ func _audio(node:AudioStreamPlayer, stream:AudioStream, db:float) -> void:
 
 func _brief() -> void:
 	_menu_mode("brief")
-	ui.panel("Sports et loisirs","OPÉRATION ORPHÉE     /     AUBE • 16")
+	ui.panel("Sports et loisirs","OPÉRATION ORPHÉE     /     AUBE • A16")
 	ui.paragraph("À l’autre bout du terrain, la monitrice veille sur un client. Le point de repli est au sud, à l’abri de la façade.")
 	ui.paragraph("Passe par les vestiaires pour l’accompagner. Seul, tu peux franchir la brèche de la coursive par le câble. Près des vestiaires nord, une caméra a gardé un enregistrement.",Interface.MINT)
 	if checkpoint.is_empty():

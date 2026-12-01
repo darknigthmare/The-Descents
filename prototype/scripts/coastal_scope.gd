@@ -27,6 +27,7 @@ var _fov := 75.0
 var _cull_mask := 0
 var _landmarks: Dictionary
 var _obstacles: Array[MeshInstance3D] = []
+var _transparent_bodies: Array[RID] = []
 var _weather := ""
 
 func _ready() -> void:
@@ -52,6 +53,9 @@ func open_scope(camera: Camera3D, chart: Node3D, player: CollisionObject3D) -> v
 	camera.set_cull_mask_value(2,false) # World-space rescue labels.
 	camera.set_cull_mask_value(3,false) # Hand-held equipment close to the lens.
 	_landmarks = Island.landmarks()
+	for pane in chart.get_tree().get_nodes_in_group(&"nacre_optical_glass"):
+		if pane is CollisionObject3D and pane.get_world_3d() == camera.get_world_3d():
+			_transparent_bodies.append(pane.get_rid())
 	for obstacle in chart.get_tree().get_nodes_in_group(&"nacre_optical_obstacles"):
 		if obstacle is MeshInstance3D and obstacle.get_world_3d() == camera.get_world_3d():
 			_obstacles.append(obstacle)
@@ -70,6 +74,7 @@ func close_scope() -> void:
 	landmark_id = &""
 	range_metres = 0.0
 	_obstacles.clear()
+	_transparent_bodies.clear()
 	_landmarks.clear()
 	_weather = ""
 	hide()
@@ -108,7 +113,7 @@ func update_scope(weather_label: String) -> void:
 
 func _line_of_sight(target: Vector3) -> bool:
 	var origin := _camera.global_position
-	var exclusions: Array[RID] = []
+	var exclusions: Array[RID] = _transparent_bodies.duplicate()
 	if is_instance_valid(_player):
 		exclusions.append(_player.get_rid())
 	var ray := PhysicsRayQueryParameters3D.create(origin,target,0xFFFFFFFF,exclusions)

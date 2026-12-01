@@ -1,5 +1,21 @@
 # The Tower Descent
 
+## Île de Nacre · édition 6 — Les tours de 550 mètres
+
+Depuis la rade, Aube et Hespérie dominent Nacre sur 130 étages. La vague qui entre dans le port atteint 96 m au-dessus de la mer d’avant la catastrophe. Les deux tours restent debout au passage du tsunami. La dépose des secours puis la réplique sismique gardent leur place dans le récit.
+
+| Mesure | Aube | Hespérie |
+| --- | ---: | ---: |
+| Largeur × profondeur maximales | 120 × 90 m | 120 × 90 m |
+| Emprise au sol | 10 800 m² | 10 800 m² |
+| Hauteur architecturale | 550 m | 550 m |
+| Nombre d’étages | 130 | 130 |
+| Surface brute cumulée des plateaux | 1 145 208 m² | 1 126 488 m² |
+
+**[Jouer dans le navigateur](https://darknigthmare.github.io/The-Descents/)** · [Windows, Web local et sources Godot](https://github.com/darknigthmare/The-Descents/releases/tag/nacre-6) · [Guide de l’intervention](docs/Nacre/JOUER.md)
+
+![Les tours au soleil, puis le mur d’eau devant le port de Nacre](docs/Nacre/nacre6-tours-et-vague.webp)
+
 ## Île de Nacre · édition 5 — Alerte tsunami
 
 Découvrez Nacre au soleil depuis le menu. À la base de secours, le bulletin sur le typhon laisse place à l’alerte tsunami. Depuis la baie, on voit le front de la vague gagner le port. Alpha s’équipe, embarque et survole les eaux. La caméra quitte la cabine en plein vol et révèle l’hélicoptère en route vers les deux tours.

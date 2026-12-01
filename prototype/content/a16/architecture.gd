@@ -2,6 +2,7 @@ extends Node3D
 ## Sports et loisirs, Aube. X/Z en mètres, surface des dalles à Y = 0.
 ## Les petits détails fixes partagent les maillages et matériaux de leur secteur.
 
+const Dimensions = preload("res://scripts/tower_dimensions.gd")
 const FLOOR_SHADER = preload("res://content/a16/surfaces/revetement.gdshader")
 const PARQUET = preload("res://content/a16/surfaces/parquet.webp")
 const FAIENCE = preload("res://content/a16/surfaces/faience.webp")
@@ -410,7 +411,7 @@ func _reception() -> void:
 	_box(Vector3(-14,1.85,21.6),Vector3(12.6,3.7,0.24),"deep_teal",true)
 	_box(Vector3(-14,2.85,21.42),Vector3(12.6,0.14,0.08),"gold")
 	_label("AUBE   /   SPORTS & LOISIRS",Vector3(-14,2.13,21.45),PI,0.56)
-	_label("16     •     POINT DE REPLI",Vector3(-14,1.31,21.45),PI,0.32)
+	_label("%s     •     POINT DE REPLI" % Dimensions.wayfinding_label(16).to_upper(),Vector3(-14,1.31,21.45),PI,0.32)
 	_box(Vector3(-17.1,0.57,19.85),Vector3(3.5,1.14,0.92),"timber",true)
 	_box(Vector3(-17.1,1.17,19.85),Vector3(3.69,0.12,1.02),"wall")
 	_box(Vector3(-17.88,1.38,19.83),Vector3(0.40,0.36,0.32),"teal")
@@ -471,11 +472,9 @@ func _horizon() -> void:
 	twin.rotation_degrees.z = 7.2
 	exterior.add_child(twin)
 	TowerExterior.add_hesperie(twin)
-	TowerExterior.add_aube(exterior,16)
-	# The sport level remains physically open at its east breach. The outer
-	# silhouette continues both above its ceiling and below the landing.
-	_box(Vector3(0,-45.3,0),Vector3(47.78,90,47.78),"shadow")
-	_box(Vector3(0,48.1,0),Vector3(47.78,84,47.78),"glass")
+	# Only this active sport storey is hollow. Lower terraces and the shaft
+	# above the gym use the same plate survey and island chart as the campaign.
+	TowerExterior.add_aube(exterior, 16, true)
 	if exterior.has_node("environment"):
 		weather = Weather.new()
 		exterior.add_child(weather)

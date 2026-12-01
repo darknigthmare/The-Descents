@@ -1,7 +1,8 @@
 extends SceneTree
 ## Regression coverage for dust settling, pause and restoration after the impact.
 ## Run: godot --headless --path prototype --script tests/test_incident_effects.gd
-const INTACT_COATS := 6 * 18
+const Dimensions = preload("res://scripts/tower_dimensions.gd")
+const INTACT_COATS := 6 * 26
 const MainScene = preload("res://scenes/main.tscn")
 var checks: int = 0
 var failures: Array[String] = []
@@ -72,7 +73,7 @@ func _run() -> void:
 		quit(1)
 
 func _test_exterior_glazing(glazing: Array[Node]) -> void:
-	_check(glazing.size() == INTACT_COATS, "Six playable floors must have eighteen exterior glazing surfaces each.")
+	_check(glazing.size() == INTACT_COATS, "Six playable floors must have twenty-six exterior glazing surfaces each.")
 	var normals_outward: bool = not glazing.is_empty()
 	var opaque: bool = true
 	var back_culled: bool = true
@@ -81,8 +82,9 @@ func _test_exterior_glazing(glazing: Array[Node]) -> void:
 	for node: Node in glazing:
 		var coating: MeshInstance3D = node
 		var pane: Node3D = coating.get_parent()
-		var centered := pane.position - Vector3(-12.0, 0, 0)
-		var expected := Vector3(signf(centered.x), 0, 0) if absf(centered.x) > absf(centered.z) else Vector3(0, 0, signf(centered.z))
+		var centre := Dimensions.AUBE_CROWN.get_center()
+		var pane_size: Vector3 = pane.mesh.size
+		var expected := Vector3(signf(pane.position.x - centre.x), 0, 0) if pane_size.x < pane_size.z else Vector3(0, 0, signf(pane.position.z - centre.y))
 		if not coating.mesh is QuadMesh:
 			normals_outward = false
 		else:
@@ -103,14 +105,15 @@ func _test_exterior_glazing(glazing: Array[Node]) -> void:
 
 func _test_lower_shell(world: Node3D) -> void:
 	var lower: Node3D = world.get_node("UnplayableLowerTowerFacade")
-	var vertical_members: int = 0
-	var reaches_playable_floor: bool = true
-	for child: Node in lower.get_children():
-		if child is MeshInstance3D and child.mesh is BoxMesh and child.mesh.size.y > 100.0:
-			vertical_members += 1
-			var upper_edge: float = child.position.y + child.mesh.size.y * 0.5
-			reaches_playable_floor = reaches_playable_floor and is_equal_approx(upper_edge, float(world.floor_heights[25]))
-	_check(vertical_members == 15 and reaches_playable_floor, "The opaque lower facade or one of its fourteen mullions leaves a gap below the first playable slab.")
+	var glazing_count := 0
+	var base := INF
+	var top := -INF
+	for child in lower.get_children():
+		if child is MeshInstance3D and child.mesh is BoxMesh:
+			glazing_count += 1
+			base = minf(base, child.position.y-child.mesh.size.y * 0.5)
+			top = maxf(top, child.position.y+child.mesh.size.y * 0.5)
+	_check(glazing_count == 6 and is_equal_approx(base, -500.0) and is_equal_approx(top, float(world.floor_heights[25])), "The six setbacks must join the foundation to the first playable slab.")
 	_check(_count_colliders(lower) == 0, "The cosmetic lower facade introduced a collider.")
 
 

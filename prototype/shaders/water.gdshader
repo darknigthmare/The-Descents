@@ -14,6 +14,10 @@ uniform float sun_clock = 0.0;
 uniform float wave_progress = 0.0;
 uniform float wave_front_z = 420.0;
 uniform float low_water_offset = -9.0;
+// Set from the same metre values used to float the boats and channel marks.
+uniform vec3 surge_profile;
+uniform vec3 shelf_profile;
+varying float front_face;
 varying float breaker;
 varying float wake;
 varying vec2 sea_xz;
@@ -38,22 +42,31 @@ void vertex() {
 	vec2 gradient = amplitude * (0.74 * cos(a) * primary + 0.37 * cos(b) * cross_sea + 0.22 * cos(c) * long_swell);
 	breaker = 0.0;
 	wake = 0.0;
+	front_face = 0.0;
 	if (prologue_sea) {
 		float front_curve = 8.0 * sin(sea_xz.x * 0.013) + 3.0 * sin(sea_xz.x * 0.043);
 		float dist = sea_xz.y - wave_front_z - front_curve;
 		float formed = smoothstep(0.0, 0.12, wave_progress);
 		float behind = smoothstep(-16.0, 23.0, dist) * formed;
 		float gain = formed * (1.0 - smoothstep(0.84, 1.0, wave_progress));
-		float width = dist < 7.0 ? 17.0 : 43.0;
+		float width = dist < 7.0 ? surge_profile.y : surge_profile.z;
 		float norm = (dist - 7.0) / width;
-		float shape = exp(-norm * norm);
-		float bore = shape * gain * 21.0;
+		float shelf_t = clamp((abs(sea_xz.x) - shelf_profile.x) / (shelf_profile.y - shelf_profile.x), 0.0, 1.0);
+		float shoaling = mix(1.0, shelf_profile.z, shelf_t * shelf_t * (3.0 - 2.0 * shelf_t));
+		float profile = exp(-norm * norm) * gain;
+		float shape = profile * shoaling;
+		float base = mix(low_water_offset, 0.0, behind);
+		float rise = low_water_offset + surge_profile.x - base;
 		float settle = 1.0 - smoothstep(0.90, 1.0, wave_progress);
-		VERTEX.y += (mix(low_water_offset, 0.0, behind) + bore) * settle;
+		VERTEX.y += (base + rise * shape) * settle;
 		float edge = clamp((dist + 16.0) / 39.0, 0.0, 1.0);
-		float slope = (-low_water_offset * formed * 6.0 / 39.0 * edge * (1.0 - edge) - 2.0 * norm * bore / width) * settle;
+		float base_slope = -low_water_offset * formed * 6.0 / 39.0 * edge * (1.0 - edge);
+		float slope = (base_slope * (1.0 - shape) - 2.0 * norm * rise * shape / width) * settle;
 		gradient += vec2(-0.104 * cos(sea_xz.x * 0.013) - 0.129 * cos(sea_xz.x * 0.043), 1.0) * slope;
-		breaker = gain * shape;
+		float lateral_slope = sign(sea_xz.x) * (shelf_profile.z - 1.0) * 6.0 * shelf_t * (1.0 - shelf_t) / (shelf_profile.y - shelf_profile.x);
+		gradient.x += lateral_slope * profile * rise * settle;
+		breaker = shape;
+		front_face = shape * (1.0 - smoothstep(-4.0, 14.0, dist));
 		wake = gain * smoothstep(-10.0, 12.0, dist) * (1.0 - smoothstep(44.0, 108.0, dist));
 	}
 	NORMAL = normalize(vec3(-gradient.x, 1.0, -gradient.y));
@@ -76,13 +89,19 @@ void fragment() {
 	if (sunlit) {
 		surface = mix(vec3(0.022, 0.22, 0.31), vec3(0.10, 0.49, 0.53), 0.25 + field.r * 0.55);
 	}
-	float aerated = smoothstep(0.24, 0.73, breaker + (field.g - 0.5) * 0.44);
-	float rivulets = wake * smoothstep(0.39, 0.74, field.g + rib * 0.16);
-	foam = max(foam, clamp(aerated * 0.85 + rivulets * 0.43, 0.0, 0.98));
+	if (prologue_sea && wave_progress > 0.0 && wave_progress < 1.0) {
+		// Expose the green face below the white lip; broken vertical streams keep the
+		// approaching wall legible against dark roofs and the horizontal wake.
+		float aerated = smoothstep(0.66, 0.93, breaker + (field.g - 0.5) * 0.30);
+		float streak = smoothstep(0.57, 0.88, texture(weather_field, sea_xz * vec2(0.037, 0.007) + drift).g + 0.10 * rib);
+		float rivulets = wake * smoothstep(0.43, 0.78, field.g + rib * 0.18);
+		surface = mix(surface, vec3(0.065, 0.25, 0.255), front_face * 0.72);
+		foam = max(foam, clamp(aerated * 0.91 + rivulets * 0.38 + front_face * streak * 0.59, 0.0, 0.98));
+	}
 	ALBEDO = mix(surface, mix(foam_color.rgb, vec3(0.84, 0.91, 0.86), breaker), foam);
 	NORMAL_MAP = normalize(vec3(rib * 0.18 + (field.b - 0.5) * 0.16, chop * 0.15, 1.0)) * 0.5 + 0.5;
 	NORMAL_MAP_DEPTH = sunlit ? 0.33 : 0.60 + wind_front * 0.27;
-	ROUGHNESS = (sunlit ? 0.37 : 0.26) + 0.28 * foam + 0.06 * field.r;
+	ROUGHNESS = (sunlit ? 0.37 : (prologue_sea ? 0.41 : 0.26)) + 0.28 * foam + 0.06 * field.r;
 	METALLIC = 0.14;
-	SPECULAR = sunlit ? 0.38 : 0.58;
+	SPECULAR = sunlit || prologue_sea ? 0.38 : 0.58;
 }

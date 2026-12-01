@@ -12,9 +12,11 @@ const WEATHER_FIELD = preload("res://assets/weather/champ_maritime.png")
 const PANORAMA_PATH := "res://assets/weather/ciel_nacre.webp"
 const CYCLE_SECONDS := 230.0
 const HORIZON_TINT: Color = Color("526b76")
-const FOG_DENSITY: float = 0.00155
-const SEA_LEVEL: float = -138.0
-const RAIN_HEIGHT: float = 240.0
+const FOG_DENSITY: float = 0.00078
+const SQUALL_FOG_DENSITY: float = 0.0025
+const Island = preload("res://scripts/nacre_island.gd")
+const SEA_LEVEL: float = Island.SEA_Y - 6.0
+const RAIN_HEIGHT: float = 102.0 - SEA_LEVEL
 const NEAR_DROPS: int = 640
 const FAR_DROPS: int = 384
 const CURTAIN_COUNT: int = 8
@@ -101,13 +103,15 @@ static func rain_column(index: int, band: int) -> Vector3:
 			point.z = protected.end.y + 0.1 if point.z >= half.y else protected.position.y - 0.1
 		else:
 			point.x = protected.end.x + 0.1 if point.x >= half.x else protected.position.x - 0.1
-	# Hespérie leans about its submerged foot. Its upper floors sweep roughly
-	# 24 m westward. Reserve that full band throughout the incident.
-	if point.x >= 5.0 and point.x <= 61.5 and absf(point.z + 6.0) <= 15.5:
-		if point.x >= 46.0:
-			point.x = 61.6
+	# Bravo's upper decks sweep towards Aube during the collapse. Displace
+	# affected columns beyond both protected crowns, including Aube's deep south side.
+	var bravo := FloorWing.Dimensions.HESPERIE_CROWN.grow(2.5)
+	bravo = bravo.expand(Vector2(bravo.position.x - 25.0, bravo.position.y))
+	if bravo.has_point(Vector2(point.x, point.z)):
+		if point.x >= bravo.get_center().x:
+			point.x = bravo.end.x + 0.1
 		else:
-			point.z = -27.0 if point.z < -6.0 else 27.0
+			point.z = minf(protected.position.y, bravo.position.y) - 0.1 if point.z < bravo.get_center().y else maxf(protected.end.y, bravo.end.y) + 0.1
 	return point
 
 func _build_rain_layer(band: int, count: int, streak_size: Vector3, speed: float, opacity: float) -> void:
@@ -159,12 +163,12 @@ func _build_curtains() -> void:
 		material.set_shader_parameter("sector", float(index))
 		material.set_shader_parameter("weather_field", WEATHER_FIELD)
 		var mesh: QuadMesh = QuadMesh.new()
-		mesh.size = Vector2(390.0, 280.0)
+		mesh.size = Vector2(390.0, RAIN_HEIGHT + 40.0)
 		var curtain: MeshInstance3D = MeshInstance3D.new()
 		curtain.name = "RainCurtain%d" % index
 		curtain.mesh = mesh
 		curtain.material_override = material
-		curtain.position = Vector3(sin(angle) * 540.0, -24.0, cos(angle) * 540.0)
+		curtain.position = Vector3(sin(angle) * 540.0, SEA_LEVEL + RAIN_HEIGHT * 0.5, cos(angle) * 540.0)
 		curtain.rotation.y = angle
 		curtain.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		add_child(curtain)
@@ -240,7 +244,7 @@ func sample_world(clock_value: float, _incident_stage: String = "intact", reduce
 		return
 	var front := float(front_step) / 255.0
 	if is_instance_valid(air) and new_front:
-		air.fog_density = lerpf(FOG_DENSITY,0.0031,front)
+		air.fog_density = lerpf(FOG_DENSITY,SQUALL_FOG_DENSITY,front)
 	if is_instance_valid(water_material):
 		if move_layers:
 			water_material.set_shader_parameter("clock", sample.water_clock)

@@ -76,7 +76,7 @@ jobs:
           output="$RUNNER_TEMP/nacre"
           mkdir -p "$output/web" "$output/windows"
           godot --headless --path prototype --editor --import
-          for scene in test_nacre_prologue_timeline test_nacre_prologue_integration test_prologue_coast test_preview_deployment test_arrival_staging; do
+          for scene in test_nacre_prologue_timeline test_nacre_prologue_integration test_prologue_coast test_preview_deployment test_arrival_staging test_hotel_exteriors test_ferry_lookout; do
             log="$RUNNER_TEMP/$scene.log"
             XDG_DATA_HOME=$(mktemp -d) godot --headless --fixed-fps 60 --path prototype \
               --script "res://tests/$scene.gd" 2>&1 | tee "$log"

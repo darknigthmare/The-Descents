@@ -3,6 +3,7 @@ class_name DescentFieldProps
 ## Optional, reconstructible reading points. They never alter mission or save data.
 ## Positions are on the existing floor slabs and outside the protected rope sockets.
 
+const Dimensions = preload("res://scripts/tower_dimensions.gd")
 const RescueAssets = preload("res://scripts/rescue_asset_catalog.gd")
 
 const GROUP_NAME: String = "FieldInspectionPoints"
@@ -20,7 +21,7 @@ const ENTRIES: Array = [
 		"usage": "Le registre relie chaque arrivée au treuil à une prise en charge au poste médical d’Aube. Une ligne est confirmée seulement lorsque le transfert de la personne est terminé.",
 		"intact": "Le poste comporte trois emplacements de réception pour les personnes signalées dans Aube. L’équipe conserve un accès dégagé entre le treuil et les couvertures.",
 		"aftermath": "Le poste reste en service après le choc. Les prises en charge confirmées sont maintenues ; la perte de contact avec Hespérie ne les remet pas en cause.",
-		"action_intact": "Retrouvez les rescapés aux étages 30, 28 et 26. Ramenez chaque personne à la balise de son étage pour déclencher sa remontée.",
+		"action_intact": "Retrouvez les rescapés dans les secteurs A30, A28 et A26. Ramenez chaque personne à la balise de son étage pour déclencher sa remontée.",
 		"action_aftermath": "Poursuivez les évacuations encore nécessaires. Après les trois réceptions, rejoignez le refuge au 25.",
 		"team_intact": "POSTE MÉDICAL — Une personne repérée ou attachée n’est pas encore une personne reçue. Attendez la confirmation du treuillage.",
 		"team_aftermath": "POSTE MÉDICAL — Nous gardons les personnes déjà reçues à l’abri. Continuez à nous annoncer les transferts depuis les balises.",
@@ -114,7 +115,7 @@ const ENTRIES: Array = [
 		"usage": "Les petits casiers gardent les affaires du Jardin des Marées. Une étiquette sert à reconnaître une place ; elle n’est pas un signal de présence.",
 		"intact": "Une étiquette dessinée à la main est glissée dans son porte-nom. Le prénom s’est effacé. Aucun appel ne vient de ce casier.",
 		"aftermath": "Le porte-nom est toujours fixé après la secousse. La rangée demeure silencieuse. Rien dans cette étiquette ne permet d’ajouter un enfant au registre des personnes à secourir.",
-		"action_intact": "Observez le jardin depuis ses passages dégagés. Les personnes signalées aux étages 30, 28 et 26 restent la priorité tant que leur réception au toit n’est pas confirmée.",
+		"action_intact": "Observez le jardin depuis ses passages dégagés. Les personnes signalées dans les secteurs A30, A28 et A26 restent la priorité tant que leur réception au toit n’est pas confirmée.",
 		"action_aftermath": "Continuez vers le spa au 26 si Nora n’a pas encore été évacuée. Le jardin reste une étape de lecture entre les secours.",
 		"team_intact": "OBSERVATION D’ALEX — Ce lieu a servi à des enfants. Je conserve cette trace sans lui inventer un témoin.",
 		"team_aftermath": "ÉQUIPE ALPHA — Les noms du poste médical viennent des personnes réellement rencontrées, pas des étiquettes du mobilier.",
@@ -197,7 +198,7 @@ static func read(id_value: String, context: Dictionary = {}) -> Dictionary:
 		team_note += "\n\n" + record.get("rescue_note", "")
 	return {
 		"id": record["id"], "title": record["title"], "category": record["category"],
-		"floor": record["floor"], "floor_label": "TOIT D’AUBE" if record["floor"] == 31 else "ÉTAGE %02d" % record["floor"],
+		"floor": record["floor"], "floor_label": Dimensions.wayfinding_label(record["floor"]).to_upper(),
 		"status_label": status_label, "usage": record["usage"], "observation": observation,
 		"description": observation, "action": action, "team_note": team_note,
 	}

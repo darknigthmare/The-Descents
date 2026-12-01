@@ -1,7 +1,9 @@
 extends Node3D
 ## Fixed coastal geography for all mission seeds. Elevations and spans are metres,
 ## in the same world coordinates as Aube, Hespérie and the canonical sea plane.
-const SEA_Y := -132.0
+const Dimensions = preload("res://scripts/tower_dimensions.gd")
+# The permanent flood line is six metres above the towers’ foundation.
+const SEA_Y := Dimensions.BASE_Y + 6.0
 const ORDINARY_TIDE_OFFSET := -9.0
 const TERRAIN_SHADER = preload("res://shaders/nacre_stone.gdshader")
 const RESORT_SHADER = preload("res://shaders/nacre_resort.gdshader")
@@ -75,7 +77,14 @@ static func ground_height(p: Vector2) -> float:
 	var channel_x := -107.0 - 0.64 * (z - 90.0)
 	var channel := (1.0 - smoothstep(9.0, 17.0, absf(x - channel_x))) * smoothstep(77.0, 90.0, z)
 	var terrain := lerpf(-16.0, height, shore)
-	return SEA_Y + lerpf(terrain, minf(terrain, -13.4), maxf(basin, channel))
+	var natural := SEA_Y + lerpf(terrain, minf(terrain, -13.4), maxf(basin, channel))
+	# Surveyed building pads blend back into the existing streets. A full
+	# mesh-grid cell of level apron prevents gaps beneath foundation corners.
+	var distance := minf(_distance_to_pad(p, Dimensions.AUBE_GROUND), _distance_to_pad(p, Dimensions.HESPERIE_GROUND))
+	return lerpf(Dimensions.BASE_Y, natural, smoothstep(GRID_STEP, GRID_STEP + 9.0, distance))
+
+static func _distance_to_pad(point: Vector2, pad: Rect2) -> float:
+	return point.distance_to(point.clamp(pad.position, pad.end))
 
 func build() -> void:
 	if _built:
@@ -89,6 +98,7 @@ func build() -> void:
 	terrain.mesh = _terrain_mesh()
 	_stone = ShaderMaterial.new()
 	_stone.shader = TERRAIN_SHADER
+	_stone.set_shader_parameter("sea_level_y", SEA_Y)
 	terrain.material_override = _stone
 	terrain.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
 	terrain.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -149,19 +159,24 @@ func _put(group: String, pos: Vector3, size: Vector3, colour: Color, turn: Basis
 	var flooded := Transform3D(turn.scaled_local(size), pos)
 	if _moving_pivot.is_finite():
 		var low := Transform3D(_upright * flooded.basis, _moving_pivot + _upright * (pos - _moving_pivot) + _dry_shift)
-		_tide_parts.append({"group":group, "index":_transforms[group].size(), "low":low, "flooded":flooded, "fixed":_marker_is_fixed})
+		_tide_parts.append({"group":group, "index":_transforms[group].size(), "low":low, "flooded":flooded, "fixed":_marker_is_fixed, "berth":Vector2(_moving_pivot.x, _moving_pivot.z)})
 	_transforms[group].append(flooded)
 	_colours[group].append(colour)
 
-func set_harbour_waterline(offset: float, damage: float) -> void:
+func set_harbour_waterline(offset: float, damage: float, berth_level := Callable()) -> void:
 	if not _built:
 		return
+	# A hull and all its fittings follow the sea at their common mooring.
+	var levels: Dictionary[Vector2, float] = {}
 	for part: Dictionary in _tide_parts:
 		var low: Transform3D = part.low
 		var flooded: Transform3D = part.flooded
 		var pose := low if damage <= 0.0 else (flooded if damage >= 1.0 else low.interpolate_with(flooded, damage))
 		if not part.fixed:
-			pose.origin.y += offset
+			var berth: Vector2 = part.berth
+			if not levels.has(berth):
+				levels[berth] = float(berth_level.call(berth)) if berth_level.is_valid() else offset
+			pose.origin.y += levels[berth]
 		(part.batch as MultiMesh).set_instance_transform(part.index, pose)
 	_stone.set_shader_parameter("tide_offset", minf(offset, 0.0))
 	_windows.set_shader_parameter("tide_offset", minf(offset, 0.0))
@@ -193,11 +208,11 @@ func _resort_districts() -> void:
 	# The water cuts across the streets. Buildings stay grouped by block;
 	# the former boat basin, the towers and the open channel remain clear.
 	var blocks := [
-		[Vector2(-114,-13),-0.16,3,2,Vector2(27,28),2],
-		[Vector2(-72,-54),-0.13,3,1,Vector2(27,26),3],
-		[Vector2(35,-75),0.18,4,2,Vector2(26,26),2],
-		[Vector2(115,-19),0.11,3,2,Vector2(26,25),3],
-		[Vector2(142,53),-0.22,3,1,Vector2(26,26),2],
+		[Vector2(-156,-13),-0.16,3,2,Vector2(27,28),2],
+		[Vector2(-72,-78),-0.13,3,1,Vector2(27,26),3],
+		[Vector2(24,-85),0.18,4,2,Vector2(26,26),2],
+		[Vector2(129,-83),0.11,3,2,Vector2(26,25),3],
+		[Vector2(157,61),-0.22,3,1,Vector2(26,26),2],
 		[Vector2(4,116),0.10,3,1,Vector2(30,28),2]
 	]
 	var index := 0
@@ -224,11 +239,11 @@ func _resort_districts() -> void:
 	# Routes joining the previously dry blocks remain visible where they climb
 	# out of the water. Sanitary breaks and flooded junctions interrupt the stripes.
 	var boulevards := [
-		[Vector2(-156,16),Vector2(-117,34),Vector2(-80,32),Vector2(-46,28),Vector2(-27,13)],
+		[Vector2(-156,16),Vector2(-117,34),Vector2(-80,34),Vector2(-46,34),Vector2(14,35)],
 		[Vector2(-99,-43),Vector2(-126,-56),Vector2(-145,-69),LIGHTHOUSE+Vector2(4,4)],
-		[Vector2(-45,-54),Vector2(-12,-52),Vector2(12,-48)],
-		[Vector2(72,-72),Vector2(99,-54),Vector2(115,-43)],
-		[Vector2(133,3),Vector2(149,26),Vector2(144,38)],
+		[Vector2(-45,-73),Vector2(-12,-71),Vector2(12,-69)],
+		[Vector2(68,-77),Vector2(95,-71),Vector2(119,-65)],
+		[Vector2(164,-36),Vector2(168,26),Vector2(159,48)],
 		[Vector2(140,66),Vector2(125,78),Vector2(119,89)]
 	]
 	for path: Array in boulevards:
@@ -624,6 +639,7 @@ func _flush() -> void:
 	beacon.emission_energy_multiplier=1.4
 	_windows = ShaderMaterial.new()
 	_windows.shader=RESORT_SHADER
+	_windows.set_shader_parameter("sea_level_y", SEA_Y)
 	for group: String in _transforms:
 		var items: Array = _transforms[group]
 		var tones: Array = _colours[group]

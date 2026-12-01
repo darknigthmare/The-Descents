@@ -1,14 +1,15 @@
 extends Node3D
 ## Aube's west wing. Coordinates are in metres, and match the existing rescue core.
-const FOOTPRINT := Rect2(-36, -24, 48, 48)
-const WEST := -36.0
-const EAST := 12.0
-const HALF_DEPTH := 24.0
+const Dimensions = preload("res://scripts/tower_dimensions.gd")
+const FOOTPRINT := Dimensions.AUBE_CROWN
+const WEST := FOOTPRINT.position.x
+const EAST := FOOTPRINT.end.x
+const HALF_DEPTH := FOOTPRINT.size.y * 0.5
 const ROOM_FRONT := -23.0
 const PASSAGE_WALL := -18.0
 const DOOR := 2.40
 const ROOMS := {
-	29: ["Suite 2901", "Suite 2902", "Suite 2903", "Suite 2904", "Suite 2905", "Suite 2906"],
+	29: ["Suite 12901", "Suite 12902", "Suite 12903", "Suite 12904", "Suite 12905", "Suite 12906"],
 	28: ["Archives", "Salle du conseil", "Bureau des plans"],
 	27: ["La cabane à livres", "Atelier des marées", "Salle de repos"],
 	26: ["Cabines de repos", "Salon des bains"],
@@ -18,8 +19,8 @@ const ROOMS := {
 	22: ["L’herbier", "Comptoir du phare", "Maison du lin", "Librairie"],
 	21: ["Préparation", "Garde-manger", "Cantine"],
 	20: ["Dortoir", "Poste logistique"],
-	19: ["Appartement 1901", "Appartement 1902", "Appartement 1903"],
-	18: ["Appartement 1801", "Appartement 1802"],
+	19: ["Appartement 11901", "Appartement 11902", "Appartement 11903"],
+	18: ["Appartement 11801", "Appartement 11802"],
 	17: ["Salle des baies", "Contrôle réseau", "Réserve télécom"]
 }
 const FIXTURES := {
@@ -48,7 +49,7 @@ func build(host: Node3D, floor_number: int, elevation: float) -> void:
 func _rooms(floor_number: int) -> void:
 	var rooms: Array = ROOMS[floor_number]
 	var fixtures: Array = FIXTURES[floor_number]
-	var length := 48.0 / rooms.size()
+	var length := FOOTPRINT.size.y / rooms.size()
 	var wall := "residential_linen" if floor_number in [29, 19, 18] else "cream"
 	for i in range(rooms.size()):
 		var z := -HALF_DEPTH + (i + 0.5) * length
@@ -62,15 +63,20 @@ func _rooms(floor_number: int) -> void:
 		var sign_node: Label3D = _world._label(self, Vector3(ROOM_FRONT + 0.17, 2.91, z), rooms[i], 35, Color("eaf1de"), 0.007, false)
 		sign_node.rotation.y = PI / 2.0
 		_block(Vector3(ROOM_FRONT + 0.13, 2.91, z), Vector3(0.04, 0.48, 2.65), "dark")
-		_furnish(fixtures[i % fixtures.size()], Vector3(-32.0, 0.0, z), length)
+		var fit: String = fixtures[i % fixtures.size()]
+		_furnish(fit, Vector3(-49.5, 0.0, z), length)
+		# Each room opens onto a separate entrance area and a usable window bay.
+		_furnish("desk" if fit in ["bed","suite","stacks","rack"] else "lounge", Vector3(-32.0, 0.0, z), length)
+		_block(Vector3(-49.5, 5.1, z), Vector3(3.3, 0.11, 0.55), "lit_amber")
+		_downlight(Vector3(-49.5, 4.98, z), Color("ffdeb5"))
 		_block(Vector3(-29.6, 4.92, z), Vector3(1.75, 0.1, 0.52), "lit_amber")
 		_downlight(Vector3(-29.6, 4.82, z), Color("ffdeb5"))
 	# Three openings give access to the gallery from the core and both cross aisles.
-	for interval: Vector2 in [Vector2(-24, -17.8), Vector2(-14.2, -1.8), Vector2(1.8, 14.2), Vector2(17.8, 24)]:
+	for interval: Vector2 in [Vector2(-HALF_DEPTH, -17.8), Vector2(-14.2, -1.8), Vector2(1.8, 14.2), Vector2(17.8, HALF_DEPTH)]:
 		_block(Vector3(PASSAGE_WALL, 2.7, (interval.x + interval.y) * 0.5), Vector3(0.18, 5.4, interval.y - interval.x), wall, true)
 	for z in [-16.0, 0.0, 16.0]:
 		_block(Vector3(PASSAGE_WALL, 4.55, z), Vector3(0.18, 1.7, 3.6), wall, true)
-	for z in range(-21, 24, 6):
+	for z in range(-27, 30, 6):
 		_block(Vector3(-20.5, 5.52, z), Vector3(0.18, 0.09, 2.5), "lit_amber")
 	for z in [-15.0, -3.0, 9.0, 21.0]:
 		_downlight(Vector3(-20.5, 5.40, z), Color("e4eede"))
@@ -79,16 +85,16 @@ func _rooms(floor_number: int) -> void:
 	_block(Vector3(-18.08, 3.22, 0), Vector3(0.14, 0.58, 3.6), "dark")
 
 func _dining_hall() -> void:
-	for x in [-29.5, -17.0]:
-		for z in [-18.0, -8.0, 8.0, 18.0]:
+	for x in [-52.0, -40.5, -29.5, -17.0]:
+		for z in [-24.0, -13.0, 13.0, 24.0]:
 			_table(Vector3(x, 0.0, z), "wood")
 			_block(Vector3(x, 4.58, z), Vector3(2.2, 0.16, 0.68), "lit_amber")
 			_block(Vector3(x, 5.12, z), Vector3(0.06, 1.05, 0.06), "gold")
 			_downlight(Vector3(x, 4.46, z), Color("ffdaab"))
 	for z in [-15.0, 15.0]:
-		_block(Vector3(-34.72, 0.38, z), Vector3(1.7, 0.76, 9.0), "red", true)
-		_block(Vector3(-35.45, 0.91, z), Vector3(0.24, 1.08, 9.0), "red")
-	var sign_node: Label3D = _world._label(self, Vector3(-35.55, 3.35, 0), "LE BELVÉDÈRE", 82, Color("f1d5a2"), 0.016, false)
+		_block(Vector3(WEST + 1.28, 0.38, z), Vector3(1.7, 0.76, 9.0), "red", true)
+		_block(Vector3(WEST + 0.55, 0.91, z), Vector3(0.24, 1.08, 9.0), "red")
+	var sign_node: Label3D = _world._label(self, Vector3(WEST + 0.45, 3.35, 0), "LE BELVÉDÈRE", 82, Color("f1d5a2"), 0.016, false)
 	sign_node.rotation.y = PI / 2.0
 
 func _public_areas(floor_number: int) -> void:

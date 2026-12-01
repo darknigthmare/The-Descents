@@ -16,6 +16,14 @@ func check(ok: bool, title: String) -> void:
 		push_error(title)
 
 func _run() -> void:
+	_exercise()
+	await process_frame
+	if DisplayServer.get_name() != "headless":
+		await RenderingServer.frame_post_draw
+	print(("PASS" if failures.is_empty() else "FAIL") + " prologue coast: %d checks." % checks)
+	quit(0 if failures.is_empty() else 1)
+
+func _exercise() -> void:
 	var world := World.new()
 	root.add_child(world)
 	world.build(271104, [])
@@ -53,10 +61,35 @@ func _run() -> void:
 	check(not world.helicopters[0].visible and not world.bravo_members[0].visible, "The island is seen before the rescuers arrive.")
 	world.sample_prologue_coast(&"typhoon")
 	check(world.atmosphere.visible and air.sky.sky_material == storm_sky and is_equal_approx(coast.snapshot().harbour_level, presea), "The typhoon darkens an island that has yet to flood.")
+	var profile: Vector3 = sea.get_shader_parameter("surge_profile")
+	check(is_equal_approx(profile.x, Coast.CREST_RISE) and is_equal_approx(profile.y, Coast.FRONT_WIDTH) and is_equal_approx(profile.z, Coast.BACK_WIDTH), "Rendered water and floating boats must use the same measured wave profile.")
+	check(world.get_node("water").extra_cull_margin > Coast.CREST_RISE, "The enlarged travelling crest can leave the sea mesh bounds.")
+	for t: float in [0.28, 0.47, 0.65]:
+		for x: float in [-150.0, 0.0, 120.0]:
+			var crest_z := Coast.front_position(t) + 8.0 * sin(x * 0.013) + 3.0 * sin(x * 0.043) + 7.0
+			var elevation := Coast.shell_height(Vector2(x, crest_z),t)
+			check(absf(elevation - presea - 96.0) < 0.01, "The incoming crest should rise 96 metres above the undisturbed sea at every cross-section.")
+	var ocean_x := Coast.DEEP_WATER + 50.0
+	var ocean_z := Coast.front_position(0.47) + 8.0 * sin(ocean_x * 0.013) + 3.0 * sin(ocean_x * 0.043) + 7.0
+	check(Coast.shell_height(Vector2(ocean_x, ocean_z),0.47) - presea < 40.0, "The full-height breaking face belongs to the island shelf.")
 	world.sample_prologue_coast(&"wave", 0.42)
 	check(coast.snapshot().front_z > 120.0 and coast.snapshot().front_z < 170.0, "At landfall the front reaches the southern shore.")
 	check(Coast.shell_height(Vector2(0, 150), 0.42) - Coast.shell_height(Vector2(0, 70), 0.42) > 15.0, "The advancing wave has a raised crest and unfilled streets ahead.")
 	check(Coast.shell_height(Vector2(0, 230), 0.42) > Island.SEA_Y - 0.1, "Inundation remains behind the first crest.")
+	world.sample_prologue_coast(&"wave", 0.56)
+	var berths: Dictionary[Vector2, float] = {}
+	for part: Dictionary in island._tide_parts:
+		if part.fixed or berths.has(part.berth):
+			continue
+		var expected := Coast.shell_height(part.berth, 0.56) - Island.SEA_Y
+		berths[part.berth] = expected
+		var damage := smoothstep(0.48, 0.61, 0.56)
+		var resting: Transform3D = part.low.interpolate_with(part.flooded,damage)
+		var observed: Transform3D = part.batch.get_instance_transform(part.index)
+		if DisplayServer.get_name() != "headless":
+			check(absf(observed.origin.y - resting.origin.y - expected) < 0.01, "Each floating craft must follow the water height at its own berth.")
+	var levels: Array = berths.values()
+	check(berths.size() > 4 and float(levels.max()) - float(levels.min()) > 25.0, "The rising wall reaches separate berths at visibly different times.")
 	world.sample_prologue_coast(&"wave", 0.72)
 	var later: Dictionary = coast.snapshot()
 	check(later.front_z < 0.0 and later.harbour_level > presea + 8.5, "The front now crosses the towers and the marina has flooded.")
@@ -76,5 +109,3 @@ func _run() -> void:
 	check(is_equal_approx(world.maritime_signals.buoys[0].position.y, Island.SEA_Y), "Skipping from an unplayed island restores the actual buoy transform.")
 	check(world.incident_stage == "intact", "The later collapse of Hespérie remains untriggered.")
 	world.free()
-	print(("PASS" if failures.is_empty() else "FAIL") + " prologue coast: %d checks." % checks)
-	quit(0 if failures.is_empty() else 1)

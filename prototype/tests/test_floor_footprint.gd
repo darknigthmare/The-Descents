@@ -30,24 +30,26 @@ func _run() -> void:
 	await physics_frame
 	for floor_number in range(17, 32):
 		var y := float(floor_number - 24) * 6.0
-		for pos in [Vector2(-34, -22.5), Vector2(-34, 22.5), Vector2(10, -22.5), Vector2(10, 22.5), Vector2(-20.5, 0)]:
+		for pos in [Vector2(-58, -28.5), Vector2(-58, 28.5), Vector2(10, -28.5), Vector2(10, 28.5), Vector2(-20.5, 0)]:
 			_check(_support(pos, y), "Dalle A%d autour de %s" % [floor_number, pos])
-		_check(not _support(Vector2(-36.8, 0), y) and not _support(Vector2(12.8, 15), y) and not _support(Vector2(-20.5, -24.8), y) and not _support(Vector2(-20.5, 24.8), y), "Enveloppe de 48 × 48 m au A%d" % floor_number)
+		_check(not _support(Vector2(Wing.WEST - 0.8, 0), y) and not _support(Vector2(12.8, 15), y) and not _support(Vector2(-20.5, -Wing.HALF_DEPTH - 0.8), y) and not _support(Vector2(-20.5, Wing.HALF_DEPTH + 0.8), y), "Enveloppe de 72 × 60 m au A%d" % floor_number)
 		_check(_clear(Vector2(-11.8, 0), Vector2(-20.5, 0), y), "L'ancien mur ouest laisse entrer au A%d" % floor_number)
 		for side in [-1.0, 1.0]:
 			_check(_clear(Vector2(3.7, side * 11.8), Vector2(3.7, side * 17.2), y), "L'ancien parapet laisse traverser vers l'allée %s du A%d" % [side, floor_number])
 		if floor_number >= 30:
-			_check(_clear(Vector2(-13, 0), Vector2(-34, 0), y) and _clear(Vector2(-24, -22), Vector2(-24, 22), y), "Les deux axes du grand volume restent ouverts au A%d" % floor_number)
+			_check(_clear(Vector2(-13, 0), Vector2(-58, 0), y) and _clear(Vector2(-24, -22), Vector2(-24, 22), y), "Les deux axes du grand volume restent ouverts au A%d" % floor_number)
 			continue
 		for z in [-16, 0, 16]:
 			_check(_clear(Vector2(-15.5, z), Vector2(-20.5, z), y), "Entrée de galerie A%d, z=%s" % [floor_number, z])
 		_check(_clear(Vector2(-20.5, -22.8), Vector2(-20.5, 22.8), y), "Parcours intégral du couloir A%d" % floor_number)
 		var names: Array = Wing.ROOMS[floor_number]
-		var room_length := 48.0 / names.size()
+		var room_length := Wing.FOOTPRINT.size.y / names.size()
 		for index in names.size():
-			var door_z := -24.0 + (index + 0.5) * room_length
+			var door_z := -Wing.HALF_DEPTH + (index + 0.5) * room_length
 			var inside := Vector2(-27.6, door_z)
 			_check(_clear(Vector2(-20.5, door_z), inside, y) and _support(inside, y), "Accès sur appui : " + names[index])
+			var aisle_z := door_z + room_length * 0.40
+			_check(_clear(Vector2(inside.x, door_z), Vector2(inside.x, aisle_z), y) and _clear(Vector2(inside.x, aisle_z), Vector2(-55, aisle_z), y) and _support(Vector2(-55, aisle_z), y), "Chemin de plain-pied jusqu’à la baie ouest : " + names[index])
 			var wall_z := door_z + 2.0
 			_check(not _clear(Vector2(-20.5, wall_z), Vector2(-25, wall_z), y), "Cloison de " + names[index])
 			if index + 1 < names.size():
@@ -59,11 +61,11 @@ func _run() -> void:
 		for i in range(640 if band == 0 else 384):
 			var point := Atmosphere.rain_column(i, band)
 			dry = dry and not Wing.FOOTPRINT.grow(2.5).has_point(Vector2(point.x, point.z))
-	_check(dry, "La météo laisse secs les 2 304 m² des planchers.")
+	_check(dry, "La météo laisse secs les 4 320 m² des planchers.")
 	world.free()
 	for failure in failures:
 		printerr("FAIL ", failure)
-	print("%s Aube footprint: %d checks; %d room entrances, floors 30–17 plus roof, 48 × 48 m." % ["PASS" if failures.is_empty() else "FAIL", checks, room_count])
+	print("%s Aube footprint: %d checks; %d room entrances, floors 30–17 plus roof, 72 × 60 m." % ["PASS" if failures.is_empty() else "FAIL", checks, room_count])
 	quit(0 if failures.is_empty() else 1)
 
 func _support(at: Vector2, y: float) -> bool:

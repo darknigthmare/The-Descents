@@ -1,8 +1,8 @@
 # The Tower Descent · Île de Nacre
 
-**Édition Nacre 5 · Alerte tsunami.** Au premier lancement, le menu montre Nacre au soleil, la veille du typhon. Quand vous lancez une intervention, Alex est encore à la base de secours. Un bulletin météo est interrompu par une alerte tsunami.
+**Édition Nacre 6 · Les tours de 550 mètres.** Au premier lancement, le menu montre Nacre au soleil, la veille du typhon. Quand vous lancez une intervention, Alex est encore à la base de secours. Un bulletin météo est interrompu par une alerte tsunami.
 
-**[Jouer en ligne](https://darknigthmare.github.io/The-Descents/)** · [Télécharger Windows, le Web local ou les sources](https://github.com/darknigthmare/The-Descents/releases/tag/nacre-5)
+**[Jouer en ligne](https://darknigthmare.github.io/The-Descents/)** · [Télécharger Windows, le Web local ou les sources](https://github.com/darknigthmare/The-Descents/releases/tag/nacre-6)
 
 ## Démarrer
 
@@ -14,6 +14,14 @@
 
 Sur Web, le lanceur utilise la même adresse locale que l’édition Aube A16.2. Pour retrouver une partie, utiliser le même navigateur et son même profil. Si le lanceur d’une autre version est encore ouvert, fermer d’abord sa fenêtre.
 
+## Se repérer entre Aube et Hespérie
+
+Chaque tour mesure **550 m** entre sa fondation et son sommet architectural et compte **130 étages**. Les deux socles occupent chacun **120 × 90 m**. Les plateaux se rétrécissent en montant. Les quinze derniers étages ont 6 m de hauteur structure comprise, avec des espaces d’hôtel et de réception. Les 115 niveaux inférieurs sont espacés d’environ 3,93 m.
+
+**A31** désigne le poste de secours sur le toit. **A30** est le restaurant au **130e étage** et **A16** le palier sportif du **116e**. Ces identifiants opérationnels permettent de suivre les appels radio et de reprendre une sauvegarde. Les niveaux inférieurs sont représentés par leurs façades et leurs planchers dans la silhouette des tours.
+
+Le front du tsunami atteint **96 m au-dessus de la mer d’avant la catastrophe**. Après son passage, la mer se stabilise **9 m au-dessus** de ce même niveau.
+
 ## Voir l’introduction
 
 Choisissez **Commencer l’intervention**, puis **Déployer Alpha**. Depuis la base, suivez le bulletin sur le typhon et l’alerte du centre de veille. La caméra rejoint la baie au passage de la vague, puis retrouve Alpha aux casiers et sur le tarmac. À bord, on entend le pilote et Varga. La caméra traverse la porte de la cabine et s’éloigne du fuselage pour laisser apparaître l’île inondée. La dépose vous donne les commandes sur le toit d’Aube.
@@ -24,7 +32,7 @@ Le nouveau prologue dure **1 min 08 s** et la dépose **28 s**. **Échap** ouvre
 
 Après **Commencer l’intervention** puis **Déployer Alpha**, rejoignez le côté sud du toit d’Aube. Suivez le panneau **Veille côtière · Gare maritime** et montez la rampe à garde-corps jaunes. Avancez jusqu’à la rambarde au bout du belvédère, puis regardez vers le bas, presque plein sud.
 
-Appuyez sur **B** et centrez la balise ambrée au bout du quai. Depuis la rambarde, les jumelles affichent **Gare maritime**, à environ **182°** et **176 m**. Cherchez la toiture turquoise à deux pans, la passerelle dont l’extrémité disparaît sous l’eau et le catamaran incliné contre le quai. **B** ou **Échap** permet de revenir à la vue normale.
+Appuyez sur **B** et centrez la balise ambrée au bout du quai. Depuis la rambarde, les jumelles affichent **Gare maritime**, à environ **182°** et **531 m**. Cherchez la toiture turquoise à deux pans, la passerelle dont l’extrémité disparaît sous l’eau et le catamaran incliné contre le quai. **B** ou **Échap** permet de revenir à la vue normale.
 
 ## Voir le littoral
 

@@ -109,7 +109,7 @@ func _test_camera() -> void:
 func _test_menu_context() -> void:
 	var empty: Dictionary = Director.menu_context(Store.load_data(TEST_PATH))
 	_check(empty["id"] == "approach" and empty["incident"] == "intact" and empty["rescued"] == 0, "No-save menu reveals future damage or rescue progress.")
-	_check(str(empty["detail"]).contains("Deux tours debout"), "The no-save menu does not establish the intact approach.")
+	_check(str(empty["detail"]).contains("avant le passage du typhon"), "The no-save menu does not establish the intact approach.")
 	for phase: String in ["intact", "aftermath"]:
 		for floor_number: int in [31, 30, 29, 28, 27, 26, 25]:
 			var data: Dictionary = _fixture(floor_number, phase)

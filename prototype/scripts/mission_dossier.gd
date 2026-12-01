@@ -4,6 +4,7 @@ class_name DescentMissionDossier
 ## In particular, an attached casualty is never counted as a confirmed rescue.
 const Routes = preload("res://scripts/route_catalog.gd")
 const Continuation = preload("res://scripts/continuation_director.gd")
+const Dimensions = preload("res://scripts/tower_dimensions.gd")
 const Equipment = preload("res://scripts/equipment_director.gd")
 const Commerce = preload("res://scripts/commerce_director.gd")
 const Residential = preload("res://scripts/residential_director.gd")
@@ -60,7 +61,7 @@ static func build(snapshot: Dictionary) -> Dictionary:
 		var row: Dictionary = person.duplicate(true)
 		row["confirmed"] = person["id"] in rescued
 		row["status"] = "À SECOURIR"
-		row["detail"] = "Signal confirmé au %d · %s." % [person["floor"], person["location"]]
+		row["detail"] = "Signal confirmé dans le secteur A%d · %s." % [person["floor"], person["location"]]
 		if row["confirmed"]:
 			row["status"] = "À L’ABRI"
 			row["detail"] = "réception confirmée au poste d’Aube."
@@ -69,7 +70,7 @@ static func build(snapshot: Dictionary) -> Dictionary:
 			row["detail"] = "Remontée en cours. Attendre la réception du toit."
 		elif person["id"] == carried_id:
 			row["status"] = "AU HARNAIS"
-			row["detail"] = "Prise en charge en cours. Rejoindre la balise orange du %d." % int(person["floor"])
+			row["detail"] = "Prise en charge en cours. Rejoindre la balise orange du secteur A%d." % int(person["floor"])
 		survivors.append(row)
 	if extended:
 		for person_name: String in ["Léa Mercier", "Idris Kaci"]:
@@ -228,11 +229,11 @@ static func _situation_text(model: Dictionary) -> String:
 	text += "\nRESSOURCES À CET INSTANT\nÉtat physique %d %% · Air %d %% · Tension %d %%\nAncrages %d · Fusées %d · Réserves ouvertes %d / 2\n" % [roundi(model["health"]), roundi(model["oxygen"]), roundi(model["stress"]), model["anchors"], model["flares"], model["supplies_count"]]
 	text += "\nMATÉRIEL D’INTERVENTION\n1 Hache · 2 Extincteur · 3 Halligan · 4 Coupe-boulon\nRéserve de l’extincteur %d / 3 · Travaux terminés %d / %d\n" % [model["equipment_charges"], model["equipment_events"].size(), 4 if model.get("continuation_phase", "dormant") != "dormant" else 3]
 	for id: String in model["equipment_events"]:
-		text += "ÉTAGE %d · %s\n" % [Equipment.ACTIONS[id]["floor"], Equipment.ACTIONS[id]["title"]]
+		text += "%s · %s\n" % [_floor_label(Equipment.ACTIONS[id]["floor"]), Equipment.ACTIONS[id]["title"]]
 	for id: String in model.get("commerce_actions", []):
-		text += "ÉTAGE %d · %s · Confirmé\n" % [Commerce.ACTIONS[id]["floor"], Commerce.ACTIONS[id]["title"]]
+		text += "%s · %s · Confirmé\n" % [_floor_label(Commerce.ACTIONS[id]["floor"]), Commerce.ACTIONS[id]["title"]]
 	for id: String in model.get("residential_actions", []):
-		text += "ÉTAGE %d · %s · Confirmé\n" % [Residential.ACTIONS[id]["floor"], Residential.ACTIONS[id]["title"]]
+		text += "%s · %s · Confirmé\n" % [_floor_label(Residential.ACTIONS[id]["floor"]), Residential.ACTIONS[id]["title"]]
 	if "reference" in model.get("residential_actions", []):
 		text += "\nPLAQUE DE SERVICE RELEVÉE · RELAIS 17\nDestination : %s\nRéférence : %s\nCes données restent consultables indépendamment de l’historique radio.\n" % [Residential.RELAY_DESTINATION, Residential.RELAY_REFERENCE]
 	text += "\nPOINT SÛR\n%s · %s. La consultation ne remplace pas ce point de reprise.\n" % [_floor_label(model["checkpoint_floor"]), FLOOR_NAMES[model["checkpoint_floor"]]]
@@ -258,7 +259,7 @@ static func _survivors_text(survivors: Array[Dictionary]) -> String:
 			text = "Une prise en charge au harnais ou au treuil reste en attente de réception.\n\n"
 			break
 	for row: Dictionary in survivors:
-		text += "%s\n%s · ÉTAGE %d\n%s\n%s\n\n" % [str(row["name"]).to_upper(), row["location"], row["floor"], row["status"], row["detail"]]
+		text += "%s\n%s · %s\n%s\n%s\n\n" % [str(row["name"]).to_upper(), row["location"], _floor_label(row["floor"]), row["status"], row["detail"]]
 	text += "Ana, Samuel et Nora restent au poste du toit après leur réception. Léa et Idris restent au refuge 25 après leur accueil ; une escorte interrompue les remet à l’abri dans la cabine du 24. Aucun transfert en cours n’est restauré à mi-course."
 	if survivors.size() > 5:
 		text += "\nMina, Théo et Sofia restent au refuge 20 après réception. Toute escorte inférieure inachevée reprend à son point de contact initial, sans créer une réception automatique."
@@ -270,7 +271,7 @@ static func _survivors_text(survivors: Array[Dictionary]) -> String:
 static func _clues_text(evidence: Array[Dictionary]) -> String:
 	var text: String = "Les constats recueillis sont conservés tels qu’ils ont été trouvés. Leur interprétation reste ouverte.\n\n"
 	for record: Dictionary in evidence:
-		text += "ÉTAGE %d · %s\n%s\n%s\n\n" % [record["floor"], "RÉCUPÉRÉ" if record["collected"] else "À EXAMINER", record["title"], record["text"]]
+		text += "%s · %s\n%s\n%s\n\n" % [_floor_label(record["floor"]), "RÉCUPÉRÉ" if record["collected"] else "À EXAMINER", record["title"], record["text"]]
 	return text
 
 
@@ -296,7 +297,7 @@ static func _structural_situation(phase: String) -> Dictionary:
 
 
 static func _floor_label(value: int) -> String:
-	return "Toit" if value == 31 else "Étage %d" % value
+	return Dimensions.wayfinding_label(value)
 
 
 static func _number(data: Dictionary, key: String, fallback: float, minimum: float, maximum: float) -> float:

@@ -1,4 +1,6 @@
 extends Node3D
+
+const Island = preload("res://scripts/nacre_island.gd")
 ## The roof windsock and paired harbour marks use the same sampled wind as the sea.
 ## All positions use Nacre chart coordinates. Only visual equipment moves.
 
@@ -75,5 +77,5 @@ func sample(seconds: float, wind: float, reduced: bool) -> void:
 	for i in buoys.size():
 		var mark: Vector2 = HARBOUR_MARKS[i]
 		var wave := 0.0 if reduced else sin(t*0.82+i*1.6)
-		buoys[i].position = Vector3(mark.x,-132.0+wave*(0.10+force*0.53),mark.y)
+		buoys[i].position = Vector3(mark.x,Island.SEA_Y+wave*(0.10+force*0.53),mark.y)
 		buoys[i].rotation = Vector3(wave*0.13*force,0,0.0 if reduced else cos(t*0.82+i*1.6)*0.10*force)

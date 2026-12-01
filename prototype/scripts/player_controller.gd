@@ -4,6 +4,7 @@ class_name DescentPlayer
 signal lost_footing
 signal traversal_notice(message: String)
 
+const MAX_DOWNWARD_PITCH := deg_to_rad(87.0)
 const Preferences = preload("res://scripts/preferences_store.gd")
 const Routes = preload("res://scripts/route_catalog.gd")
 const Rope = preload("res://scripts/rope_traversal.gd")
@@ -124,7 +125,7 @@ func _magnified_look_scale() -> float:
 func _apply_mouse_look(relative: Vector2) -> void:
 	relative *= _magnified_look_scale()
 	rotate_y(-relative.x * sensitivity)
-	head.rotation.x = clampf(head.rotation.x - relative.y * sensitivity * (-1.0 if invert_y else 1.0), -1.35, 1.35)
+	head.rotation.x = clampf(head.rotation.x - relative.y * sensitivity * (-1.0 if invert_y else 1.0), -MAX_DOWNWARD_PITCH, 1.35)
 
 func _physics_process(delta: float) -> void:
 	if not active:
@@ -133,7 +134,7 @@ func _physics_process(delta: float) -> void:
 	var look_x: float = Input.get_axis("look_left", "look_right") * zoom_scale
 	var look_y: float = Input.get_axis("look_up", "look_down") * zoom_scale
 	rotate_y(-look_x * delta * 1.5)
-	head.rotation.x = clampf(head.rotation.x - look_y * delta * 1.2 * (-1.0 if invert_y else 1.0), -1.35, 1.35)
+	head.rotation.x = clampf(head.rotation.x - look_y * delta * 1.2 * (-1.0 if invert_y else 1.0), -MAX_DOWNWARD_PITCH, 1.35)
 	if on_rope:
 		_process_rope(delta)
 	else:

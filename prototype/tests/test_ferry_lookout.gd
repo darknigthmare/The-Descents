@@ -64,20 +64,20 @@ func _run() -> void:
 	await physics_frame
 	var supported := true
 	Input.action_press("move_forward")
-	for step in 250:
+	for step in 460:
 		await physics_frame
 		supported = supported and player.is_on_floor()
 	Input.action_release("move_forward")
 	for step in 10:
 		await physics_frame
 	_check(supported, "Le sauveteur gravit la rampe en gardant un appui, sans saut.")
-	_check(absf(player.position.y - 43.5) < 0.04 and absf(player.position.z - 26.20) < 0.13,
+	_check(absf(player.position.y - 43.5) < 0.04 and absf(player.position.z - 32.20) < 0.13,
 		"La rambarde arrête le sauveteur sur le belvédère, au-dessus de la corniche.")
 
 	var target: Vector3 = Island.landmarks().gare_maritime
 	var direction := (target - camera.global_position).normalized()
 	var pitch := asin(direction.y)
-	_check(absf(pitch) < 1.35, "Le feu de quai est dans le débattement normal du regard.")
+	_check(absf(pitch) < player.MAX_DOWNWARD_PITCH, "Le feu de quai est dans le débattement normal du regard.")
 	player.rotation.y = atan2(-direction.x, -direction.z)
 	player.head.rotation.x = pitch
 	await _press(KEY_B)
@@ -87,7 +87,7 @@ func _run() -> void:
 	_check(scope.active and scope.landmark_id == &"gare_maritime", "B identifie le feu à travers la véritable scène depuis le poste.")
 	_check(absf(scope.range_metres - camera.global_position.distance_to(target)) < 0.12,
 		"Le télémètre mesure la distance jusqu’au feu depuis l’œil du joueur.")
-	_check(absf(scope.azimuth_degrees - 182.0) < 0.2, "Le poste observe le quai au sud de la tour.")
+	_check(absf(scope.azimuth_degrees - 182.2) < 0.3, "Le poste observe le quai au sud de la tour.")
 	_check(Scope.NAMES.get("gare_maritime", "") == "Gare maritime", "Le repère possède un libellé dans les jumelles.")
 	var basin: Vector3 = Island.landmarks().marina
 	_check(rad_to_deg(direction.angle_to((basin - camera.global_position).normalized())) > Scope.MAX_ANGLE * 2.0,
@@ -98,7 +98,7 @@ func _run() -> void:
 	player.rotation.y = PI
 	player.head.rotation.x = 0.0
 	Input.action_press("move_back")
-	for step in 220:
+	for step in 350:
 		await physics_frame
 	Input.action_release("move_back")
 	for step in 5:

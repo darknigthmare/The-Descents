@@ -32,6 +32,7 @@ var help_return_focus: Control
 var start_button: Button
 var continue_button: Button
 var seed_input: SpinBox
+var sector_label: Label
 var location_label: Label
 var status_label: Label
 var mission_label: Label
@@ -189,10 +190,11 @@ func _build_game() -> void:
 	game.add_child(head)
 	var stack: VBoxContainer = VBoxContainer.new()
 	head.add_child(stack)
-	stack.add_child(_label("SECOURS  /  TOUR AUBE", 14, TEAL))
+	sector_label = _label("SECOURS  /  TOUR AUBE     •     SECTEUR A31", 14, TEAL)
+	stack.add_child(sector_label)
 	location_label = _label("TOIT  ·  Poste de commandement", 24)
 	stack.add_child(location_label)
-	depth_label = _label("ALT. 174 m  ·  LIAISON RADIO ACTIVE", 14, MUTED)
+	depth_label = _label("ALT. —  ·  LIAISON RADIO ACTIVE", 14, MUTED)
 	stack.add_child(depth_label)
 	var mission: PanelContainer = PanelContainer.new()
 	mission.position = Vector2(979, 26)
@@ -254,8 +256,8 @@ func _build_game() -> void:
 	radio_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	radio_stack.add_child(radio_label)
 	radio_panel.hide()
-	floor_map = _label("31 TOIT\n30 RESTAURANT\n29 SUITES\n28 ARCHIVES\n27 JARDIN\n26 SPA\n25 REFUGE", 14, MUTED)
-	floor_map.position = Vector2(1245, 265)
+	floor_map = _label("", 14, MUTED)
+	floor_map.position = Vector2(1224, 265)
 	floor_map.add_theme_constant_override("line_spacing", 2)
 	game.add_child(floor_map)
 	equipment_label = _label("", 14, PALE)
@@ -310,7 +312,7 @@ func set_traversal_context(data: Dictionary) -> void:
 		return
 	var is_rope: bool = str(data.get("kind", "")) == "rope"
 	traversal_panel.show()
-	traversal_title.text = "%s %d ↔ %d" % ["RAPPEL" if is_rope else "ESCALIER", int(data.get("upper", 0)), int(data.get("lower", 0))]
+	traversal_title.text = "%s A%d ↔ A%d" % ["RAPPEL" if is_rope else "ESCALIER", int(data.get("upper", 0)), int(data.get("lower", 0))]
 	traversal_stamina_title.visible = is_rope
 	traversal_stamina.visible = is_rope
 	if not is_rope:

@@ -47,7 +47,7 @@ func look(relative: Vector2) -> void:
 		relative *= tan(deg_to_rad(camera.fov*0.5))/tan(deg_to_rad(comfort_fov*0.5))
 	rotate_y(-relative.x * LOOK_SPEED * sensitivity)
 	var vertical := relative.y * LOOK_SPEED * sensitivity
-	pitch = clampf(pitch + (vertical if invert_y else -vertical), -1.30, 1.30)
+	pitch = clampf(pitch + (vertical if invert_y else -vertical), -deg_to_rad(87.0), 1.30)
 	camera.rotation.x = pitch
 
 func _key(keys: Array) -> float:

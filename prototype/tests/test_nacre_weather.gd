@@ -29,7 +29,7 @@ func _run() -> void:
 	material.shader = WATER_SHADER
 	water.material_override = material
 	water.name = "water"
-	water.position.y = -132.0
+	water.position.y = preload("res://scripts/nacre_island.gd").SEA_Y
 	scene.add_child(water)
 	var weather := Atmosphere.new()
 	scene.add_child(weather)
