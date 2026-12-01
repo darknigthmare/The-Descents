@@ -1,0 +1,377 @@
+{
+  "version": "0.13.0+nacre.4",
+  "source": "2c3bd1088f4410377304169c5813c06086dc31b1",
+  "moteur": "4.7.2.stable.official.ed1daf0bf",
+  "empreinte_scripts_scenes_shaders": "9d6a3196f68c774ba4c1eea6e6b26f261dfe0453d627987e93db52a1dbdf436b",
+  "suites": 61,
+  "assertions": 10545,
+  "succes": true,
+  "resultats": [
+    {
+      "suite": "test_a16_campaign_bridge.gd",
+      "checks": 49,
+      "exit": 0,
+      "errors": []
+    },
+    {
+      "suite": "test_a16_controls.gd",
+      "checks": 13,
+      "exit": 0,
+      "errors": []
+    },
+    {
+      "suite": "test_a16_geometry_routes.gd",
+      "checks": 861,
+      "exit": 0,
+      "errors": []
+    },
+    {
+      "suite": "test_a16_intervention.gd",
+      "checks": 24,
+      "exit": 0,
+      "errors": []
+    },
+    {
+      "suite": "test_a16_pointage.gd",
+      "checks": 50,
+      "exit": 0,
+      "errors": []
+    },
+    {
+      "suite": "test_addon_schema.gd",
+      "checks": 35,
+      "exit": 0,
+      "errors": []
+    },
+    {
+      "suite": "test_arrival_staging.gd",
+      "checks": 126,
+      "exit": 0,
+      "errors": []
+    },
+    {
+      "suite": "test_atmosphere.gd",
+      "checks": 44,
+      "exit": 0,
+      "errors": []
+    },
+    {
+      "suite": "test_cinematic_integration.gd",
+      "checks": 103,
+      "exit": 0,
+      "errors": []
+    },
+    {
+      "suite": "test_cinematics.gd",
+      "checks": 109,
+      "exit": 0,
+      "errors": []
+    },
+    {
+      "suite": "test_coastal_journey.gd",
+      "checks": 14,
+      "exit": 0,
+      "errors": []
+    },
+    {
+      "suite": "test_coastal_scope.gd",
+      "checks": 31,
+      "exit": 0,
+      "errors": []
+    },
+    {
+      "suite": "test_collapse.gd",
+      "checks": 27,
+      "exit": 0,
+      "errors": []
+    },
+    {
+      "suite": "test_comfort.gd",
+      "checks": 152,
+      "exit": 0,
+      "errors": []
+    },
+    {
+      "suite": "test_commerce.gd",
+      "checks": 50,
+      "exit": 0,
+      "errors": []
+    },
+    {
+      "suite": "test_commerce_integration.gd",
+      "checks": 41,
+      "exit": 0,
+      "errors": []
+    },
+    {
+      "suite": "test_commerce_routes.gd",
+      "checks": 113,
+      "exit": 0,
+      "errors": []
+    },
+    {
+      "suite": "test_continuation.gd",
+      "checks": 202,
+      "exit": 0,
+      "errors": []
+    },
+    {
+      "suite": "test_continuation_integration.gd",
+      "checks": 40,
+      "exit": 0,
+      "errors": []
+    },
+    {
+      "suite": "test_continuation_routes.gd",
+      "checks": 84,
+      "exit": 0,
+      "errors": []
+    },
+    {
+      "suite": "test_epilogue.gd",
+      "checks": 161,
+      "exit": 0,
+      "errors": []
+    },
+    {
+      "suite": "test_epilogue_integration.gd",
+      "checks": 50,
+      "exit": 0,
+      "errors": []
+    },
+    {
+      "suite": "test_equipment.gd",
+      "checks": 33,
+      "exit": 0,
+      "errors": []
+    },
+    {
+      "suite": "test_equipment_integration.gd",
+      "checks": 31,
+      "exit": 0,
+      "errors": []
+    },
+    {
+      "suite": "test_ferry_lookout.gd",
+      "checks": 14,
+      "exit": 0,
+      "errors": []
+    },
+    {
+      "suite": "test_field_integration.gd",
+      "checks": 125,
+      "exit": 0,
+      "errors": []
+    },
+    {
+      "suite": "test_field_props.gd",
+      "checks": 477,
+      "exit": 0,
+      "errors": []
+    },
+    {
+      "suite": "test_floor_footprint.gd",
+      "checks": 294,
+      "exit": 0,
+      "errors": []
+    },
+    {
+      "suite": "test_generation.gd",
+      "checks": 820,
+      "exit": 0,
+      "errors": []
+    },
+    {
+      "suite": "test_horror.gd",
+      "checks": 140,
+      "exit": 0,
+      "errors": []
+    },
+    {
+      "suite": "test_horror_integration.gd",
+      "checks": 39,
+      "exit": 0,
+      "errors": []
+    },
+    {
+      "suite": "test_hotel_exteriors.gd",
+      "checks": 34,
+      "exit": 0,
+      "errors": []
+    },
+    {
+      "suite": "test_incident_effects.gd",
+      "checks": 29,
+      "exit": 0,
+      "errors": []
+    },
+    {
+      "suite": "test_incident_integration.gd",
+      "checks": 64,
+      "exit": 0,
+      "errors": []
+    },
+    {
+      "suite": "test_incident_routes.gd",
+      "checks": 130,
+      "exit": 0,
+      "errors": []
+    },
+    {
+      "suite": "test_interaction_safety.gd",
+      "checks": 57,
+      "exit": 0,
+      "errors": []
+    },
+    {
+      "suite": "test_lighting_v011.gd",
+      "checks": 247,
+      "exit": 0,
+      "errors": []
+    },
+    {
+      "suite": "test_mission.gd",
+      "checks": 89,
+      "exit": 0,
+      "errors": []
+    },
+    {
+      "suite": "test_mission_dossier.gd",
+      "checks": 222,
+      "exit": 0,
+      "errors": []
+    },
+    {
+      "suite": "test_nacre_island.gd",
+      "checks": 56,
+      "exit": 0,
+      "errors": []
+    },
+    {
+      "suite": "test_nacre_weather.gd",
+      "checks": 22,
+      "exit": 0,
+      "errors": []
+    },
+    {
+      "suite": "test_preferences.gd",
+      "checks": 80,
+      "exit": 0,
+      "errors": []
+    },
+    {
+      "suite": "test_preview_deployment.gd",
+      "checks": 27,
+      "exit": 0,
+      "errors": []
+    },
+    {
+      "suite": "test_radio.gd",
+      "checks": 33,
+      "exit": 0,
+      "errors": []
+    },
+    {
+      "suite": "test_radio_integration.gd",
+      "checks": 60,
+      "exit": 0,
+      "errors": []
+    },
+    {
+      "suite": "test_rescue_assets_v011.gd",
+      "checks": 217,
+      "exit": 0,
+      "errors": []
+    },
+    {
+      "suite": "test_rescue_presentation.gd",
+      "checks": 1005,
+      "exit": 0,
+      "errors": []
+    },
+    {
+      "suite": "test_residential.gd",
+      "checks": 69,
+      "exit": 0,
+      "errors": []
+    },
+    {
+      "suite": "test_residential_assets.gd",
+      "checks": 224,
+      "exit": 0,
+      "errors": []
+    },
+    {
+      "suite": "test_residential_integration.gd",
+      "checks": 66,
+      "exit": 0,
+      "errors": []
+    },
+    {
+      "suite": "test_residential_routes.gd",
+      "checks": 115,
+      "exit": 0,
+      "errors": []
+    },
+    {
+      "suite": "test_residential_save.gd",
+      "checks": 91,
+      "exit": 0,
+      "errors": []
+    },
+    {
+      "suite": "test_rope_abort.gd",
+      "checks": 18,
+      "exit": 0,
+      "errors": []
+    },
+    {
+      "suite": "test_rope_traversal.gd",
+      "checks": 119,
+      "exit": 0,
+      "errors": []
+    },
+    {
+      "suite": "test_routes.gd",
+      "checks": 205,
+      "exit": 0,
+      "errors": []
+    },
+    {
+      "suite": "test_save.gd",
+      "checks": 288,
+      "exit": 0,
+      "errors": []
+    },
+    {
+      "suite": "test_surface_materials_v011.gd",
+      "checks": 199,
+      "exit": 0,
+      "errors": []
+    },
+    {
+      "suite": "test_team_reactions.gd",
+      "checks": 27,
+      "exit": 0,
+      "errors": []
+    },
+    {
+      "suite": "test_traversal_integration.gd",
+      "checks": 826,
+      "exit": 0,
+      "errors": []
+    },
+    {
+      "suite": "test_vertical_routes.gd",
+      "checks": 1040,
+      "exit": 0,
+      "errors": []
+    },
+    {
+      "suite": "test_world_presentation.gd",
+      "checks": 534,
+      "exit": 0,
+      "errors": []
+    }
+  ]
+}

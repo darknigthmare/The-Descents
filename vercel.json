@@ -2,12 +2,17 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": null,
   "installCommand": "",
-  "buildCommand": "bash tools/build_web_site.sh site-build",
-  "outputDirectory": "site-build",
+  "buildCommand": "",
+  "outputDirectory": "dist",
   "headers": [
     {
       "source": "/index.wasm",
-      "headers": [{ "key": "Content-Type", "value": "application/wasm" }]
+      "headers": [
+        {
+          "key": "Content-Type",
+          "value": "application/wasm"
+        }
+      ]
     }
   ]
 }
