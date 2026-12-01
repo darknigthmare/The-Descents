@@ -4,7 +4,7 @@
 
 Découvrez Nacre au soleil depuis le menu. À la base de secours, le bulletin sur le typhon laisse place à l’alerte tsunami. Depuis la baie, on voit le front de la vague gagner le port. Alpha s’équipe, embarque et survole les eaux. La caméra quitte la cabine en plein vol et révèle l’hélicoptère en route vers les deux tours.
 
-**[Jouer dans le navigateur](https://darknigthmare.github.io/The-Descents/)** · [Windows, Web local et sources Godot](https://github.com/darknigthmare/The-Descents/releases/tag/nacre-5) · [Commandes du prologue et de la dépose](docs/Nacre/JOUER.md)
+**[Jouer dans le navigateur](https://darknigthmare.github.io/The-Descents/)** · [Windows, Web local et sources Godot](https://github.com/darknigthmare/The-Descents/releases/tag/nacre-5) · [Cinématique d’introduction en français (MP4, 1 min 11 s)](https://github.com/darknigthmare/The-Descents/releases/download/nacre-5/Nacre-5-Introduction.mp4) · [Commandes du prologue et de la dépose](docs/Nacre/JOUER.md)
 
 ## Île de Nacre · édition 4 — Gare maritime
 
