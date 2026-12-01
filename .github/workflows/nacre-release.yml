@@ -76,6 +76,13 @@ jobs:
           output="$RUNNER_TEMP/nacre"
           mkdir -p "$output/web" "$output/windows"
           godot --headless --path prototype --editor --import
+          for scene in test_nacre_prologue_timeline test_nacre_prologue_integration test_prologue_coast test_preview_deployment test_arrival_staging; do
+            log="$RUNNER_TEMP/$scene.log"
+            XDG_DATA_HOME=$(mktemp -d) godot --headless --fixed-fps 60 --path prototype \
+              --script "res://tests/$scene.gd" 2>&1 | tee "$log"
+            grep -q '^PASS' "$log"
+            if grep -Eq '^(SCRIPT ERROR|ERROR|WARNING):' "$log"; then exit 1; fi
+          done
           godot --headless --path prototype --export-release Web "$output/web/index.html"
           godot --headless --path prototype --export-release 'Windows Desktop' "$output/windows/TheTowerDescent.exe"
           for packed in "$output/web/index.pck" "$output/windows/TheTowerDescent.exe"; do
@@ -141,8 +148,9 @@ jobs:
           cd "$RUNNER_TEMP/pages-checkout"
           cp "$RUNNER_TEMP/published-web"/The-Tower-Descent/index.* .
           cp "$GITHUB_WORKSPACE/dist/"{GODOT_LICENSES,OPEN_SANS_LICENSE,OPEN_SANS_NOTICE}.txt .
+          cp "$GITHUB_WORKSPACE/prototype/assets/audio/PROLOGUE-VOIX.txt" .
           touch .nojekyll
-          git add -- index.* .nojekyll GODOT_LICENSES.txt OPEN_SANS_LICENSE.txt OPEN_SANS_NOTICE.txt
+          git add -- index.* .nojekyll PROLOGUE-VOIX.txt GODOT_LICENSES.txt OPEN_SANS_LICENSE.txt OPEN_SANS_NOTICE.txt
           if ! git diff --cached --quiet; then
             git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m "Servir $TAG sur GitHub Pages"
             git push origin HEAD:refs/heads/gh-pages

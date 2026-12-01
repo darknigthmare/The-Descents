@@ -1,5 +1,11 @@
 # The Tower Descent
 
+## Île de Nacre · édition 5 — Alerte tsunami
+
+Découvrez Nacre au soleil depuis le menu. À la base de secours, le bulletin sur le typhon laisse place à l’alerte tsunami. Depuis la baie, on voit le front de la vague gagner le port. Alpha s’équipe, embarque et survole les eaux. La caméra quitte la cabine en plein vol et révèle l’hélicoptère en route vers les deux tours.
+
+**[Jouer dans le navigateur](https://darknigthmare.github.io/The-Descents/)** · [Windows, Web local et sources Godot](https://github.com/darknigthmare/The-Descents/releases/tag/nacre-5) · [Commandes du prologue et de la dépose](docs/Nacre/JOUER.md)
+
 ## Île de Nacre · édition 4 — Gare maritime
 
 Après la dépose d’Alpha sur Aube, gagnez le belvédère au sud du toit. Sa rampe mène à une plateforme au-dessus de la corniche. Aux jumelles, la balise ambrée permet de distinguer la gare maritime, sa passerelle en partie immergée et le catamaran échoué. La descente et les secours se poursuivent jusqu’au palier sportif du 16.

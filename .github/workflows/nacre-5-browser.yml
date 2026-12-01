@@ -1,0 +1,121 @@
+name: Essai navigateur de Nacre 5
+
+on:
+  workflow_run:
+    workflows: ['Publier les éditions de Nacre']
+    branches: [main]
+    types: [completed]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: nacre-5-browser
+  cancel-in-progress: false
+
+jobs:
+  edition:
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-24.04
+    outputs:
+      tag: ${{ steps.marker.outputs.tag }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+          persist-credentials: false
+          sparse-checkout: .publication
+      - id: marker
+        run: echo "tag=$(jq -r .tag .publication/nacre-release.json)" >> "$GITHUB_OUTPUT"
+
+  browser:
+    needs: edition
+    if: needs.edition.outputs.tag == 'nacre-5'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      ARCHIVE: The-Tower-Descent-Nacre-5-Web.zip
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+          persist-credentials: false
+          sparse-checkout: tools
+
+      - name: Vérifier et extraire l’archive Web publiée
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP"
+          gh release download nacre-5 --repo "$GITHUB_REPOSITORY" --pattern "$ARCHIVE" --pattern SHA256SUMS.txt
+          awk -v file="$ARCHIVE" '$2==file {print; n++} END {exit n!=1}' SHA256SUMS.txt | sha256sum --check --strict -
+          unzip -q "$ARCHIVE" -d jeu
+
+      - name: Installer Chromium et la lecture des sous-titres
+        run: |
+          set -euo pipefail
+          sudo apt-get -qq update
+          sudo apt-get -qq install -y tesseract-ocr-eng tesseract-ocr
+          python3 -m venv "$RUNNER_TEMP/navigateur"
+          "$RUNNER_TEMP/navigateur/bin/pip" install --disable-pip-version-check 'playwright==1.55.0' 'Pillow==11.3.0'
+          "$RUNNER_TEMP/navigateur/bin/python" -m playwright install --with-deps chromium --only-shell
+
+      - name: Vérifier le site, la veille météo, l’alerte tsunami et l’arrivée sur le toit
+        run: |
+          "$RUNNER_TEMP/navigateur/bin/python" tools/check_nacre5_browser.py \
+            "$RUNNER_TEMP/jeu/The-Tower-Descent" "$RUNNER_TEMP/preuves"
+
+      - name: Conserver les captures et le relevé de navigation
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: Nacre-5-navigateur
+          path: ${{ runner.temp }}/preuves
+          if-no-files-found: warn
+          retention-days: 30
+
+  film:
+    needs: edition
+    if: needs.edition.outputs.tag == 'nacre-5'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    permissions:
+      contents: write
+    env:
+      GODOT_SHA256: cadd3204e728a35d3f13adb7fd0d7902636b79f6b95c40c265eb73b6c35329e4
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+          persist-credentials: false
+      - name: Filmer le menu et le prologue dans Godot
+        run: |
+          set -euo pipefail
+          test "$(gh api "repos/$GITHUB_REPOSITORY/commits/nacre-5" --jq .sha)" = "$(git rev-parse HEAD)"
+          sudo apt-get -qq update
+          sudo apt-get -qq install -y ffmpeg xvfb xauth
+          cd "$RUNNER_TEMP"
+          curl --fail --location --retry 3 --output godot.zip https://github.com/godotengine/godot-builds/releases/download/4.7.2-stable/Godot_v4.7.2-stable_linux.x86_64.zip
+          echo "$GODOT_SHA256  godot.zip" | sha256sum --check -
+          unzip -q godot.zip -d moteur
+          export XDG_DATA_HOME="$RUNNER_TEMP/capture-profile"
+          engine="$RUNNER_TEMP/moteur/Godot_v4.7.2-stable_linux.x86_64"
+          chmod +x "$engine"
+          "$engine" --headless --path "$GITHUB_WORKSPACE/prototype" --editor --import
+          LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a -s '-screen 0 960x600x24' "$engine" \
+            --path "$GITHUB_WORKSPACE/prototype" --display-driver x11 --rendering-method gl_compatibility \
+            --resolution 960x600 --fixed-fps 24 --write-movie "$RUNNER_TEMP/nacre.avi" \
+            --quit-after 1720 --script "$GITHUB_WORKSPACE/tools/capture_nacre5_intro.gd" 2>&1 | tee "$RUNNER_TEMP/capture.log"
+          grep -q CAPTURE_NACRE_5_COMPLETE "$RUNNER_TEMP/capture.log"
+          if grep -Eq '^(SCRIPT ERROR|ERROR):' "$RUNNER_TEMP/capture.log"; then exit 1; fi
+          ffmpeg -v warning -y -i nacre.avi -itsoffset 3 -i "$GITHUB_WORKSPACE/prototype/assets/audio/nacre_prologue_fr.ogg" \
+            -map 0:v:0 -map 1:a:0 -t 71 -c:v libx264 -pix_fmt yuv420p -crf 20 -preset fast -c:a aac -b:a 128k -movflags +faststart Nacre-5-Introduction.mp4
+          ffprobe -v error -show_format -show_streams -of json Nacre-5-Introduction.mp4 | jq -e \
+            '(.format.duration|tonumber) >= 70.9 and any(.streams[]; .codec_name == "h264") and any(.streams[]; .codec_name == "aac")'
+          gh release upload nacre-5 Nacre-5-Introduction.mp4 --repo "$GITHUB_REPOSITORY" --clobber
+          mkdir verify-film
+          gh release download nacre-5 --pattern Nacre-5-Introduction.mp4 --repo "$GITHUB_REPOSITORY" --dir verify-film
+          cmp Nacre-5-Introduction.mp4 verify-film/Nacre-5-Introduction.mp4

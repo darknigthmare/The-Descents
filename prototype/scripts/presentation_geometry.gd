@@ -17,7 +17,7 @@ static func aircraft(w: Node3D, parent: Node3D, pos: Vector3, aircraft_name: Str
 	_sphere(h, Vector3(0,1.67,0.0), Vector3(1.23,0.32,1.88), m["orange"])
 	w._box(h,Vector3(0,0.02,0.25),Vector3(2.15,0.12,3.05),m["black_metal"])
 	w._box(h,Vector3(0,0.85,1.55),Vector3(2.18,1.6,0.18),m["orange"])
-	_sphere(h,Vector3(0,0.99,-1.63),Vector3(1.13,0.88,1.13),m["window"])
+	_sphere(h,Vector3(0,0.99,-1.63),Vector3(1.13,0.88,1.13),m["window"]).name = "CockpitCanopy"
 	_beam(w,h,Vector3(0,0.35,-2.59),Vector3(0,1.58,-2.24),0.055,m["orange"])
 	_beam(w,h,Vector3(-0.91,0.72,-2.15),Vector3(-0.73,1.65,-1.91),0.06,m["orange"])
 	_beam(w,h,Vector3(0.91,0.72,-2.15),Vector3(0.73,1.65,-1.91),0.06,m["orange"])

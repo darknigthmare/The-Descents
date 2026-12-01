@@ -43,6 +43,7 @@ def build(repo, exports, output):
     output.mkdir(parents=True, exist_ok=True)
     guide = [("LIRE-MOI.md", repo / "docs/Nacre/JOUER.md")]
     legal = [("Licences/" + name, repo / "dist" / source) for name, source in LICENSES.items()]
+    legal.append(("Licences/Prologue-Voix.txt", repo / "prototype/assets/audio/PROLOGUE-VOIX.txt"))
     launchers = repo / "tools/nacre-launchers"
     windows = [
         ("TheTowerDescent.exe", exports / "windows/TheTowerDescent.exe"),

@@ -3,6 +3,7 @@ class_name DescentFrontend
 
 signal start_requested(seed_value: int)
 signal continue_requested
+signal prologue_requested
 signal replay_requested
 signal help_requested
 signal setting_changed(setting: String, value: Variant)
@@ -26,6 +27,7 @@ var dossier: Control
 var new_panel: Control
 var context_title: Label
 var context_detail: Label
+var coordinates: Label
 var progress_label: Label
 var mission_text: RichTextLabel
 var replacement_note: Label
@@ -159,10 +161,10 @@ func _build_main() -> void:
 	actions.add_child(start_button)
 	actions.add_child(_button("DOSSIER DE MISSION",func(): _open_modal(dossier)))
 	actions.add_child(_button("OPTIONS",func(): _open_modal(options)))
-	actions.add_child(_button("REVOIR L’INTRODUCTION",func(): replay_requested.emit()))
+	actions.add_child(_button("REVOIR L’INTRODUCTION",func(): prologue_requested.emit()))
 	if not OS.has_feature("web"):
 		actions.add_child(_button("QUITTER",func(): get_tree().quit()))
-	var coordinates: Label = _label("ARCHIPEL DE NACRE\n04:17  /  MER MONTANTE",14,MUTED)
+	coordinates = _label("ARCHIPEL DE NACRE",14,MUTED)
 	coordinates.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	coordinates.add_theme_constant_override("line_spacing",7)
 	_place(coordinates,Vector2(1040,46),Vector2(320,65))
@@ -206,7 +208,7 @@ func _build_new() -> void:
 	var built: Array = _modal("NOUVELLE INTERVENTION")
 	new_panel = built[0]
 	var col: VBoxContainer = built[1]
-	var brief: Label = _label("Alpha se déploie sur Aube. Bravo prend Hespérie.\nRetrouvez Ana au 30, Samuel au 28 et Nora au 26.\nLes hélicoptères repartiront dès la dépose terminée.",20,MUTED)
+	var brief: Label = _label("Alex rejoint Alpha à la base de secours.\nVarga attend le dernier bulletin météo sur Nacre.\nLes deux équipages sont en veille.",20,MUTED)
 	brief.add_theme_constant_override("line_spacing",8)
 	col.add_child(brief)
 	var row: HBoxContainer = HBoxContainer.new()
@@ -220,7 +222,7 @@ func _build_new() -> void:
 	row.add_child(seed_input)
 	col.add_child(row)
 	col.add_child(_label("Changer ce nombre fait varier les pièces, les ressources et les dangers.",16,MUTED))
-	replacement_note = _label("Une nouvelle intervention remplacera votre dernier point sûr.\nVos réglages de confort seront conservés.",18,GOLD)
+	replacement_note = _label("Le départ pour les tours remplacera votre dernier point sûr.\nVos réglages de confort seront conservés.",18,GOLD)
 	col.add_child(replacement_note)
 	col.add_child(_button("DÉPLOYER ALPHA",func(): start_requested.emit(int(seed_input.value)),true))
 	col.add_child(_button("RETOUR",close_modals))
@@ -363,11 +365,13 @@ func _build_dossier() -> void:
 	mission_text.add_theme_color_override("default_color",WHITE)
 	col.add_child(mission_text)
 	col.add_child(_button("COMMANDES ET MATÉRIEL",func(): help_requested.emit()))
+	col.add_child(_button("SIGNATURE DU STUDIO",func(): replay_requested.emit()))
 	col.add_child(_button("RETOUR",close_modals,true))
 
 func set_context(value: Dictionary, valid_save: bool, seed_value: int = 271104) -> void:
 	context = value.duplicate(true)
 	has_save = valid_save
+	coordinates.text = "ARCHIPEL DE NACRE\nAPRÈS LE TSUNAMI" if valid_save else "ARCHIPEL DE NACRE\nLA VEILLE DU TYPHON"
 	continue_button.visible = valid_save
 	continue_button.disabled = not valid_save
 	continue_button.text = "CONSULTER L’INTERVENTION TERMINÉE" if value.get("id") == "refuge" else "REPRENDRE L’INTERVENTION"
@@ -384,7 +388,9 @@ func set_context(value: Dictionary, valid_save: bool, seed_value: int = 271104) 
 	var rescue_label: String = "%d VIE SAUVÉE" % rescued_count if rescued_count == 1 else "%d VIES SAUVÉES" % rescued_count
 	progress_label.text = "DERNIER POINT SÛR  /  %s  /  %s  /  %02d:%02d" % ["TOIT" if floor_number == 31 else "ÉTAGE %d" % floor_number,rescue_label,seconds / 60,seconds % 60] if valid_save else "PREMIÈRE ROTATION  /  ALPHA + BRAVO"
 	var situation: String = "Aube et Hespérie sont debout. Deux équipes sont déposées sur les toits. Le typhon se reforme : les appareils attendront une accalmie pour revenir."
-	if value.get("incident") == "aftermath":
+	if not valid_save:
+		situation = "La veille du typhon, les plages de Nacre bordent la marina. Les deux tours dominent la baie. À la base, Alpha et Bravo assurent la permanence de secours."
+	elif value.get("incident") == "aftermath":
 		situation = "Une réplique a fait basculer Hespérie contre Aube. Le noyau et le treuil tiennent. Le passage Est du 28 est condamné ; passez par le noyau. Bravo ne répond plus."
 	mission_text.text = "SITUATION\n" + situation + "\n\nVOTRE ÉQUIPE\nVarga coordonne le poste d’Aube. Alpha tient la ligne de rappel et réceptionne les rescapés. Bravo intervient sur Hespérie.\n\nVOTRE PARCOURS\n30 · Restaurant : Ana Rios\n29 · Suites : liaison visuelle vers Hespérie\n28 · Archives : Samuel Breton\n27 · Jardin des enfants\n26 · Spa : Nora Haddad\n25 · Refuge : relais et compte rendu\n\nMÉTHODE\nDescendez par la ligne centrale. Sécurisez chaque personne et rapportez-la à la balise de son étage. Attendez la confirmation du treuil. Vous pouvez remonter au poste de secours."
 	mission_text.text += "\n\nPOURSUIVRE DEPUIS LE BILAN DU 25\n24 · Centre de congrès : Léa Mercier et Idris Kaci, accompagnement par l’escalier de service nord.\n23 · Exposition Histoire de Nacre : maquette et photographie, accès par rappel personnel.\nLes trois premiers secours restent acquis. Les consignes d’escorte sont visibles et le groupe attend quand vous vous éloignez.\n\nPOURSUIVRE DEPUIS LE BILAN DU 23\n22 · Galerie des Alizés : Mina, volet bloqué et personne retranchée.\n21 · Cuisines : isoler le réchauffeur puis contenir le foyer ; secourir Théo.\n20 · Refuge des équipes : accompagner Sofia, recevoir les trois personnes et remettre le relais en service.\nDes escaliers dans des cages distinctes relient ces étages ; un rappel facultatif dessert le 22–21."

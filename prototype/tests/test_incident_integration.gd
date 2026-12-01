@@ -3,6 +3,7 @@ extends SceneTree
 ## Uses teleports to isolate rules; physical detour traversal is tested separately.
 ## Run: godot --headless --path prototype --script tests/test_incident_integration.gd
 
+const Prologue = preload("res://scripts/nacre_prologue_director.gd")
 const MainScene = preload("res://scenes/main.tscn")
 const Store = preload("res://scripts/save_store.gd")
 const TEST_PATH: String = "user://qa_test_incident_integration.json"
@@ -34,7 +35,8 @@ func _run() -> void:
 	mission._start_new(271104)
 	_disable_automatic_ticks()
 	await physics_frame
-	_check(mission.arrival_playing and not mission.player.active, "A new intervention did not open with the helicopter arrival.")
+	_check(mission.arrival_playing and mission.prologue_set != null and not mission.player.active, "A new intervention did not open at the rescue base.")
+	mission._process(Prologue.DURATION)
 	_check(mission.world_data.get("helicopters", []).size() == 2, "Both towers must have distinct rescue helicopters.")
 	_check(mission.world_data.get("rotors", []).size() == 2, "One rescue helicopter is missing its rotor.")
 	_check(mission.world_data.get("helicopter_origins", []).size() == 2, "The two helicopter departure origins are not retained.")

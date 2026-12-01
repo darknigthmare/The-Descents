@@ -1,0 +1,29 @@
+THE TOWER DESCENT — OPÉRATION ORPHÉE
+Bande française du prologue · Nacre 5
+
+Dialogues écrits pour le jeu. Les voix ont été synthétisées hors ligne avec
+Piper, placées sur les plans puis filtrées pour les différents postes radio.
+La ventilation, les tons du pupitre, le ressac, le choc de la vague, les
+boucles de harnais, les pas et les rotors ont été synthétisés pour ce montage.
+Le jeu diffuse le fichier Ogg Vorbis préenregistré. Il ne charge aucun modèle
+de voix et ne fait appel à aucun service de synthèse vocale.
+
+Données et modèles utilisés pour le rendu des voix
+
+• Veille maritime, vigie et Varga — fr_FR-siwis-medium, distribution Piper Voices.
+  The SIWIS French Speech Synthesis Database (2017), Junichi Yamagishi,
+  Pierre-Edouard Honnet, Philip Garner et Alexandros Lazaridis. Université
+  d’Édimbourg, Centre for Speech Technology Research. Données CC BY 4.0.
+  La voix de commandement a été abaissée en hauteur pour le mixage.
+  https://doi.org/10.7488/ds/1705
+  https://huggingface.co/rhasspy/piper-voices/blob/a2a2ad2739cb8a08e4fca97d6d08cd635d8333b7/fr/fr_FR/siwis/medium/MODEL_CARD
+
+• Pilote Hélix 2 — fr_FR-gilles-low, distribution Piper Voices.
+  French Single-Speaker Speech Dataset, domaine public (CC0) selon la fiche
+  du modèle. L’intercom et la radio du pilote utilisent des filtres distincts.
+  https://www.kaggle.com/datasets/bryanpark/french-single-speaker-speech-dataset
+  https://huggingface.co/rhasspy/piper-voices/blob/a2a2ad2739cb8a08e4fca97d6d08cd635d8333b7/fr/fr_FR/gilles/low/MODEL_CARD
+
+Licences des corpus
+https://creativecommons.org/licenses/by/4.0/
+https://creativecommons.org/publicdomain/zero/1.0/

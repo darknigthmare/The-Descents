@@ -8,43 +8,81 @@ uniform sampler2D weather_field : filter_linear_mipmap, repeat_enable;
 uniform float clock = 0.0;
 uniform float front = 0.0;
 uniform vec2 half_extent = vec2(3200.0);
+uniform bool prologue_sea = false;
+uniform bool sunlit = false;
+uniform float sun_clock = 0.0;
+uniform float wave_progress = 0.0;
+uniform float wave_front_z = 420.0;
+uniform float low_water_offset = -9.0;
+varying float breaker;
+varying float wake;
 varying vec2 sea_xz;
 varying float crest;
 
 // Redistribute the existing water grid toward the island while retaining
 // its exact far edges and triangle count.
 void vertex() {
+	float wave_time = sunlit ? sun_clock : clock;
+	float wind_front = sunlit ? 0.0 : front;
 	vec2 ratio = clamp(VERTEX.xz / half_extent, vec2(-1.0), vec2(1.0));
 	VERTEX.xz *= vec2(0.07) + 0.93 * ratio * ratio;
 	sea_xz = VERTEX.xz;
-	float amplitude = mix(0.55, 1.43, front);
+	float amplitude = mix(0.55, 1.43, wind_front);
 	vec2 primary = vec2(0.044, 0.023);
 	vec2 cross_sea = vec2(-0.021, 0.063);
 	vec2 long_swell = vec2(0.018, -0.012);
-	float a = dot(sea_xz, primary) + clock * 0.53;
-	float b = dot(sea_xz, cross_sea) - clock * 0.34;
-	float c = dot(sea_xz, long_swell) + clock * 0.23;
+	float a = dot(sea_xz, primary) + wave_time * 0.53;
+	float b = dot(sea_xz, cross_sea) - wave_time * 0.34;
+	float c = dot(sea_xz, long_swell) + wave_time * 0.23;
 	VERTEX.y += amplitude * (0.74 * sin(a) + 0.37 * sin(b) + 0.22 * sin(c));
 	vec2 gradient = amplitude * (0.74 * cos(a) * primary + 0.37 * cos(b) * cross_sea + 0.22 * cos(c) * long_swell);
+	breaker = 0.0;
+	wake = 0.0;
+	if (prologue_sea) {
+		float front_curve = 8.0 * sin(sea_xz.x * 0.013) + 3.0 * sin(sea_xz.x * 0.043);
+		float dist = sea_xz.y - wave_front_z - front_curve;
+		float formed = smoothstep(0.0, 0.12, wave_progress);
+		float behind = smoothstep(-16.0, 23.0, dist) * formed;
+		float gain = formed * (1.0 - smoothstep(0.84, 1.0, wave_progress));
+		float width = dist < 7.0 ? 17.0 : 43.0;
+		float norm = (dist - 7.0) / width;
+		float shape = exp(-norm * norm);
+		float bore = shape * gain * 21.0;
+		float settle = 1.0 - smoothstep(0.90, 1.0, wave_progress);
+		VERTEX.y += (mix(low_water_offset, 0.0, behind) + bore) * settle;
+		float edge = clamp((dist + 16.0) / 39.0, 0.0, 1.0);
+		float slope = (-low_water_offset * formed * 6.0 / 39.0 * edge * (1.0 - edge) - 2.0 * norm * bore / width) * settle;
+		gradient += vec2(-0.104 * cos(sea_xz.x * 0.013) - 0.129 * cos(sea_xz.x * 0.043), 1.0) * slope;
+		breaker = gain * shape;
+		wake = gain * smoothstep(-10.0, 12.0, dist) * (1.0 - smoothstep(44.0, 108.0, dist));
+	}
 	NORMAL = normalize(vec3(-gradient.x, 1.0, -gradient.y));
 	crest = sin(a) * 0.66 + sin(b) * 0.34;
 }
 
 void fragment() {
+	float wave_time = sunlit ? sun_clock : clock;
+	float wind_front = sunlit ? 0.0 : front;
 	// All drifting offsets form closed orbits at the bounded ocean clock.
-	vec2 drift = vec2(sin(clock * 0.01), cos(clock * 0.01)) * 0.21;
+	vec2 drift = vec2(sin(wave_time * 0.01), cos(wave_time * 0.01)) * 0.21;
 	vec2 texture_uv = sea_xz * vec2(0.009, 0.014);
 	vec3 field = texture(weather_field, texture_uv + drift).rgb;
-	float rib = sin(dot(sea_xz, vec2(0.25, 0.14)) + clock * 1.10 + field.r * 4.0);
-	float chop = sin(dot(sea_xz, vec2(-0.11, 0.31)) - clock * 0.85 + field.g * 3.0);
+	float rib = sin(dot(sea_xz, vec2(0.25, 0.14)) + wave_time * 1.10 + field.r * 4.0);
+	float chop = sin(dot(sea_xz, vec2(-0.11, 0.31)) - wave_time * 0.85 + field.g * 3.0);
 	float whitecap = smoothstep(0.32, 0.80, crest) * smoothstep(0.42, 0.75, field.g + rib * 0.09);
-	float windrows = smoothstep(0.80, 0.98, rib) * smoothstep(0.48, 0.84, field.g) * (0.08 + 0.27 * front);
-	float foam = clamp(whitecap * mix(0.10, 0.84, front) + windrows, 0.0, 0.90);
+	float windrows = smoothstep(0.80, 0.98, rib) * smoothstep(0.48, 0.84, field.g) * (0.08 + 0.27 * wind_front);
+	float foam = clamp(whitecap * mix(0.10, 0.84, wind_front) + windrows, 0.0, 0.90);
 	vec3 surface = mix(deep_color.rgb, crest_color.rgb, 0.12 + 0.25 * field.r + max(crest, 0.0) * 0.15);
-	ALBEDO = mix(surface, foam_color.rgb, foam);
+	if (sunlit) {
+		surface = mix(vec3(0.022, 0.22, 0.31), vec3(0.10, 0.49, 0.53), 0.25 + field.r * 0.55);
+	}
+	float aerated = smoothstep(0.24, 0.73, breaker + (field.g - 0.5) * 0.44);
+	float rivulets = wake * smoothstep(0.39, 0.74, field.g + rib * 0.16);
+	foam = max(foam, clamp(aerated * 0.85 + rivulets * 0.43, 0.0, 0.98));
+	ALBEDO = mix(surface, mix(foam_color.rgb, vec3(0.84, 0.91, 0.86), breaker), foam);
 	NORMAL_MAP = normalize(vec3(rib * 0.18 + (field.b - 0.5) * 0.16, chop * 0.15, 1.0)) * 0.5 + 0.5;
-	NORMAL_MAP_DEPTH = 0.60 + front * 0.27;
-	ROUGHNESS = 0.26 + 0.28 * foam + 0.06 * field.r;
+	NORMAL_MAP_DEPTH = sunlit ? 0.33 : 0.60 + wind_front * 0.27;
+	ROUGHNESS = (sunlit ? 0.37 : 0.26) + 0.28 * foam + 0.06 * field.r;
 	METALLIC = 0.14;
-	SPECULAR = 0.58;
+	SPECULAR = sunlit ? 0.38 : 0.58;
 }

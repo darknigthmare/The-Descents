@@ -1,6 +1,7 @@
 extends SceneTree
 ## Flight timing and real-scene convergence across natural finish, skip and reload.
 
+const Prologue = preload("res://scripts/nacre_prologue_director.gd")
 const Director = preload("res://scripts/cinematic_director.gd")
 const MainScene = preload("res://scenes/main.tscn")
 const Store = preload("res://scripts/save_store.gd")
@@ -25,9 +26,15 @@ func _run() -> void:
 	_disable_ticks()
 	mission._start_new(271104)
 	_disable_ticks()
+	_check(mission.arrival_playing and mission.prologue_set != null and not mission.player.active, "The new mission did not open in the mainland briefing room.")
+	_check(not FileAccess.file_exists(TEST_PATH), "A first-time mission wrote a coastal prologue into its safe checkpoint.")
+	_test_cabin_transition()
+	var final_alpha: Transform3D = mission.world.helicopters[0].global_transform
+	mission._process(Prologue.DURATION)
+	_check(mission.world.helicopters[0].global_transform.is_equal_approx(final_alpha), "Alpha jumped between the wide shot and its rooftop approach.")
 	var saved_bytes: String = FileAccess.get_file_as_string(TEST_PATH)
 	var checkpoint: Dictionary = Store.load_data(TEST_PATH)
-	_check(mission.arrival_playing and _aircraft_above_roofs(), "New mission did not stage both aircraft above their roofs.")
+	_check(mission.arrival_playing and _aircraft_above_roofs(), "The rooftop approach did not stage both aircraft above their roofs.")
 	mission._process(10.8)
 	_check(mission.world.helicopters[1].global_position.is_equal_approx(mission.world.helicopter_origins[1]), "Bravo was not on its landing mark at its touchdown.")
 	_check(mission.world.helicopters[0].global_position.y > mission.world.helicopter_origins[0].y, "Alpha landed before its own scheduled approach finished.")
@@ -50,7 +57,7 @@ func _run() -> void:
 	_check(_aircraft_landed(), "Natural arrival left an aircraft displaced or banked.")
 	mission.world.restore_arrival_staging()
 	_check(_poses() == natural, "Restoring the final arrival pose is not idempotent.")
-	for skip_time: float in [0.0,8.5,18.0,25.0]:
+	for skip_time: float in [0.0,25.0,48.0,64.0,Prologue.DURATION + 8.5,Prologue.DURATION + 18.0,Prologue.DURATION + 25.0]:
 		mission._start_new(271104)
 		_disable_ticks()
 		mission._process(skip_time)
@@ -72,6 +79,28 @@ func _run() -> void:
 	await process_frame
 	_cleanup()
 	_finish()
+
+func _test_cabin_transition() -> void:
+	var sortie: Node3D = mission.prologue_set
+	var alpha: Node3D = mission.world.helicopters[0]
+	var boarding: Dictionary = sortie.sample("boarding",1.0)
+	_check(boarding == sortie.sample("cabin",0.0), "Boarding and takeoff disagree about the passenger camera.")
+	var airborne: Dictionary = sortie.sample("cabin",1.0)
+	_check(airborne == sortie.sample("pullback",0.0), "The lens jumped before leaving the cabin.")
+	var inside: Vector3 = alpha.to_local(airborne.position)
+	var exterior: Dictionary = sortie.sample("pullback",0.24)
+	var outside: Vector3 = alpha.to_local(exterior.position)
+	_check(inside.x < 1.1 and outside.x > 2.0 and absf(outside.z - inside.z) < 0.05, "The camera did not pass through the open side door.")
+	var steady: Dictionary = sortie.sample("pullback",0.24,true)
+	var level: Vector3 = alpha.to_local(steady.position)
+	_check(level.x > 2.0 and absf(level.y - inside.y) < 0.003, "The stabilized camera must also cross the open door at seat height.")
+	var far_view: Dictionary = sortie.sample("pullback",0.67)
+	var alpha_before: Vector3 = alpha.global_position
+	var last: Dictionary = sortie.sample("pullback",1.0)
+	_check((far_view.position as Vector3).is_equal_approx(last.position) and alpha.global_position.distance_to(alpha_before) > 12.0,
+		"The wide camera did not stay behind as Alpha flew on.")
+	var door: Node3D = alpha.get_node("DoorRight")
+	_check(door.position.is_equal_approx(door.get_meta("closed_position")), "The sliding cabin door stayed open on the final approach.")
 
 func _test_timing() -> void:
 	_check(Director.staging_sample(-10.0) == Director.staging_sample(0.0), "Negative staging time escaped the start pose.")

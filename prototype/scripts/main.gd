@@ -9,6 +9,8 @@ const Save = preload("res://scripts/save_store.gd")
 const Incident = preload("res://scripts/collapse_director.gd")
 const Radio = preload("res://scripts/radio_director.gd")
 const Cinematics = preload("res://scripts/cinematic_director.gd")
+const Prologue = preload("res://scripts/nacre_prologue_director.gd")
+const PrologueSet = preload("res://scripts/nacre_prologue_set.gd")
 const Preferences = preload("res://scripts/preferences_store.gd")
 const FieldProps = preload("res://scripts/field_props.gd")
 const RescuePresentation = preload("res://scripts/rescue_presentation.gd")
@@ -99,6 +101,9 @@ var radio_quiet_time: float = 0.0
 var observation_hold: float = 0.0
 var arrival_playing: bool = false
 var arrival_time: float = 0.0
+var prologue_time := 0.0
+var prologue_set: Node3D
+var replaying_deployment := false
 const ARRIVAL_DURATION: float = Cinematics.ARRIVAL_DURATION
 var cinematic = Cinematics.new()
 var epilogue = Epilogue.new()
@@ -132,6 +137,7 @@ func _ready() -> void:
 		hud.journal_requested.connect(_open_journal)
 	hud.setting_changed.connect(_setting_changed)
 	hud.replay_intro_requested.connect(_start_studio_intro)
+	hud.menu.prologue_requested.connect(_replay_deployment)
 	hud.cinematic_skip_requested.connect(_skip_cinematic)
 	hud.epilogue_replay_requested.connect(_replay_epilogue)
 	hud.descent_requested.connect(_begin_continuation)
@@ -147,6 +153,8 @@ func _ready() -> void:
 		_prepare_menu()
 
 func _prepare_menu() -> void:
+	_clear_prologue()
+	replaying_deployment = false
 	# A menu is a preview of the last validated checkpoint, never a new save.
 	menu_snapshot = Save.load_data(save_path)
 	equipment.restore(menu_snapshot.get("supplies_used", []))
@@ -172,6 +180,8 @@ func _prepare_menu() -> void:
 			target.set_meta("used",true)
 	if not menu_snapshot.is_empty():
 		_position_helicopters(float(menu_snapshot.get("elapsed",0)))
+	if menu_snapshot.is_empty():
+		_show_sunny_island()
 	_show_menu_camera()
 	_apply_camera_sample(Cinematics.menu_camera(menu_context,menu_time,reduced_motion))
 	hud.show_menu()
@@ -193,6 +203,7 @@ func _start_studio_intro() -> void:
 	commerce.reset()
 	residential.reset()
 	_prepare_blank_world(271104)
+	_show_sunny_island()
 	_show_menu_camera()
 	boot_playing = true
 	cinematic.start("boot")
@@ -223,9 +234,19 @@ func _apply_camera_sample(sample: Dictionary) -> void:
 	menu_camera.fov = float(sample["fov"])
 	menu_camera.look_at(sample["target"])
 
+func _show_sunny_island() -> void:
+	world.sample_prologue_coast(&"sunny")
+	world.hide_roof_deployment()
+
 func _render_cinematic() -> void:
+	if is_instance_valid(prologue_set):
+		_render_prologue()
+		return
 	_apply_camera_sample(cinematic.camera_sample(reduced_motion,player.camera.global_position,-player.camera.global_basis.z,player.camera.fov))
-	hud.cinematic.set_frame(cinematic.presentation(),cinematic.mode)
+	var frame: Dictionary = cinematic.presentation()
+	if arrival_playing:
+		frame.progress = (Prologue.DURATION + arrival_time) / (Prologue.DURATION + Cinematics.ARRIVAL_DURATION)
+	hud.cinematic.set_frame(frame,cinematic.mode)
 	if arrival_playing:
 		hud.cinematic.set_transmission(str(radio.current.get("speaker","")),str(radio.current.get("message","")))
 
@@ -264,6 +285,7 @@ func _prepare_blank_world(seed_value: int) -> void:
 		blank_preview = true
 
 func _build_world(seed_value: int) -> void:
+	_clear_prologue()
 	blank_preview = false
 	coastal_scope.close_scope()
 	equipment.cancel()
@@ -355,7 +377,14 @@ func _show_menu_camera() -> void:
 	if DisplayServer.get_name() != "headless" and sound_enabled and is_instance_valid(audio_wind) and not audio_wind.playing:
 		audio_wind.play()
 
-func _start_new(seed_value: int) -> void:
+func _replay_deployment() -> void:
+	if started or boot_playing:
+		return
+	_start_new(current_seed, true)
+
+func _start_new(seed_value: int, replay_only: bool = false) -> void:
+	_clear_prologue()
+	replaying_deployment = replay_only
 	equipment.reset()
 	# A new attempt does not erase the previous checkpoint until a new one is valid.
 	continuation.reset()
@@ -388,12 +417,15 @@ func _start_new(seed_value: int) -> void:
 	hoist_progress = 0
 	_prepare_blank_world(clampi(seed_value, 1, 999999))
 	_begin_game()
-	_save_checkpoint(31)
 	arrival_playing = true
 	boot_playing = false
 	player.active = false
 	menu_camera.current = true
-	cinematic.start("arrival")
+	world.hide_roof_deployment()
+	prologue_time = 0.0
+	prologue_set = PrologueSet.new()
+	world.add_child(prologue_set)
+	prologue_set.build(world)
 	hud.game.hide()
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	_process_arrival(0.0)
@@ -643,7 +675,7 @@ func _process(delta: float) -> void:
 	if not started:
 		_apply_camera_sample(Cinematics.menu_camera(menu_context,menu_time,reduced_motion))
 		return
-	# The 28-second approach has its own clock. Skipping never changes mission timing.
+	# The base prologue and rooftop approach share the opening, outside mission time.
 	if not arrival_playing:
 		elapsed += delta
 	# Count only the silent tail if a long frame finishes an active subtitle.
@@ -682,7 +714,49 @@ func _process(delta: float) -> void:
 	if health <= 0:
 		_fall_recovery()
 
+func _clear_prologue() -> void:
+	if is_instance_valid(prologue_set):
+		hud.cinematic.stop_prologue_audio()
+		prologue_set.finish()
+		prologue_set.free()
+		prologue_set = null
+
+func _render_prologue() -> void:
+	var frame := Prologue.sample(prologue_time)
+	var shot: String = frame.shot
+	var camera_pose: Dictionary = prologue_set.sample(shot, frame.local, reduced_motion)
+	if shot in ["approach_wave", "impact"]:
+		var travel: float = frame.wave
+		world.sample_prologue_coast(&"wave", travel)
+		var pan := 0.38 if reduced_motion else smoothstep(0.0, 1.0, travel)
+		camera_pose = {"position": Vector3(237, -59, 218).lerp(Vector3(190, -50, 173), pan),
+			"target": Vector3(-29, -129, 120).lerp(Vector3(-35, -123, 51), pan), "fov": 58.0}
+	elif shot in ["briefing", "alert"]:
+		world.sample_prologue_coast(&"typhoon", frame.storm)
+	else:
+		world.sample_prologue_coast(&"aftermath")
+	_apply_camera_sample(camera_pose)
+	frame.progress = prologue_time / (Prologue.DURATION + Cinematics.ARRIVAL_DURATION)
+	hud.cinematic.set_frame(frame, "prologue")
+	hud.cinematic.sample_prologue_audio(prologue_time, sound_enabled)
+
+func _begin_roof_approach() -> void:
+	_clear_prologue()
+	world.sample_prologue_coast(&"aftermath")
+	world.rewind_preview_clock()
+	if not replaying_deployment:
+		_save_checkpoint(31)
+	cinematic.start("arrival")
+
 func _process_arrival(delta: float) -> void:
+	if is_instance_valid(prologue_set):
+		var remaining := Prologue.DURATION - prologue_time
+		prologue_time += minf(maxf(delta, 0.0), remaining)
+		if prologue_time < Prologue.DURATION:
+			_render_prologue()
+			return
+		_begin_roof_approach()
+		delta = maxf(0.0, delta - remaining)
 	for cue: Dictionary in cinematic.advance(delta):
 		_say(str(cue["speaker"]),str(cue["message"]),float(cue["duration"]),true)
 	arrival_time = cinematic.elapsed
@@ -694,10 +768,17 @@ func _process_arrival(delta: float) -> void:
 func _finish_arrival() -> void:
 	if not arrival_playing:
 		return
+	if replaying_deployment:
+		_return_to_menu()
+		return
+	if is_instance_valid(prologue_set):
+		_begin_roof_approach()
 	arrival_playing = false
 	cinematic.finish()
 	# Skipping the approach reaches the same weather phase as watching it.
-	world.atmosphere.set_mission_offset(maxf(0.0,Cinematics.ARRIVAL_DURATION - world.elapsed))
+	world.elapsed = Cinematics.ARRIVAL_DURATION
+	world.atmosphere.set_mission_offset(0.0)
+	world._process(0.0)
 	world.restore_arrival_staging()
 	hud.cinematic.hide()
 	hud.game.show()
@@ -1773,6 +1854,8 @@ func _open_journal() -> void:
 	hud.show_journal(_dossier_snapshot())
 
 func _pause(show_panel: bool = true) -> void:
+	if is_instance_valid(prologue_set):
+		hud.cinematic.stop_prologue_audio()
 	coastal_scope.close_scope()
 	paused = true
 	equipment.cancel()
@@ -1872,6 +1955,7 @@ func _setting_changed(setting: String, value: Variant) -> void:
 		audio_wind.play()
 		audio_wind.stream_paused = paused
 	if not sound_enabled:
+		hud.cinematic.stop_prologue_audio()
 		if is_instance_valid(audio_horror):
 			audio_horror.stop()
 		for channel: AudioStreamPlayer in [audio_wind,audio_radio,audio_effect,audio_score,audio_rotors]:
@@ -1935,9 +2019,14 @@ func _update_soundscape(delta: float) -> void:
 			var to_window := minf(minf(pos.x+36.0,12.0-pos.x),24.0-absf(pos.z))
 			exposure = lerpf(0.2,0.8,1.0-smoothstep(0.0,9.0,to_window))
 		var wind_target := lerpf(-27.0,-15.0,exposure) + 5.0 * float(world.atmosphere.wind_level())
-		audio_wind.volume_db = move_toward(audio_wind.volume_db,wind_target,delta*9.0)
-	var score_on: bool = sound_enabled and (not started or arrival_playing)
-	var rotors_on: bool = sound_enabled and (arrival_playing or (started and elapsed < 36.0 and incident.phase == "intact"))
+		if is_instance_valid(prologue_set):
+			wind_target = -58.0 # The scored base, sea and cabin carry their own ambience.
+		elif not started and (boot_playing or menu_snapshot.is_empty()):
+			wind_target = -35.0
+		audio_wind.volume_db = move_toward(audio_wind.volume_db,wind_target,delta*18.0)
+	var in_prologue := is_instance_valid(prologue_set)
+	var score_on: bool = sound_enabled and (not started or arrival_playing) and not in_prologue
+	var rotors_on: bool = sound_enabled and not in_prologue and (arrival_playing or (started and elapsed < 36.0 and incident.phase == "intact"))
 	for record: Array in [[audio_score,score_on,-23.0 if arrival_playing else -26.0],[audio_rotors,rotors_on,-29.0]]:
 		var channel: AudioStreamPlayer = record[0]
 		if not is_instance_valid(channel) or channel.stream == null:

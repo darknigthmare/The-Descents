@@ -1,12 +1,13 @@
 shader_type spatial;
 render_mode cull_back;
 
+uniform float tide_offset = 0.0;
 varying vec3 surface_pos;
 varying float height_above_water;
 
 void vertex() {
 	surface_pos = VERTEX;
-	height_above_water = VERTEX.y + 132.0;
+	height_above_water = VERTEX.y + 132.0 - tide_offset;
 }
 
 void fragment() {

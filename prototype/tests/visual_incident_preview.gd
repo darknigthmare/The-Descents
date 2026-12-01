@@ -42,7 +42,7 @@ func _run() -> void:
 	_make_proof_label()
 
 	mission.arrival_time = 0.0
-	mission._process_arrival(3.0)
+	mission._process_arrival(mission.Prologue.DURATION + 3.0)
 	mission._update_hud()
 	await _capture("01_arrivee", "1 / 7 · Arrivée sur les deux tours")
 

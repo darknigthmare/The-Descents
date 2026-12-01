@@ -1,6 +1,7 @@
 shader_type spatial;
 render_mode cull_back;
 
+uniform float tide_offset = 0.0;
 varying vec3 local_m;
 varying vec3 face;
 varying float flood_height;
@@ -9,7 +10,7 @@ void vertex() {
 	vec3 span = vec3(length(MODEL_MATRIX[0].xyz), length(MODEL_MATRIX[1].xyz), length(MODEL_MATRIX[2].xyz));
 	local_m = (VERTEX + 0.5) * span;
 	face = NORMAL;
-	flood_height = (MODEL_MATRIX * vec4(VERTEX, 1.0)).y + 132.0;
+	flood_height = (MODEL_MATRIX * vec4(VERTEX, 1.0)).y + 132.0 - tide_offset;
 }
 
 void fragment() {

@@ -3,9 +3,11 @@ class_name DescentWorld
 
 const Presentation = preload("res://scripts/presentation_geometry.gd")
 const Island = preload("res://scripts/nacre_island.gd")
+const PrologueCoast = preload("res://scripts/nacre_prologue_coast.gd")
 const TowerExterior = preload("res://scripts/tower_exterior.gd")
 const CoastalSignals = preload("res://scripts/coastal_signals.gd")
 var maritime_signals: Node3D
+var prologue_coast := PrologueCoast.new()
 const Ocean = preload("res://scripts/nacre_water_surface.gd")
 const Atmosphere = preload("res://scripts/maritime_atmosphere.gd")
 const FloorWing = preload("res://scripts/floor_wing.gd")
@@ -139,6 +141,7 @@ func build(seed_value: int, floor_specs: Array, enable_continuation: bool = fals
 	add_child(atmosphere)
 	atmosphere.build(self)
 	atmosphere.sample_world(elapsed, incident_stage, reduced_motion)
+	prologue_coast.bind(self)
 	_build_incident_effects()
 	_finalize_lighting_geometry()
 	apply_incident("intact", 0.0)
@@ -217,6 +220,14 @@ func set_continuation_state(state: Dictionary) -> void:
 		continuation_visuals.set_escort_state(str(state.get("escort_state", "waiting")))
 		continuation_visuals.chapter_active = accessible and str(state.get("phase", "")) == "active"
 
+func sample_prologue_coast(phase: StringName, progress: float = 0.0) -> void:
+	prologue_coast.set_phase(phase, progress, reduced_motion)
+
+func hide_roof_deployment() -> void:
+	for group: Array in [helicopters, alpha_roof_members, bravo_roof_members, bravo_members, arrival_wash]:
+		for object: Node3D in group:
+			object.hide()
+
 func rewind_preview_clock() -> void:
 	# No mission or incident has run in a reusable preview. Rewind all weather
 	# and beacon poses together, including rain placement and lightning.
@@ -231,6 +242,9 @@ func _process(delta: float) -> void:
 		_update_incident_dust("aftermath", 0.0)
 	if is_instance_valid(rain):
 		rain.position = rain_origin + Vector3(fmod(elapsed * 1.4, 1.0), -fmod(elapsed * 14.0, 18.0), 0)
+	if prologue_coast.phase != PrologueCoast.AFTERMATH:
+		prologue_coast.sample_weather(elapsed, reduced_motion)
+		return
 	var moon: DirectionalLight3D = get_node_or_null("StormLight")
 	if is_instance_valid(moon):
 		var phase: float = fmod(elapsed, 24.0)
@@ -242,6 +256,9 @@ func _process(delta: float) -> void:
 
 func set_reduced_motion(enabled: bool) -> void:
 	reduced_motion = enabled
+	if prologue_coast.phase != PrologueCoast.AFTERMATH:
+		prologue_coast.sample_weather(elapsed, reduced_motion)
+		return
 	if is_instance_valid(atmosphere):
 		atmosphere.sample_world(elapsed, incident_stage, reduced_motion)
 		maritime_signals.sample(float(atmosphere.snapshot().weather_time),atmosphere.wind_level(),reduced_motion)

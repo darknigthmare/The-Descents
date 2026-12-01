@@ -105,7 +105,7 @@ static func staging_sample(time: float) -> Dictionary:
 
 static func menu_context(data: Dictionary) -> Dictionary:
 	if data.is_empty():
-		return {"id":"approach", "floor":31, "title":"AVANT L’INTERVENTION", "detail":"Deux tours debout. Des vies à retrouver.", "incident":"intact", "rescued":0, "elapsed":0.0}
+		return {"id":"approach", "floor":31, "title":"LA VEILLE", "detail":"Nacre, avant le passage du typhon.", "incident":"intact", "rescued":0, "elapsed":0.0}
 	var floor_number: int = int(data.get("floor",31))
 	var after: bool = str(data.get("incident_state","intact")) == "aftermath"
 	var complete: bool = bool(data.get("completed",false))
@@ -137,8 +137,8 @@ static func menu_context(data: Dictionary) -> Dictionary:
 	return {"id":"refuge" if complete else "roof" if floor_number == 31 else "floor", "floor":floor_number, "title": "INTERVENTION TERMINÉE" if complete else names.get(floor_number,"POINT SÛR"), "detail":"Le relais tient. La suite vous attend." if complete else "Signal dégradé. Les secours continuent." if after else "Alpha et Bravo sont en liaison.", "incident":"aftermath" if after else "intact", "rescued":data.get("rescued",[]).size(), "elapsed":float(data.get("elapsed",0.0))}
 
 static func menu_camera(context: Dictionary, time: float, reduced_motion: bool) -> Dictionary:
-	var position: Vector3 = Vector3(91,64,113)
-	var target: Vector3 = Vector3(19,-7,-3)
+	var position: Vector3 = Vector3(245,47,330)
+	var target: Vector3 = Vector3(-5,-57,-2)
 	var fov: float = 52.0
 	var floor_number: int = int(context.get("floor",31))
 	match str(context.get("id","approach")):

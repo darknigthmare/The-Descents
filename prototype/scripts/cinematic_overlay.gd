@@ -13,6 +13,8 @@ var crest: TextureRect
 var eyebrow: Label
 var title: Label
 var subtitle: Label
+var prologue_caption_panel: ColorRect
+var prologue_audio: AudioStreamPlayer
 var radio_source: Label
 var radio_text: Label
 var skip_button: Button
@@ -59,6 +61,14 @@ func _ready() -> void:
 	card.add_child(eyebrow)
 	card.add_child(title)
 	card.add_child(subtitle)
+	prologue_caption_panel = ColorRect.new()
+	prologue_caption_panel.position = Vector2(205, 682)
+	prologue_caption_panel.size = Vector2(1030, 115)
+	prologue_caption_panel.color = Color(0.015, 0.036, 0.047, 0.86)
+	prologue_caption_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(prologue_caption_panel)
+	prologue_caption_panel.hide()
+	visibility_changed.connect(_stop_audio_if_hidden)
 	radio_source = _label(15,Color("d2b582"),BODY_FONT)
 	radio_source.position = Vector2(290,690)
 	radio_source.size = Vector2(860,28)
@@ -103,10 +113,11 @@ func _label(font_size: int, color: Color, font: Font) -> Label:
 func set_frame(data: Dictionary, sequence: String) -> void:
 	show()
 	if sequence != _sequence:
+		stop_prologue_audio()
 		set_transmission("", "")
 	_sequence = sequence
 	var kind: String = data.get("card","")
-	var scenic: bool = sequence == "arrival" or sequence == "epilogue"
+	var scenic: bool = sequence in ["arrival", "epilogue", "prologue"]
 	var epilogue: bool = sequence == "epilogue"
 	transition_veil.color.a = clampf(float(data.get("fade", 0.0)), 0.0, 1.0) if epilogue else 0.0
 	skip_button.text = "VOIR LE BILAN  ·  E / ENTRÉE" if epilogue else "PASSER  ·  E / ENTRÉE"
@@ -130,7 +141,7 @@ func set_frame(data: Dictionary, sequence: String) -> void:
 		title.add_theme_constant_override("line_spacing",0)
 		for label: Label in [eyebrow,title,subtitle]:
 			label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
-		if epilogue:
+		if epilogue or sequence == "prologue":
 			set_transmission(str(data.get("speaker", "")), str(data.get("message", "")))
 	else:
 		eyebrow.position = Vector2(200,380 if kind == "studio" else 328)
@@ -149,3 +160,30 @@ func set_frame(data: Dictionary, sequence: String) -> void:
 func set_transmission(speaker: String, message: String) -> void:
 	radio_source.text = speaker
 	radio_text.text = message
+	prologue_caption_panel.visible = _sequence == "prologue" and not message.is_empty()
+
+func sample_prologue_audio(seconds: float, enabled: bool) -> void:
+	if not enabled or _sequence != "prologue" or not is_visible_in_tree():
+		stop_prologue_audio()
+		return
+	if DisplayServer.get_name() == "headless":
+		return
+	if not is_instance_valid(prologue_audio):
+		prologue_audio = AudioStreamPlayer.new()
+		prologue_audio.stream = load("res://assets/audio/nacre_prologue_fr.ogg")
+		prologue_audio.playback_type = AudioServer.PLAYBACK_TYPE_STREAM
+		add_child(prologue_audio)
+	if seconds >= prologue_audio.stream.get_length():
+		stop_prologue_audio()
+	elif not prologue_audio.playing:
+		prologue_audio.play(maxf(0.0, seconds))
+	elif absf(prologue_audio.get_playback_position() - seconds) > 0.65:
+		prologue_audio.seek(seconds)
+
+func stop_prologue_audio() -> void:
+	if is_instance_valid(prologue_audio) and prologue_audio.playing:
+		prologue_audio.stop()
+
+func _stop_audio_if_hidden() -> void:
+	if not is_visible_in_tree():
+		stop_prologue_audio()

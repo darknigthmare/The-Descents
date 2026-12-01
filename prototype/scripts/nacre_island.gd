@@ -2,6 +2,7 @@ extends Node3D
 ## Fixed coastal geography for all mission seeds. Elevations and spans are metres,
 ## in the same world coordinates as Aube, Hespérie and the canonical sea plane.
 const SEA_Y := -132.0
+const ORDINARY_TIDE_OFFSET := -9.0
 const TERRAIN_SHADER = preload("res://shaders/nacre_stone.gdshader")
 const RESORT_SHADER = preload("res://shaders/nacre_resort.gdshader")
 const GRID_STEP := 5.0
@@ -26,6 +27,15 @@ var _transforms: Dictionary = {}
 var _colours: Dictionary = {}
 var _street_vertices := PackedVector3Array()
 var _street_colours := PackedColorArray()
+# Reuse the existing static batches. Only the harbour instances listed here
+# get new transforms while the water crosses their berths.
+var _tide_parts: Array[Dictionary] = []
+var _moving_pivot := Vector3.INF
+var _upright := Basis.IDENTITY
+var _marker_is_fixed := false
+var _dry_shift := Vector3.ZERO
+var _stone: ShaderMaterial
+var _windows: ShaderMaterial
 var _built := false
 var _landmarks: Node3D
 var building_count := 0
@@ -59,7 +69,13 @@ static func ground_height(p: Vector2) -> float:
 	var bay := 14.0 * exp(-pow((x+29)/112.0,2.0) - pow((z-80)/40.0,2.0))
 	var lagoon := 8.0 * exp(-pow((x-74)/86.0,2.0) - pow((z+19)/46.0,2.0))
 	var height := 2.7 + north + spur + hills - bay - lagoon + 1.6*sin(x*0.033+z*0.047)
-	return SEA_Y + lerpf(-16.0,height,shore)
+	# The dredged marina and its seaward channel still carry water at ordinary tide.
+	var basin := smoothstep(-129.0, -113.0, x) * (1.0 - smoothstep(-12.0, -4.0, x))
+	basin *= smoothstep(43.0, 54.0, z) * (1.0 - smoothstep(98.0, 109.0, z))
+	var channel_x := -107.0 - 0.64 * (z - 90.0)
+	var channel := (1.0 - smoothstep(9.0, 17.0, absf(x - channel_x))) * smoothstep(77.0, 90.0, z)
+	var terrain := lerpf(-16.0, height, shore)
+	return SEA_Y + lerpf(terrain, minf(terrain, -13.4), maxf(basin, channel))
 
 func build() -> void:
 	if _built:
@@ -71,9 +87,9 @@ func build() -> void:
 	var terrain := MeshInstance3D.new()
 	terrain.name = "ReliefDeNacre"
 	terrain.mesh = _terrain_mesh()
-	var stone := ShaderMaterial.new()
-	stone.shader = TERRAIN_SHADER
-	terrain.material_override = stone
+	_stone = ShaderMaterial.new()
+	_stone.shader = TERRAIN_SHADER
+	terrain.material_override = _stone
 	terrain.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
 	terrain.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(terrain)
@@ -130,8 +146,31 @@ func _put(group: String, pos: Vector3, size: Vector3, colour: Color, turn: Basis
 	if not _transforms.has(group):
 		_transforms[group] = []
 		_colours[group] = []
-	_transforms[group].append(Transform3D(turn.scaled_local(size),pos))
+	var flooded := Transform3D(turn.scaled_local(size), pos)
+	if _moving_pivot.is_finite():
+		var low := Transform3D(_upright * flooded.basis, _moving_pivot + _upright * (pos - _moving_pivot) + _dry_shift)
+		_tide_parts.append({"group":group, "index":_transforms[group].size(), "low":low, "flooded":flooded, "fixed":_marker_is_fixed})
+	_transforms[group].append(flooded)
 	_colours[group].append(colour)
+
+func set_harbour_waterline(offset: float, damage: float) -> void:
+	if not _built:
+		return
+	for part: Dictionary in _tide_parts:
+		var low: Transform3D = part.low
+		var flooded: Transform3D = part.flooded
+		var pose := low if damage <= 0.0 else (flooded if damage >= 1.0 else low.interpolate_with(flooded, damage))
+		if not part.fixed:
+			pose.origin.y += offset
+		(part.batch as MultiMesh).set_instance_transform(part.index, pose)
+	_stone.set_shader_parameter("tide_offset", minf(offset, 0.0))
+	_windows.set_shader_parameter("tide_offset", minf(offset, 0.0))
+
+func _track_tide(pivot: Vector3, correction := Basis.IDENTITY, fixed := false, dry_shift := Vector3.ZERO) -> void:
+	_moving_pivot = pivot
+	_upright = correction
+	_marker_is_fixed = fixed
+	_dry_shift = dry_shift
 
 func _block(p: Vector3, size: Vector3, tint: Color, yaw := 0.0) -> void:
 	_put("Maconnerie",p,size,tint,Basis(Vector3.UP,yaw))
@@ -201,9 +240,14 @@ func _resort_districts() -> void:
 		var p := Vector2(-111.0 + 16.2*i,40.0)
 		var level := SEA_Y+2.1 if i!=4 else SEA_Y+0.1
 		var tilt := Basis(Vector3.FORWARD,0.075) if i==4 else Basis.IDENTITY
+		if i == 4:
+			_track_tide(_at(p,level), tilt.inverse(), true, Vector3.UP * 2.0)
 		_put("Maconnerie",_at(p,level),Vector3(15.8,2.8,8.0),LIMESTONE,tilt)
 		for side in [-1.0,1.0]:
 			_block(_at(p+Vector2(0,side*3.8),level+1.4),Vector3(15.8,0.4,0.45),IVORY)
+		_track_tide(Vector3.INF)
+		# Concrete seawall beneath the promenade reaches the old harbour floor.
+		_block(_at(p,SEA_Y-6.6),Vector3(15.5,13.6,6.8),CONCRETE)
 		if i!=4:
 			_palm(_at(p+Vector2(-4,-2),level+1.4),6.9+i*0.31,i*1.21)
 			_block(_at(p+Vector2(4,1),level+1.82),Vector3(3.5,0.65,0.8),TIMBER)
@@ -212,7 +256,7 @@ func _resort_house(p: Vector2, yaw: float, span: Vector2, floors: int, variant: 
 	building_count += 1
 	var relief := ground_height(p)
 	var street := maxf(SEA_Y-2.4,relief)
-	var base := minf(street-5.0,SEA_Y-3.0)
+	var base := minf(minf(street - 5.0, SEA_Y - 3.0), relief - 1.2)
 	var top := street+floors*3.1
 	var tint: Color = [LIMESTONE,IVORY,ROSE,Color("#c5bfad")][variant%4]
 	var rot := Basis(Vector3.UP,yaw)
@@ -320,26 +364,32 @@ func _escarpment() -> void:
 func _build_marina() -> void:
 	# Piles, surviving fingers and silty hulls describe a single protected basin.
 	var y := SEA_Y+1.2
+	_track_tide(_at(MARINA,y))
 	_block(_at(MARINA+Vector2(-4,-12),y),Vector3(67,1.6,4),TIMBER)
 	for i in range(5):
 		var dock := MARINA+Vector2(-31+i*13.5,-3)
-		if i!=2:
-			_block(_at(dock,y-0.38),Vector3(2.5,0.85,17.2),TIMBER)
+		# The central finger breaks loose and settles on the basin floor.
+		var loss := 12.0 if i == 2 else 0.0
+		_track_tide(_at(dock,y), Basis.IDENTITY, false, Vector3.UP * loss)
+		_block(_at(dock,y-0.38-loss),Vector3(2.5,0.85,17.2),TIMBER)
+		_track_tide(Vector3.INF)
 		for side in [-1.0,1.0]:
 			var at := _at(dock+Vector2(0,side*8),y)
-			_beam(at-Vector3.UP*4,at+Vector3.UP*1.7,0.25,INK)
+			_beam(at-Vector3.UP*16,at+Vector3.UP*1.7,0.25,INK)
 		if i==2:
 			continue
 		var boat := dock+Vector2(5,1.7-i*0.6)
 		var yaw := 0.09*i + (0.48 if i==3 else 0.0)
 		var heel := Basis(Vector3.UP,yaw) * Basis(Vector3.BACK,0.10 if i!=3 else -0.27)
 		var keel := _at(boat,SEA_Y+0.23)
+		_track_tide(keel, Basis(Vector3.UP,0.09*i) * heel.inverse())
 		_put("Coques",keel,Vector3(5.4,2.7,13),IVORY,heel)
 		var cabin := keel + heel*Vector3(0,1.2,1.3)
 		_put("Maconnerie",cabin,Vector3(3.4,1.25,4.6),INK,heel)
 		_put("Maconnerie",cabin+heel*Vector3.UP*0.67,Vector3(3.8,0.28,5.1),IVORY,heel)
 		if i%2==0:
 			_beam(keel+Vector3.UP,keel+heel*Vector3(0,14,0),0.13,LIMESTONE)
+	_track_tide(Vector3.INF)
 	# A seaward breakwater with a breach sagging beneath the waves.
 	var ends := [Vector2(-131,48),Vector2(-132,66),Vector2(-123,82),Vector2(-105,89),Vector2(-89,93)]
 	for i in range(ends.size()-1):
@@ -350,13 +400,18 @@ func _build_marina() -> void:
 			var size := 3.6 + sin(i+j)*0.9
 			for row in range(2):
 				var side := (end-start).normalized().orthogonal()*(row-0.5)*3.4
+				if i == 2:
+					_track_tide(_at(p,SEA_Y), Basis.IDENTITY, true, Vector3.UP * 1.6)
 				_put("Rochers",_at(p+side,SEA_Y-0.3+(0.6 if i!=2 else -1.0)),Vector3(size*1.7,size,size*1.31),CONCRETE,Basis(Vector3.UP,i*0.9+j))
+				_track_tide(Vector3.INF)
 	# Terminal roof, support pilings and an elevated footbridge stranded over the gap.
 	var hall := Vector2(-103,38)
 	_block(_at(hall,SEA_Y+4.1),Vector3(19,6.2,8.0),LIMESTONE)
 	_put("Toits",_at(hall,SEA_Y+8.0),Vector3(24,2.9,13),JADE)
 	_put("Maconnerie",Vector3(24,SEA_Y+7.8,46),Vector3(26,1.2,5.0),LIMESTONE,Basis(Vector3.BACK,0.04))
+	_track_tide(Vector3(45,SEA_Y+4.7,46), Basis(Vector3.BACK,0.31), true, Vector3.UP * 3.1)
 	_put("Maconnerie",Vector3(45,SEA_Y+4.7,46),Vector3(15,1.3,5),CONCRETE,Basis(Vector3.BACK,-0.31))
+	_track_tide(Vector3.INF)
 	for x in [12.0,30.0,51.0]:
 		_block(Vector3(x,SEA_Y+0.3,46),Vector3(1.7,13.6,3.4),CONCRETE)
 
@@ -369,7 +424,7 @@ func _build_ferry_landing() -> void:
 		var x := quay.x + side * 4.25
 		_block(Vector3(x, quay.y + 0.63, quay.z), Vector3(0.38, 0.09, 47.7), IVORY)
 		for z: float in [46.0, 60.0, 74.0, 90.0]:
-			_beam(Vector3(x, SEA_Y - 9.0, z), Vector3(x, SEA_Y + 2.75, z), 0.47, INK)
+			_beam(Vector3(x, SEA_Y - 15.0, z), Vector3(x, SEA_Y + 2.75, z), 0.47, INK)
 
 	# A butterfly canopy on one row of branching columns shelters the benches.
 	for side: float in [-1.0, 1.0]:
@@ -387,6 +442,9 @@ func _build_ferry_landing() -> void:
 	var ramp_axes := Basis(Vector3.RIGHT, ramp_pitch)
 	var hinge := Vector3(quay.x, SEA_Y + 2.0, 92.0)
 	var ramp_end := hinge + ramp_axes * Vector3(0.0, 0.0, 12.0)
+	var low_pitch := asin((2.0 - ORDINARY_TIDE_OFFSET - 0.72) / 12.0)
+	var low_end := hinge + Basis(Vector3.RIGHT, low_pitch) * Vector3(0, 0, 12)
+	_track_tide(hinge, Basis(Vector3.RIGHT, low_pitch - ramp_pitch), true)
 	_put("Maconnerie", (hinge + ramp_end) * 0.5, Vector3(4.4, 0.34, 12.0), TIMBER, ramp_axes)
 	for side: float in [-1.0, 1.0]:
 		var rail := Vector3(side * 2.15, 1.02, 0.0)
@@ -394,7 +452,10 @@ func _build_ferry_landing() -> void:
 		for t: float in [0.0, 0.5, 1.0]:
 			var foot := hinge.lerp(ramp_end, t) + Vector3.RIGHT * rail.x
 			_beam(foot, foot + Vector3.UP * rail.y, 0.11, IVORY)
+	_track_tide(ramp_end, Basis.IDENTITY, false, low_end - ramp_end - Vector3.UP * ORDINARY_TIDE_OFFSET)
 	_block(ramp_end + Vector3(0, -0.43, 2.8), Vector3(11.5, 0.8, 6.4), CONCRETE)
+
+	_track_tide(Vector3.INF)
 
 	# The fixed amber berth light is the precise optical target from Aube.
 	_beam(Vector3(FERRY_LIGHT.x, SEA_Y + 2.15, FERRY_LIGHT.z), FERRY_LIGHT, 0.29, INK)
@@ -405,6 +466,7 @@ func _build_ferry_landing() -> void:
 	# long saloon and wheelhouse distinguish it from the nearby sailing boats.
 	var keel := Vector3(quay.x + 10.3, SEA_Y + 0.35, 89.0)
 	var heel := Basis(Vector3.UP, -0.07) * Basis(Vector3.BACK, 0.09)
+	_track_tide(keel,Basis(Vector3.UP,-0.07)*heel.inverse())
 	for side: float in [-1.0, 1.0]:
 		_put("Coques", keel + heel * Vector3(side * 2.75, 0, 0), Vector3(2.9, 3.0, 20.8), IVORY, heel)
 	_put("Maconnerie", keel + heel * Vector3.UP * 1.15, Vector3(7.9, 0.77, 16.8), COPPER, heel)
@@ -415,6 +477,7 @@ func _build_ferry_landing() -> void:
 			_put("Maconnerie", keel + heel * Vector3(side * 3.34, 2.47, z), Vector3(0.21, 1.9, 0.27), IVORY, heel)
 	_put("Maconnerie", keel + heel * Vector3(0, 4.17, -3.8), Vector3(4.4, 1.13, 4.2), JADE, heel)
 	_put("Maconnerie", keel + heel * Vector3(0, 4.83, -3.8), Vector3(4.85, 0.24, 4.7), IVORY, heel)
+	_track_tide(Vector3.INF)
 
 func _build_lighthouse() -> void:
 	var base_y := ground_height(LIGHTHOUSE)
@@ -438,6 +501,7 @@ func _build_lighthouse() -> void:
 func _build_palace() -> void:
 	var base_y := SEA_Y + 0.7
 	var origin := _at(PALACE,base_y)
+	_block(origin - Vector3.UP * 7.4, Vector3(68, 12.0, 33), CONCRETE)
 	for side in [-1,1]:
 		var wing := origin+Vector3(side*20,5,0)
 		_put("Facades",wing,Vector3(24,14,22),IVORY)
@@ -558,8 +622,8 @@ func _flush() -> void:
 	beacon.emission_enabled=true
 	beacon.emission=Color("#f6ca77")
 	beacon.emission_energy_multiplier=1.4
-	var windows := ShaderMaterial.new()
-	windows.shader=RESORT_SHADER
+	_windows = ShaderMaterial.new()
+	_windows.shader=RESORT_SHADER
 	for group: String in _transforms:
 		var items: Array = _transforms[group]
 		var tones: Array = _colours[group]
@@ -576,7 +640,10 @@ func _flush() -> void:
 		holder.multimesh=multi
 		holder.gi_mode=GeometryInstance3D.GI_MODE_DISABLED
 		holder.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		holder.material_override=windows if group=="Facades" else (beacon if group=="Balises" else masonry)
+		holder.material_override=_windows if group=="Facades" else (beacon if group=="Balises" else masonry)
 		_landmarks.add_child(holder)
+		for part: Dictionary in _tide_parts:
+			if part.group == group:
+				part["batch"] = multi
 	_transforms.clear()
 	_colours.clear()

@@ -1,8 +1,8 @@
 # The Tower Descent · Île de Nacre
 
-**Édition Nacre 4 · Gare maritime.** Cette édition reprend la campagne Aube A16.2, du restaurant du 30 au terrain de sport du 16. Le premier plan de l’approche présente les deux tours et la ville côtière inondée. Lors d’une première partie, l’ouverture, le menu et le déploiement utilisent le même monde 3D pour la graine proposée.
+**Édition Nacre 5 · Alerte tsunami.** Au premier lancement, le menu montre Nacre au soleil, la veille du typhon. Quand vous lancez une intervention, Alex est encore à la base de secours. Un bulletin météo est interrompu par une alerte tsunami.
 
-**[Jouer en ligne](https://darknigthmare.github.io/The-Descents/)** · [Télécharger Windows, le Web local ou les sources](https://github.com/darknigthmare/The-Descents/releases/tag/nacre-4)
+**[Jouer en ligne](https://darknigthmare.github.io/The-Descents/)** · [Télécharger Windows, le Web local ou les sources](https://github.com/darknigthmare/The-Descents/releases/tag/nacre-5)
 
 ## Démarrer
 
@@ -13,6 +13,12 @@
 | Sources | Ouvrir **prototype/project.godot** dans Godot 4.7.2, attendre la fin de l’importation et appuyer sur **F5**. |
 
 Sur Web, le lanceur utilise la même adresse locale que l’édition Aube A16.2. Pour retrouver une partie, utiliser le même navigateur et son même profil. Si le lanceur d’une autre version est encore ouvert, fermer d’abord sa fenêtre.
+
+## Voir l’introduction
+
+Choisissez **Commencer l’intervention**, puis **Déployer Alpha**. Depuis la base, suivez le bulletin sur le typhon et l’alerte du centre de veille. La caméra rejoint la baie au passage de la vague, puis retrouve Alpha aux casiers et sur le tarmac. À bord, on entend le pilote et Varga. La caméra traverse la porte de la cabine et s’éloigne du fuselage pour laisser apparaître l’île inondée. La dépose vous donne les commandes sur le toit d’Aube.
+
+Le nouveau prologue dure **1 min 08 s** et la dépose **28 s**. **Échap** ouvre la pause. Le bouton **Passer** et la touche **E** mènent directement au jeu. Depuis le menu, **Revoir l’introduction** rejoue la séquence et ramène au menu en préservant la sauvegarde. Une reprise conserve le littoral inondé. Les dialogues français sont sous-titrés, y compris lorsque le son est coupé. [Crédits des voix](../../prototype/assets/audio/PROLOGUE-VOIX.txt)
 
 ## Repérer la gare maritime
 
