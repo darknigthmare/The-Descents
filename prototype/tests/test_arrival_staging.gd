@@ -76,6 +76,9 @@ func _run() -> void:
 	_check(_poses() == retreat, "Arrival restoration erased the already-applied Bravo retreat.")
 	mission.free()
 	await process_frame
+	# Fixed-FPS tests can outrun the real audio mix thread during shutdown.
+	var mix_ms := ceili(1000.0 * (AudioServer.get_output_latency() + AudioServer.get_time_to_next_mix()))
+	OS.delay_msec(maxi(160, 3 * mix_ms))
 	await process_frame
 	_cleanup()
 	_finish()
