@@ -2,7 +2,7 @@
 
 **Édition Nacre 4 · Gare maritime.** Cette édition reprend la campagne Aube A16.2, du restaurant du 30 au terrain de sport du 16. Le premier plan de l’approche présente les deux tours et la ville côtière inondée. Lors d’une première partie, l’ouverture, le menu et le déploiement utilisent le même monde 3D pour la graine proposée.
 
-**[Jouer en ligne](https://the-tower-descent.vercel.app/)** · [Télécharger Windows, le Web local ou les sources](https://github.com/darknigthmare/The-Descents/releases/tag/nacre-4)
+**[Jouer en ligne](https://darknigthmare.github.io/The-Descents/)** · [Télécharger Windows, le Web local ou les sources](https://github.com/darknigthmare/The-Descents/releases/tag/nacre-4)
 
 ## Démarrer
 

@@ -4,7 +4,7 @@
 
 Après la dépose d’Alpha sur Aube, gagnez le belvédère au sud du toit. Sa rampe mène à une plateforme au-dessus de la corniche. Aux jumelles, la balise ambrée permet de distinguer la gare maritime, sa passerelle en partie immergée et le catamaran échoué. La descente et les secours se poursuivent jusqu’au palier sportif du 16.
 
-**[Jouer dans le navigateur](https://the-tower-descent.vercel.app/)** · [Windows, Web local et sources Godot](https://github.com/darknigthmare/The-Descents/releases/tag/nacre-4) · [Commandes et repérage sur le toit](docs/Nacre/JOUER.md) · [Captures et essais de la gare maritime](docs/Nacre/GARE_MARITIME.md)
+**[Jouer dans le navigateur](https://darknigthmare.github.io/The-Descents/)** · [Windows, Web local et sources Godot](https://github.com/darknigthmare/The-Descents/releases/tag/nacre-4) · [Commandes et repérage sur le toit](docs/Nacre/JOUER.md) · [Captures et essais de la gare maritime](docs/Nacre/GARE_MARITIME.md)
 
 ## Île de Nacre · édition 3
 

@@ -20,6 +20,7 @@ jobs:
     timeout-minutes: 40
     permissions:
       contents: write
+      pages: write
     env:
       GODOT_SHA256: cadd3204e728a35d3f13adb7fd0d7902636b79f6b95c40c265eb73b6c35329e4
     steps:
@@ -127,3 +128,23 @@ jobs:
           if git diff --cached --quiet; then exit 0; fi
           git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m "Actualiser le jeu Web distribué pour $TAG"
           git push origin HEAD:refs/heads/main
+
+      - name: Servir la même archive sur GitHub Pages
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          git fetch --no-tags --depth=1 origin refs/heads/main:refs/remotes/origin/main refs/heads/gh-pages:refs/remotes/origin/gh-pages
+          if [[ "$(git show origin/main:.publication/nacre-release.json | jq -r .tag)" != "$TAG" ]]; then exit 0; fi
+          mkdir -p "$RUNNER_TEMP/pages-checkout"
+          git worktree add --detach "$RUNNER_TEMP/pages-checkout" origin/gh-pages
+          cd "$RUNNER_TEMP/pages-checkout"
+          cp "$RUNNER_TEMP/published-web"/The-Tower-Descent/index.* .
+          cp "$GITHUB_WORKSPACE/dist/"{GODOT_LICENSES,OPEN_SANS_LICENSE,OPEN_SANS_NOTICE}.txt .
+          touch .nojekyll
+          git add -- index.* .nojekyll GODOT_LICENSES.txt OPEN_SANS_LICENSE.txt OPEN_SANS_NOTICE.txt
+          if ! git diff --cached --quiet; then
+            git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m "Servir $TAG sur GitHub Pages"
+            git push origin HEAD:refs/heads/gh-pages
+          fi
+          gh api --silent -X POST "repos/$GITHUB_REPOSITORY/pages/builds"

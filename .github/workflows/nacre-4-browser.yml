@@ -1,0 +1,62 @@
+name: Essai navigateur de Nacre 4
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/nacre-4-browser.yml'
+      - 'tools/check_nacre4_browser.py'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: nacre-4-browser
+  cancel-in-progress: false
+
+jobs:
+  browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    env:
+      ARCHIVE: The-Tower-Descent-Nacre-4-Web.zip
+      ARCHIVE_SHA: 0368d551d239deaf745306a33b56764b6b8711f0cff6cfa37015637ec21f3692
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+
+      - name: Vérifier et extraire le jeu publié
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP"
+          gh release download nacre-4 --repo "$GITHUB_REPOSITORY" --pattern "$ARCHIVE"
+          echo "$ARCHIVE_SHA  $ARCHIVE" | sha256sum --check -
+          unzip -q "$ARCHIVE" -d jeu
+          test -f jeu/The-Tower-Descent/index.html
+
+      - name: Installer Chromium et la lecture des légendes
+        run: |
+          set -euo pipefail
+          sudo apt-get -qq update
+          sudo apt-get -qq install -y tesseract-ocr-eng tesseract-ocr
+          python3 -m venv "$RUNNER_TEMP/navigateur"
+          "$RUNNER_TEMP/navigateur/bin/pip" install --disable-pip-version-check 'playwright==1.55.0' 'Pillow==11.3.0'
+          "$RUNNER_TEMP/navigateur/bin/python" -m playwright install --with-deps chromium --only-shell
+
+      - name: Comparer GitHub Pages à la livraison puis déployer Alpha dans Chromium
+        run: |
+          "$RUNNER_TEMP/navigateur/bin/python" tools/check_nacre4_browser.py \
+            "$RUNNER_TEMP/jeu/The-Tower-Descent" "$RUNNER_TEMP/preuves"
+
+      - name: Conserver les captures et le relevé de navigation
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: Nacre-4-navigateur
+          path: ${{ runner.temp }}/preuves
+          if-no-files-found: warn
+          retention-days: 30
