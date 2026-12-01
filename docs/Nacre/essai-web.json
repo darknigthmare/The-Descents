@@ -1,0 +1,54 @@
+{
+  "viewport": [
+    480,
+    300
+  ],
+  "renderer": "Chromium, WebGL 2, SwiftShader",
+  "screens": [
+    {
+      "file": "06-toit.png",
+      "sha256": "69de5a24b3b564307ce1d0870aa5fcc1075758f09dd571e22ed53899f4ed222e",
+      "seconds": 75.83
+    },
+    {
+      "file": "07-jumelles.png",
+      "sha256": "ac4a6a2b3a75eb940d231a3d1a93305a47c3f3cec044c5a5d7ab26c81e1f108d",
+      "seconds": 84.8
+    },
+    {
+      "file": "08-apres-jumelles.png",
+      "sha256": "eaea8c1f6dd349ecef4d685d990173987e7611d9caee323d72fe7459dec02ff0",
+      "seconds": 99.99
+    }
+  ],
+  "console": [
+    [
+      "log",
+      "Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org"
+    ],
+    [
+      "log",
+      "OpenGL API OpenGL ES 3.0 (WebGL 2.0 (OpenGL ES 3.0 Chromium)) - Compatibility - Using Device: WebKit - WebKit WebGL"
+    ],
+    [
+      "log",
+      "Build configuration: Emscripten 4.0.20, single-threaded, no GDExtension support."
+    ]
+  ],
+  "page_errors": [],
+  "http_errors": [],
+  "hashes": {
+    "index.html": "e572a78e8cd040e411a382b58d954ba481cf83e997e79d69c7e30233953a4d2f",
+    "index.wasm": "fc74679e3b97f76878947fcd4fbe1268cbfa6188182a2e33bbc3f5dc9bfa57d0",
+    "index.pck": "e84cbea716e7aa6e75cb17c02436df062724ed4ca0a81e636e72254d0892f2aa"
+  },
+  "stage": "08-apres-jumelles",
+  "constats_visuels": [
+    "Déploiement Alpha, contrôle rendu sur le toit avec Varga, le treuil et un hélicoptère.",
+    "B rapproche l’hélicoptère, masque les outils portés, affiche les bords optiques du viseur, un cap de 317° NO et la météo.",
+    "Échap restitue le champ large et les outils sur le toit, sans ouvrir le menu de pause."
+  ],
+  "archive": "The-Tower-Descent-Nacre-3-Web.zip",
+  "sources_archive_verifiees": true,
+  "limite": "Test de rendu logiciel SwiftShader. Une première navigation à 720 × 450 a subi une fermeture de processus pendant le déploiement ; l’essai abouti à 480 × 300 a vérifié l’intervention et l’optique."
+}

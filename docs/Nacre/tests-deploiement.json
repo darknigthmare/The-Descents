@@ -1,0 +1,85 @@
+{
+  "runtime_sha256": "534b1145a77eab6930bb8cba6b94e121b3ee783cbb2e28253068fe1011f9ddaf",
+  "suites": 7,
+  "assertions": 596,
+  "errors": 0,
+  "tests": [
+    {
+      "suite": "test_atmosphere.gd",
+      "exit": 0,
+      "runtime_sha256": "534b1145a77eab6930bb8cba6b94e121b3ee783cbb2e28253068fe1011f9ddaf",
+      "checks": 44,
+      "errors": [],
+      "results": [
+        "PASS maritime atmosphere: 44 checks; matched horizon, bounded exterior rain, deterministic seeking, reduced motion, real pause/resume, unchanged collisions and mission RNG."
+      ],
+      "seconds": 1.23
+    },
+    {
+      "suite": "test_cinematic_integration.gd",
+      "exit": 0,
+      "runtime_sha256": "534b1145a77eab6930bb8cba6b94e121b3ee783cbb2e28253068fe1011f9ddaf",
+      "checks": 103,
+      "errors": [],
+      "results": [
+        "PASS cinematic integration: 103 checks; real menu buttons, preserved checkpoints, validated contexts, persisted comfort, studio replay, timed arrival and pause/skip/control handoff. Logic checks; rendered presentation requires separate visual QA."
+      ],
+      "seconds": 14.97
+    },
+    {
+      "suite": "test_coastal_journey.gd",
+      "exit": 0,
+      "runtime_sha256": "534b1145a77eab6930bb8cba6b94e121b3ee783cbb2e28253068fe1011f9ddaf",
+      "checks": 14,
+      "errors": [],
+      "results": [
+        "PASS Nacre mission: 14 checks."
+      ],
+      "seconds": 3.94
+    },
+    {
+      "suite": "test_equipment_integration.gd",
+      "exit": 0,
+      "runtime_sha256": "534b1145a77eab6930bb8cba6b94e121b3ee783cbb2e28253068fe1011f9ddaf",
+      "checks": 31,
+      "errors": [],
+      "results": [
+        "PASS equipment integration: 31 checks"
+      ],
+      "seconds": 3.54
+    },
+    {
+      "suite": "test_mission.gd",
+      "exit": 0,
+      "runtime_sha256": "534b1145a77eab6930bb8cba6b94e121b3ee783cbb2e28253068fe1011f9ddaf",
+      "checks": 89,
+      "errors": [],
+      "results": [
+        "PASS mission integration: 89 checks; rope controls, 3 clues, 3 hoisted rescues, one-shot supplies, pause, checkpoints and refuge completion passed. Uses teleports; does not prove physical route traversal."
+      ],
+      "seconds": 3.92
+    },
+    {
+      "suite": "test_preview_deployment.gd",
+      "exit": 0,
+      "runtime_sha256": "534b1145a77eab6930bb8cba6b94e121b3ee783cbb2e28253068fe1011f9ddaf",
+      "checks": 27,
+      "errors": [],
+      "results": [
+        "PASS deployment preview: 27 checks."
+      ],
+      "seconds": 8.05
+    },
+    {
+      "suite": "test_save.gd",
+      "exit": 0,
+      "runtime_sha256": "534b1145a77eab6930bb8cba6b94e121b3ee783cbb2e28253068fe1011f9ddaf",
+      "checks": 288,
+      "errors": [],
+      "results": [
+        "PASS checkpoint storage: 288 checks; v4 radio persistence, strict v1/v2 migration, atomic replacement, immutable data and corruption handling passed."
+      ],
+      "seconds": 0.28
+    }
+  ]
+}

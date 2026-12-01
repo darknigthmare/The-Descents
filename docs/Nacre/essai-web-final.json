@@ -1,0 +1,64 @@
+{
+  "date_utc": "2026-12-01T12:02:41+00:00",
+  "archive": "The-Tower-Descent-Nacre-3-Web.zip",
+  "sha256_archive": "edff62199b0899b113b51b1ef7afaf3971aab7e9c49f10622471bad17095e6e2",
+  "sha256_membres_servis": {
+    "index.apple-touch-icon.png": "39c2de97090bef95bb749e0f627b921495000820a28681084e5099f0275a53e3",
+    "index.audio.position.worklet.js": "be33985bc7160d6bf9646f259cd86b259cd67b02ccb297ee5c44f8ac84327bc8",
+    "index.audio.worklet.js": "5b476a9c9ce642c0ee4256436d1bc31d9c38f868aca0f9a8e2a57c18d2dec2a3",
+    "index.html": "0a09d76f6d167b43a6f115d4bf8060511a3cadf0293a74e87a73c09aab3db8de",
+    "index.icon.png": "c132987c1adc75a6eb63363fe2781281c7ca209abb5000ad539d219708a239e2",
+    "index.js": "33c94cb3175f3333b82e2a3be5e8e86f77986f0aa2042b1631f6367a4e5bb6ba",
+    "index.pck": "963d8a8f2b169c56c4fd989295b4eded0cb9d9f882d01f3cf855362b8a53f536",
+    "index.png": "3cb4495c0b98dfbe4b663cbf2b6836473572339beb66d902367893162a70be0e",
+    "index.wasm": "fc74679e3b97f76878947fcd4fbe1268cbfa6188182a2e33bbc3f5dc9bfa57d0"
+  },
+  "derniere_revision": {
+    "viewport": [
+      480,
+      300
+    ],
+    "rendu": "Chromium, ANGLE Vulkan SwiftShader",
+    "essais": [
+      {
+        "profil": "Chromium de référence",
+        "memoire_disponible_depart_mib": 2561,
+        "controle": "Moteur WebGL initialisé au chargement, onglet fermé avant l’entrée du menu",
+        "arret_secondes": 7.3,
+        "oom_kill_avant": 45,
+        "oom_kill_apres": 46,
+        "exceptions_javascript": [],
+        "erreurs_http": []
+      },
+      {
+        "profil": "Chromium à processus unique, rasteriseur logiciel intégré, 1 thread de raster, cache disque réduit, 3 cœurs",
+        "memoire_disponible_depart_mib": 2530,
+        "etapes": {
+          "page_chargee": 1.0,
+          "moteur_disponible": 11.4,
+          "ouverture": 15.6,
+          "commande_fin_ouverture": 20.0,
+          "commande_preparation": 23.3,
+          "interruption": 26.0
+        },
+        "controle": "Interruption autour du clic Déployer, fermeture du processus avant la capture du toit.",
+        "exceptions_javascript": [],
+        "erreurs_http": [],
+        "compteur_oom_noyau_dernier_releve": "52"
+      }
+    ],
+    "conclusion": "Le jeu charge son moteur et les commandes conduisent au déploiement. Le parcours jusqu’au toit et les jumelles n’ont pas pu être revalidés visuellement dans la dernière archive sur ce poste partagé. Les précédentes vérifications 480 restent attachées au PCK indiqué."
+  },
+  "revision_precedente": {
+    "sha256_pck": "e84cbea716e7aa6e75cb17c02436df062724ed4ca0a81e636e72254d0892f2aa",
+    "validation_480": [
+      "Déploiement Alpha, contrôle rendu sur le toit avec Varga, le treuil et un hélicoptère.",
+      "B rapproche l’hélicoptère, masque les outils portés, affiche les bords optiques du viseur, un cap de 317° NO et la météo.",
+      "Échap restitue le champ large et les outils sur le toit, sans ouvrir le menu de pause."
+    ]
+  },
+  "essais_de_diagnostic": {
+    "960x600_surface_reelle_avec_PCK_experimental": "Chrome SIGKILL code 9, compteur OOM du noyau 35 à 37 au démarrage",
+    "960x600_rendu_regle_480x300_PCK_experimental": "Chrome SIGKILL code 9, compteur OOM 37 à 38. Le plafond n’agit pas sur la cause observée et n’a pas été appliqué au jeu."
+  }
+}

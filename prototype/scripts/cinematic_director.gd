@@ -6,7 +6,7 @@ const BOOT_DURATION: float = 15.0
 const ARRIVAL_DURATION: float = 28.0
 const STUDIO: String = "Darknigthmare Kingdoms Games Productions"
 const ARRIVAL_CUES: Array = [
-	{"at": 0.6, "speaker": "HÉLIX 2  /  APPROCHE NACRE", "message": "Nacre en vue. La ville est sous les eaux. Les deux tours sont toujours debout.", "duration": 6.4},
+	{"at": 0.6, "speaker": "HÉLIX 2  /  APPROCHE NACRE", "message": "Nacre en vue. Le phare émerge au nord-ouest. La marina est inondée. Les deux tours sont toujours debout.", "duration": 6.4},
 	{"at": 7.2, "speaker": "VARGA  /  OPÉRATION ORPHÉE", "message": "Alpha sur Aube, Bravo sur Hespérie. On vérifie chaque signal. Aucun étage n’est déclaré sûr.", "duration": 6.4},
 	{"at": 14.2, "speaker": "BRAVO  /  ÉQUIPE HESPÉRIE", "message": "Bravo posé. Nous voyons votre équipe de l’autre côté. On reste en contact.", "duration": 6.0},
 	{"at": 21.0, "speaker": "VARGA  /  POSTE D’AUBE", "message": "Alex, le repère bleu à l’ouest engage le rappel vers le 30. Ana Rios vous attend au restaurant.", "duration": 7.0}
@@ -69,7 +69,7 @@ func camera_sample(reduced_motion: bool = false, landing: Vector3 = Vector3(7,43
 	var p: float = 0.5 if reduced_motion else smoothstep(0.0, 1.0, local)
 	match shot:
 		0:
-			return {"position": Vector3(128,78,152).lerp(Vector3(98,70,118), p), "target": Vector3(12,1,0), "fov": 56.0}
+			return {"position": Vector3(198,98,262).lerp(Vector3(144,70,198), p), "target": Vector3(-20,-50,-18), "fov": 57.0}
 		1:
 			return {"position": Vector3(80,62,54).lerp(Vector3(40,54,46), p), "target": Vector3(16,45,0), "fov": 53.0}
 		2:

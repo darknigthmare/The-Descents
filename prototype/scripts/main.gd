@@ -3,6 +3,7 @@ extends Node3D
 const Generator = preload("res://scripts/floor_generator.gd")
 const World = preload("res://scripts/world_builder.gd")
 const Player = preload("res://scripts/player_controller.gd")
+const CoastalScope = preload("res://scripts/coastal_scope.gd")
 const HUD = preload("res://scripts/hud.gd")
 const Save = preload("res://scripts/save_store.gd")
 const Incident = preload("res://scripts/collapse_director.gd")
@@ -42,7 +43,10 @@ var horror_visuals: Node3D
 var horror = Horror.new()
 var horror_cue_serial: int = 0
 var world: Node3D
+# Only a blank cinematic/menu preview can become a new mission in place.
+var blank_preview: bool = false
 var player: CharacterBody3D
+var coastal_scope: Control
 var hud: CanvasLayer
 var menu_camera: Camera3D
 var world_data: Dictionary = {}
@@ -118,6 +122,8 @@ func _ready() -> void:
 	_make_audio()
 	hud = HUD.new()
 	add_child(hud)
+	coastal_scope = CoastalScope.new()
+	hud.game.add_child(coastal_scope)
 	hud.start_requested.connect(_start_new)
 	hud.continue_requested.connect(_continue_game)
 	hud.resume_requested.connect(_resume)
@@ -135,9 +141,10 @@ func _ready() -> void:
 	relay_panel.submitted.connect(_submit_residential_relay)
 	relay_panel.cancelled.connect(_cancel_residential_relay)
 	hud.apply_settings(preferences)
-	_prepare_menu()
 	if DisplayServer.get_name() != "headless" and bool(preferences["startup_intro"]):
 		_start_studio_intro()
+	else:
+		_prepare_menu()
 
 func _prepare_menu() -> void:
 	# A menu is a preview of the last validated checkpoint, never a new save.
@@ -153,7 +160,10 @@ func _prepare_menu() -> void:
 	arrival_playing = false
 	rescued = menu_snapshot.get("rescued",[]).duplicate()
 	incident.restore(str(menu_context["incident"]))
-	_build_world(int(menu_snapshot.get("seed",271104)))
+	if menu_snapshot.is_empty():
+		_prepare_blank_world(271104)
+	else:
+		_build_world(int(menu_snapshot["seed"]))
 	for target: Node3D in world_data.get("interactables",[]):
 		var key: String = _key(target)
 		if key in rescued or key in menu_snapshot.get("clues",[]) or key in menu_snapshot.get("supplies_used",[]):
@@ -171,8 +181,6 @@ func _prepare_menu() -> void:
 		hud.continue_button.text = "Point sûr sans état vital — nouvelle intervention requise"
 	hud.apply_settings(preferences)
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
-	if DisplayServer.get_name() != "headless" and sound_enabled and is_instance_valid(audio_wind) and not audio_wind.playing:
-		audio_wind.play()
 
 func _start_studio_intro() -> void:
 	if started:
@@ -180,7 +188,11 @@ func _start_studio_intro() -> void:
 	# Replaying the signature does not erase or reveal saved progress.
 	incident.restore("intact")
 	rescued = []
-	_build_world(271104)
+	equipment.reset()
+	continuation.reset()
+	commerce.reset()
+	residential.reset()
+	_prepare_blank_world(271104)
 	_show_menu_camera()
 	boot_playing = true
 	cinematic.start("boot")
@@ -225,7 +237,7 @@ func _bind_inputs() -> void:
 		"look_up": [KEY_UP], "look_down": [KEY_DOWN],
 		"jump": [KEY_SPACE], "sprint": [KEY_SHIFT], "crouch": [KEY_CTRL],
 		"interact": [KEY_E], "flashlight": [KEY_F], "flare": [KEY_G],
-		"radio": [KEY_R], "journal": [KEY_J], "anchor": [KEY_X], "pause_game": [KEY_ESCAPE],
+		"coastal_survey": [KEY_B], "radio": [KEY_R], "journal": [KEY_J], "anchor": [KEY_X], "pause_game": [KEY_ESCAPE],
 		"tool_1": [KEY_1, KEY_KP_1], "tool_2": [KEY_2, KEY_KP_2], "tool_3": [KEY_3, KEY_KP_3], "tool_4": [KEY_4, KEY_KP_4]
 	}
 	for action in keys:
@@ -239,7 +251,21 @@ func _bind_inputs() -> void:
 				event.keycode = key
 			InputMap.action_add_event(action, event)
 
+	var survey_stick := InputEventJoypadButton.new()
+	survey_stick.button_index = JOY_BUTTON_RIGHT_STICK
+	if not InputMap.action_has_event("coastal_survey",survey_stick):
+		InputMap.action_add_event("coastal_survey",survey_stick)
+
+func _prepare_blank_world(seed_value: int) -> void:
+	if blank_preview and current_seed == seed_value:
+		world.rewind_preview_clock()
+	else:
+		_build_world(seed_value)
+		blank_preview = true
+
 func _build_world(seed_value: int) -> void:
+	blank_preview = false
+	coastal_scope.close_scope()
 	equipment.cancel()
 	commerce.cancel()
 	residential.cancel()
@@ -305,7 +331,7 @@ func _build_world(seed_value: int) -> void:
 	horror_visuals = HorrorPresentation.new()
 	world.add_child(horror_visuals)
 	horror_visuals.build(world)
-	player.lost_footing.connect(_fall_recovery)
+	player.lost_footing.connect(_recover_fallen_player.bind(player.get_instance_id()), CONNECT_DEFERRED)
 	menu_camera = Camera3D.new()
 	menu_camera.cull_mask = 1
 	menu_camera.fov = 55
@@ -326,6 +352,8 @@ func _build_world(seed_value: int) -> void:
 func _show_menu_camera() -> void:
 	player.active = false
 	menu_camera.current = true
+	if DisplayServer.get_name() != "headless" and sound_enabled and is_instance_valid(audio_wind) and not audio_wind.playing:
+		audio_wind.play()
 
 func _start_new(seed_value: int) -> void:
 	equipment.reset()
@@ -358,7 +386,7 @@ func _start_new(seed_value: int) -> void:
 	radio_cooldown = 0
 	damage_cooldown = 0
 	hoist_progress = 0
-	_build_world(clampi(seed_value, 1, 999999))
+	_prepare_blank_world(clampi(seed_value, 1, 999999))
 	_begin_game()
 	_save_checkpoint(31)
 	arrival_playing = true
@@ -371,6 +399,7 @@ func _start_new(seed_value: int) -> void:
 	_process_arrival(0.0)
 
 func _begin_game() -> void:
+	blank_preview = false
 	started = true
 	arrival_playing = false
 	paused = false
@@ -419,6 +448,8 @@ func _restore(data: Dictionary) -> void:
 	# observation or replay the initial fleeting cue on already visited floors.
 	horror.reset(seen_floors)
 	elapsed = float(data["elapsed"])
+	world.atmosphere.set_mission_offset(elapsed + Cinematics.ARRIVAL_DURATION)
+	world.atmosphere.sample_world(world.elapsed,incident.phase,reduced_motion)
 	completed = bool(data["completed"])
 	checkpoint_floor = int(data["floor"])
 	radio.reset(data["transmissions"])
@@ -534,7 +565,9 @@ func _unhandled_input(event: InputEvent) -> void:
 			get_viewport().set_input_as_handled()
 		return
 	if event.is_action_pressed("pause_game"):
-		if paused:
+		if coastal_scope.visible:
+			coastal_scope.close_scope()
+		elif paused:
 			_resume()
 		else:
 			_pause()
@@ -547,6 +580,18 @@ func _unhandled_input(event: InputEvent) -> void:
 			_finish_arrival()
 			get_viewport().set_input_as_handled()
 		return
+	if event.is_action_pressed("coastal_survey"):
+		if coastal_scope.visible:
+			coastal_scope.close_scope()
+		elif player.nearest_floor() == 31 and player.is_at_landing():
+			coastal_scope.open_scope(player.camera,world,player)
+		get_viewport().set_input_as_handled()
+		return
+	if coastal_scope.visible:
+		if event.is_action_pressed("journal"):
+			coastal_scope.close_scope()
+		else:
+			return
 	for index: int in range(Equipment.TOOLS.size()):
 		if event.is_action_pressed("tool_%d" % (index + 1)):
 			_select_equipment(Equipment.TOOLS[index])
@@ -651,6 +696,8 @@ func _finish_arrival() -> void:
 		return
 	arrival_playing = false
 	cinematic.finish()
+	# Skipping the approach reaches the same weather phase as watching it.
+	world.atmosphere.set_mission_offset(maxf(0.0,Cinematics.ARRIVAL_DURATION - world.elapsed))
 	world.restore_arrival_staging()
 	hud.cinematic.hide()
 	hud.game.show()
@@ -1649,6 +1696,11 @@ func _process_continuation(delta: float) -> void:
 
 
 func _physics_process(delta: float) -> void:
+	if is_instance_valid(coastal_scope) and coastal_scope.visible:
+		if player.nearest_floor() == 31 and player.is_at_landing():
+			coastal_scope.update_scope(str(world.atmosphere.snapshot().weather_label))
+		else:
+			coastal_scope.close_scope()
 	_process_continuation(delta)
 	_process_commerce(delta)
 	_process_residential(delta)
@@ -1681,6 +1733,12 @@ func _show_continuation_debrief() -> void:
 	hud.show_debrief(_dossier_snapshot())
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 
+func _recover_fallen_player(fallen_id: int) -> void:
+	# Rebuilding while CharacterBody3D is emitting lost_footing would free
+	# the active physics callback. Discard stale signals after a new session.
+	if is_instance_valid(player) and player.get_instance_id() == fallen_id and started and not completed:
+		_fall_recovery()
+
 func _fall_recovery() -> void:
 	var data: Dictionary = Save.load_data(save_path)
 	if not data.is_empty() and float(data.get("health", 0.0)) <= 0.0:
@@ -1702,6 +1760,7 @@ func _open_journal() -> void:
 	hud.show_journal(_dossier_snapshot())
 
 func _pause(show_panel: bool = true) -> void:
+	coastal_scope.close_scope()
 	paused = true
 	equipment.cancel()
 	commerce.cancel()
@@ -1856,6 +1915,14 @@ func _make_loop(asset: String, volume: float) -> AudioStreamPlayer:
 func _update_soundscape(delta: float) -> void:
 	if DisplayServer.get_name() == "headless":
 		return
+	if is_instance_valid(audio_wind) and is_instance_valid(world) and is_instance_valid(world.atmosphere):
+		var exposure := 1.0
+		if started and not arrival_playing and player.nearest_floor() < 31:
+			var pos := player.global_position
+			var to_window := minf(minf(pos.x+36.0,12.0-pos.x),24.0-absf(pos.z))
+			exposure = lerpf(0.2,0.8,1.0-smoothstep(0.0,9.0,to_window))
+		var wind_target := lerpf(-27.0,-15.0,exposure) + 5.0 * float(world.atmosphere.wind_level())
+		audio_wind.volume_db = move_toward(audio_wind.volume_db,wind_target,delta*9.0)
 	var score_on: bool = sound_enabled and (not started or arrival_playing)
 	var rotors_on: bool = sound_enabled and (arrival_playing or (started and elapsed < 36.0 and incident.phase == "intact"))
 	for record: Array in [[audio_score,score_on,-23.0 if arrival_playing else -26.0],[audio_rotors,rotors_on,-29.0]]:

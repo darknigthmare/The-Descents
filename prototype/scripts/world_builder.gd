@@ -2,7 +2,13 @@ extends Node3D
 class_name DescentWorld
 
 const Presentation = preload("res://scripts/presentation_geometry.gd")
+const Island = preload("res://scripts/nacre_island.gd")
+const TowerExterior = preload("res://scripts/tower_exterior.gd")
+const CoastalSignals = preload("res://scripts/coastal_signals.gd")
+var maritime_signals: Node3D
+const Ocean = preload("res://scripts/nacre_water_surface.gd")
 const Atmosphere = preload("res://scripts/maritime_atmosphere.gd")
+const FloorWing = preload("res://scripts/floor_wing.gd")
 const Routes = preload("res://scripts/route_catalog.gd")
 const ContinuationPresentation = preload("res://scripts/continuation_presentation.gd")
 const CommercePresentation = preload("res://scripts/commerce_presentation.gd")
@@ -87,6 +93,7 @@ func build(seed_value: int, floor_specs: Array, enable_continuation: bool = fals
 	_build_city()
 	_build_twin_tower()
 	_build_lower_shell()
+	TowerExterior.add_aube(self, 17 if residential_enabled else (20 if commerce_enabled else (23 if continuation_enabled else 25)))
 	for item in floor_specs:
 		if item is Dictionary:
 			var number: int = int(item.get("number", item.get("floor", 0)))
@@ -126,6 +133,8 @@ func build(seed_value: int, floor_specs: Array, enable_continuation: bool = fals
 		residential_visuals.build(self)
 	_build_arrival_wash()
 	_build_rain()
+	maritime_signals = CoastalSignals.new()
+	add_child(maritime_signals)
 	atmosphere = Atmosphere.new()
 	add_child(atmosphere)
 	atmosphere.build(self)
@@ -180,9 +189,10 @@ func refresh_static_lighting(reason: String = "static_geometry_changed") -> bool
 func _finalize_lighting_geometry() -> void:
 	# These objects move, appear/disappear, deform, or contain animated shaders.
 	# They receive GI and cast direct shadows without becoming static voxels.
-	var dynamic_roots: Array = [twin_tower, rain, atmosphere, continuation_visuals,
+	var dynamic_roots: Array = [twin_tower, rain, atmosphere, maritime_signals, continuation_visuals,
 		continuation_access_cover, roof_medical_group, crack_group, dust_group,
-		emergency_group, broken_connection, route_obstacle, route_markers, get_node_or_null("water")]
+		emergency_group, broken_connection, route_obstacle, route_markers, get_node_or_null("water"),
+		get_node_or_null("NacreSubmergedCity"),get_node_or_null("AubeExterior")]
 	dynamic_roots.append_array(helicopters)
 	dynamic_roots.append_array(arrival_wash)
 	dynamic_roots.append_array(incident_damage)
@@ -207,6 +217,13 @@ func set_continuation_state(state: Dictionary) -> void:
 		continuation_visuals.set_escort_state(str(state.get("escort_state", "waiting")))
 		continuation_visuals.chapter_active = accessible and str(state.get("phase", "")) == "active"
 
+func rewind_preview_clock() -> void:
+	# No mission or incident has run in a reusable preview. Rewind all weather
+	# and beacon poses together, including rain placement and lightning.
+	elapsed = 0.0
+	atmosphere.set_mission_offset(0.0)
+	_process(0.0)
+
 func _process(delta: float) -> void:
 	elapsed += delta
 	if incident_stage == "aftermath" and aftermath_dust_elapsed < AFTERMATH_DUST_DURATION:
@@ -221,11 +238,13 @@ func _process(delta: float) -> void:
 		moon.light_energy = 0.60 + pulse
 	if is_instance_valid(atmosphere):
 		atmosphere.sample_world(elapsed, incident_stage, reduced_motion)
+		maritime_signals.sample(float(atmosphere.snapshot().weather_time),atmosphere.wind_level(),reduced_motion)
 
 func set_reduced_motion(enabled: bool) -> void:
 	reduced_motion = enabled
 	if is_instance_valid(atmosphere):
 		atmosphere.sample_world(elapsed, incident_stage, reduced_motion)
+		maritime_signals.sample(float(atmosphere.snapshot().weather_time),atmosphere.wind_level(),reduced_motion)
 
 func set_lightning_enabled(enabled: bool) -> void:
 	lightning_enabled = enabled
@@ -327,42 +346,16 @@ func _build_environment() -> void:
 	lighting.name = "CinematicLighting"
 	add_child(lighting)
 	lighting.configure(self, environment, moon, requested_lighting_profile)
-	var sea_mesh: PlaneMesh = PlaneMesh.new()
-	# Keep the finite water boundary beyond the aerial shots and their fog horizon.
-	sea_mesh.size = Vector2(6400, 6400)
-	sea_mesh.subdivide_width = 100
-	sea_mesh.subdivide_depth = 100
-	var sea: MeshInstance3D = MeshInstance3D.new()
-	sea.name = "water"
-	sea.mesh = sea_mesh
-	sea.position.y = -132.0
-	var water_material: ShaderMaterial = ShaderMaterial.new()
-	water_material.shader = load("res://shaders/water.gdshader")
-	sea.material_override = water_material
-	add_child(sea)
+	Ocean.add_to(self)
 
 func _build_city() -> void:
-	var city: Node3D = Node3D.new()
-	city.name = "NacreSubmergedCity"
-	add_child(city)
-	for index in range(42):
-		var angle: float = rng.randf_range(0, TAU)
-		var radius: float = rng.randf_range(60, 360)
-		var height: float = rng.randf_range(4, 42)
-		var width: float = rng.randf_range(7, 19)
-		var center: Vector3 = Vector3(cos(angle) * radius, -132 + height * 0.5 - 2, sin(angle) * radius)
-		var building: MeshInstance3D = _box(city, center, Vector3(width, height, width * 0.8), materials["dark"])
-		building.rotation.z = rng.randf_range(-0.11, 0.11)
-		_box(city, center + Vector3(0, height * 0.5, 0), Vector3(width + 0.4, 0.5, width * 0.8 + 0.4), materials["edge"])
-		if index % 3 == 0:
-			_box(city, center + Vector3(0, height * 0.5 + 1, 0), Vector3(width * 0.5, 2, width * 0.3), materials["metal"])
-		for row in range(2):
-			_box(city, center + Vector3(0, height * 0.2 - row * 5, width * 0.4 + 0.05), Vector3(width * 0.8, 1.1, 0.1), materials["window"])
-	# Marina fragments and a collapsed skybridge barely clear the water.
-	_box(city, Vector3(-45, -131, 35), Vector3(25, 0.6, 6), materials["wood"])
-	var bridge: MeshInstance3D = _box(city, Vector3(44, -128, 22), Vector3(46, 2, 7), materials["concrete"])
-	bridge.rotation.z = -0.22
-	Presentation.city_landmarks(self, city)
+	var island := Island.new()
+	island.name = "NacreSubmergedCity"
+	add_child(island)
+	island.build()
+	# Persisted seeds continue the original sequence for indoor props and rescue scenes.
+	for _draw in range(42 * 5):
+		rng.randf()
 
 func _build_twin_tower() -> void:
 	twin_tower = Node3D.new()
@@ -371,17 +364,7 @@ func _build_twin_tower() -> void:
 	twin_tower.position = twin_origin
 	# Full-height, upright facade at insertion. The visible contact is authored,
 	# while the rescue shaft and all victims stay outside the moving geometry.
-	_box(twin_tower, Vector3(0, 93, 0), Vector3(23.8, 186, 23.8), materials["window"])
-	for level in range(32):
-		var yy: float = level * 6.0
-		_box(twin_tower, Vector3(0, yy, 0), Vector3(24.4, 0.5, 24.4), materials["edge"])
-		if level < 31:
-			for side in [-1, 1]:
-				for offset in [-8.0, 0.0, 8.0]:
-					_box(twin_tower, Vector3(side * 12.02, yy + 2.8, offset), Vector3(0.2, 5.5, 0.18), materials["metal"])
-					_box(twin_tower, Vector3(offset, yy + 2.8, side * 12.02), Vector3(0.18, 5.5, 0.2), materials["metal"])
-			if level % 3 == 0:
-				_box(twin_tower, Vector3(-12.04, yy + 3, 0), Vector3(0.08, 0.45, 17), materials["lit_amber"])
+	TowerExterior.add_hesperie(twin_tower)
 	# A helipad with a small service core leaves the two teams legible from Aube.
 	_box(twin_tower, Vector3(6.5, 188, -6.5), Vector3(6.5, 4, 6.5), materials["dark"])
 	for xx in [-7.2, -3.6]:
@@ -433,13 +416,13 @@ func _build_lower_shell() -> void:
 	var top: float = -42.0 if residential_enabled else (-24.0 if commerce_enabled else (-6.0 if continuation_enabled else 6.0))
 	var height: float = top + 138.0
 	var center: float = (top - 138.0) * 0.5
-	_box(shell, Vector3(0, center, 0), Vector3(23.8, height, 23.8), materials["window"])
+	_box(shell, Vector3(-12, center, 0), Vector3(47.8, height, 47.8), materials["window"]).add_to_group(&"nacre_optical_obstacles")
 	for level in range(17 if residential_enabled else (20 if commerce_enabled else (23 if continuation_enabled else 25))):
 		var yy: float = -138.0 + float(level) * 6
-		_box(shell, Vector3(0, yy, 0), Vector3(24.5, 0.4, 24.5), materials["edge"])
-	for xx in [-11.8, -6.0, 0.0, 6.0, 11.8]:
-		_box(shell, Vector3(xx, center, 12), Vector3(0.15, height, 0.25), materials["metal"])
-		_box(shell, Vector3(xx, center, -12), Vector3(0.15, height, 0.25), materials["metal"])
+		_box(shell, Vector3(-12, yy, 0), Vector3(48.5, 0.4, 48.5), materials["edge"])
+	for xx in [-35.8, -28.0, -20.0, -12.0, -4.0, 4.0, 11.8]:
+		_box(shell, Vector3(xx, center, 24), Vector3(0.15, height, 0.25), materials["metal"])
+		_box(shell, Vector3(xx, center, -24), Vector3(0.15, height, 0.25), materials["metal"])
 
 func _floor_surface(parent: Node3D, y: float, floor_material: Material, enclosed: bool = true) -> void:
 	# The east side of the core remains open for the rescue hoist. Authored
@@ -472,37 +455,39 @@ func _floor_surface(parent: Node3D, y: float, floor_material: Material, enclosed
 		_box(parent, Vector3(0, y - 0.3, 7.35), Vector3(5.4, 0.6, 9.3), floor_material, true)
 	# A fixed amber strip identifies the entry lip; it remains clear of collisions.
 	_box(parent, Vector3(2.76, y + 0.015, 0), Vector3(0.16, 0.025, 3.6), materials["lit_amber"])
-	for xx in [-12.0, 12.0]:
-		_box(parent, Vector3(xx, y + 0.55, 0), Vector3(0.28, 1.1, 24), materials["concrete"], true)
-	for zz in [-12.0, 12.0]:
-		_box(parent, Vector3(0, y + 0.55, zz), Vector3(24, 1.1, 0.28), materials["concrete"], true)
+	# Three contiguous extensions cover the outer footprint without filling the rescue core.
+	_box(parent, Vector3(-24, y - 0.3, 0), Vector3(24, 0.6, 24), floor_material, true)
+	for z in [-18.0, 18.0]:
+		_box(parent, Vector3(-12, y - 0.3, z), Vector3(48, 0.6, 12), floor_material, true)
+	for x in [FloorWing.WEST, FloorWing.EAST]:
+		_box(parent, Vector3(x, y + 0.55, 0), Vector3(0.28, 1.1, 48), materials["concrete"], true)
+	for z in [-FloorWing.HALF_DEPTH, FloorWing.HALF_DEPTH]:
+		_box(parent, Vector3(-12, y + 0.55, z), Vector3(48, 1.1, 0.28), materials["concrete"], true)
 	if not enclosed:
 		return
-	for xx in [-11.6, 11.6]:
-		for zz in [-11.6, -4.2, 4.2, 11.6]:
-			_box(parent, Vector3(xx, y + 2.8, zz), Vector3(0.65, 5.6, 0.65), materials["edge"], true)
-	for zz in [-11.6, 11.6]:
-		for xx in [-4.2, 4.2]:
-			_box(parent, Vector3(xx, y + 2.8, zz), Vector3(0.65, 5.6, 0.65), materials["edge"], true)
-	# Each bay has transparent interior glass and an outward-facing opaque coat.
-	# The exterior reads as a complete curtain wall during the approach, while
-	# back-face culling preserves the player's view through the observation bay.
-	# East panes on 29/28 shatter only when Hesperie reaches Aube.
-	for zz in [-11.9, 11.9]:
-		for xx in [-8.0, 0.0, 8.0]:
-			_glazed_pane(parent, Vector3(xx, y + 3.2, zz), Vector3(7.25, 4.25, 0.06), Vector3(0, 0, signf(zz)))
-	for xx in [-11.9, 11.9]:
-		for zz in [-8.0, 0.0, 8.0]:
-			var pane: MeshInstance3D = _glazed_pane(parent, Vector3(xx, y + 3.2, zz), Vector3(0.06, 4.25, 7.25), Vector3(signf(xx), 0, 0))
-			if xx > 0 and (is_equal_approx(y, 30.0) or is_equal_approx(y, 24.0)):
+	# Former east bays beside Hespérie stay at the exact impact and observation sockets.
+	for x in [-35.8, 11.8]:
+		for z in [-23.8, -12.0, -4.0, 4.0, 12.0, 23.8]:
+			_box(parent, Vector3(x, y + 2.8, z), Vector3(0.42, 5.6, 0.42), materials["edge"], true)
+		for z in [-18.0, -8.0, 0.0, 8.0, 18.0]:
+			var width := 11.7 if absf(z) > 16.0 else 7.75
+			var outward := -1.0 if x < -12.0 else 1.0
+			var pane := _glazed_pane(parent, Vector3(x + outward * 0.1, y + 3.2, z), Vector3(0.06, 4.25, width), Vector3(outward, 0, 0))
+			if x > 0 and absf(z) < 12.0 and number in [29, 28]:
 				breakable_glass.append(pane)
+	for z in [-23.8, 23.8]:
+		for x in [-24.0, -12.0, 0.0]:
+			_box(parent, Vector3(x, y + 2.8, z), Vector3(0.42, 5.6, 0.42), materials["edge"], true)
+		for x in [-30.0, -18.0, -6.0, 6.0]:
+			_glazed_pane(parent, Vector3(x, y + 3.2, z + signf(z) * 0.1), Vector3(11.7, 4.25, 0.06), Vector3(0, 0, signf(z)))
+
 
 func _glazed_pane(parent: Node3D, position_value: Vector3, size: Vector3, outward: Vector3) -> MeshInstance3D:
 	var pane: MeshInstance3D = _box(parent, position_value, size, materials["clear_glass"])
 	var exterior: MeshInstance3D = MeshInstance3D.new()
 	exterior.name = "ExteriorGlazing"
 	var surface: QuadMesh = QuadMesh.new()
-	surface.size = Vector2(7.75, 4.4)
+	surface.size = Vector2(maxf(size.x, size.z), 4.4)
 	exterior.mesh = surface
 	exterior.material_override = materials["window"]
 	exterior.position = outward * 0.04
@@ -522,6 +507,10 @@ func _build_floor(number: int, spec: Dictionary) -> void:
 	var floor_finish: Dictionary = {30: "stone", 29: "carpet", 28: "carpet", 27: "tile", 26: "tile", 25: "concrete", 24: "carpet", 23: "stone", 22: "commerce_terrazzo", 21: "commerce_tile", 20: "concrete", 19: "residential_wood", 18: "residential_wood", 17: "telecom_floor"}
 	var floor_material: Material = materials[str(floor_finish[number])]
 	_floor_surface(floor_node, y, floor_material)
+	var wing := FloorWing.new()
+	wing.name = "AileOuest"
+	floor_node.add_child(wing)
+	wing.build(self, number, y)
 	var default_names: Dictionary = {30:"RESTAURANT PANORAMIQUE", 29:"SUITES DE L'AUBE", 28:"BUREAUX PELAGOS", 27:"JARDIN DES ENFANTS", 26:"SPA ET BASSIN", 25:"REFUGE TECHNIQUE", 24:"CENTRE DE CONGRÈS", 23:"HISTOIRE DE NACRE",22:"GALERIE DES ALIZÉS",21:"CUISINES DE SERVICE",20:"REFUGE DES ÉQUIPES",19:"RÉSIDENCES HAUTES",18:"DUPLEX ET SERVICES",17:"TÉLÉCOMMUNICATIONS"}
 	var title: String = str(spec.get("name", default_names[number])).to_upper()
 	_label(floor_node, Vector3(4.6, y + 3.8, -2.9), "%02d / %s" % [number, title], 40, Color("d7ded8"), 0.009, true)

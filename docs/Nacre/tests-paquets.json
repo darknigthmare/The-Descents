@@ -1,0 +1,14 @@
+[
+  {
+    "plateforme": "Windows",
+    "controles": 405,
+    "octets": 148975456,
+    "sha256": "d193ee21abbc8b5ecd764e291587286a980f695244bd08a9676cee836e10bfca"
+  },
+  {
+    "plateforme": "Web",
+    "controles": 405,
+    "octets": 39706964,
+    "sha256": "963d8a8f2b169c56c4fd989295b4eded0cb9d9f882d01f3cf855362b8a53f536"
+  }
+]

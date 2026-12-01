@@ -1,6 +1,7 @@
 extends SceneTree
 ## Regression coverage for dust settling, pause and restoration after the impact.
 ## Run: godot --headless --path prototype --script tests/test_incident_effects.gd
+const INTACT_COATS := 6 * 18
 const MainScene = preload("res://scenes/main.tscn")
 var checks: int = 0
 var failures: Array[String] = []
@@ -27,7 +28,7 @@ func _run() -> void:
 	_check(world.dust_group.visible, "Impact must create dust.")
 	_check(not world.hesperie_sign.visible, "The sign must be removed at impact.")
 	world.apply_incident("aftermath", 0.0)
-	_check(_visible_glazing(glazing) == 66, "After impact must remove exactly the six damaged exterior panes, retaining the other sixty-six.")
+	_check(_visible_glazing(glazing) == INTACT_COATS - 6, "Only the six damaged east panes may disappear after impact.")
 	var damaged_hidden: bool = world.breakable_glass.size() == 6
 	for pane: MeshInstance3D in world.breakable_glass:
 		damaged_hidden = damaged_hidden and not pane.get_node("ExteriorGlazing").is_visible_in_tree()
@@ -56,7 +57,7 @@ func _run() -> void:
 	world.apply_incident("aftermath", 0.0)
 	_check(not world.dust_group.visible and world.twin_tower.transform.is_equal_approx(pose), "Settled sampling regenerated dust or changed geometry.")
 	world.apply_incident("intact", 0.0)
-	_check(_visible_glazing(glazing) == 72, "Restoring the intact building failed to restore its complete exterior glazing.")
+	_check(_visible_glazing(glazing) == INTACT_COATS, "Restoring the intact building failed to restore its complete exterior glazing.")
 	_check(world.hesperie_sign.visible and not world.dust_group.visible, "Reset to intact did not restore sign/dust state.")
 	world.apply_incident("aftermath", 0.0)
 	_check(not world.dust_group.visible and is_equal_approx(world.aftermath_dust_elapsed, 10.0), "A direct aftermath restore must have no fresh dust cloud.")
@@ -71,7 +72,7 @@ func _run() -> void:
 		quit(1)
 
 func _test_exterior_glazing(glazing: Array[Node]) -> void:
-	_check(glazing.size() == 72, "Six playable floors must have twelve exterior glazing surfaces each.")
+	_check(glazing.size() == INTACT_COATS, "Six playable floors must have eighteen exterior glazing surfaces each.")
 	var normals_outward: bool = not glazing.is_empty()
 	var opaque: bool = true
 	var back_culled: bool = true
@@ -80,7 +81,8 @@ func _test_exterior_glazing(glazing: Array[Node]) -> void:
 	for node: Node in glazing:
 		var coating: MeshInstance3D = node
 		var pane: Node3D = coating.get_parent()
-		var expected: Vector3 = Vector3(signf(pane.position.x), 0, 0) if absf(pane.position.x) > 11.0 else Vector3(0, 0, signf(pane.position.z))
+		var centered := pane.position - Vector3(-12.0, 0, 0)
+		var expected := Vector3(signf(centered.x), 0, 0) if absf(centered.x) > absf(centered.z) else Vector3(0, 0, signf(centered.z))
 		if not coating.mesh is QuadMesh:
 			normals_outward = false
 		else:
@@ -96,7 +98,7 @@ func _test_exterior_glazing(glazing: Array[Node]) -> void:
 	_check(back_culled, "Exterior glazing obscures the interior view instead of culling its back face.")
 	_check(casts_no_shadow, "Exterior coating introduces an opaque shadow inside the observation bay.")
 	_check(non_solid, "Cosmetic exterior glazing introduced a physical collider.")
-	_check(_visible_glazing(glazing) == 72, "The intact tower starts with missing exterior panes.")
+	_check(_visible_glazing(glazing) == INTACT_COATS, "The intact tower starts with missing exterior panes.")
 
 
 func _test_lower_shell(world: Node3D) -> void:
@@ -108,7 +110,7 @@ func _test_lower_shell(world: Node3D) -> void:
 			vertical_members += 1
 			var upper_edge: float = child.position.y + child.mesh.size.y * 0.5
 			reaches_playable_floor = reaches_playable_floor and is_equal_approx(upper_edge, float(world.floor_heights[25]))
-	_check(vertical_members == 11 and reaches_playable_floor, "The opaque lower facade or one of its ten mullions leaves a gap below the first playable slab.")
+	_check(vertical_members == 15 and reaches_playable_floor, "The opaque lower facade or one of its fourteen mullions leaves a gap below the first playable slab.")
 	_check(_count_colliders(lower) == 0, "The cosmetic lower facade introduced a collider.")
 
 

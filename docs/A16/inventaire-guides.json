@@ -1,0 +1,669 @@
+{
+  "tower": {
+    "repo": "https://github.com/darknigthmare/The-Descents",
+    "branches": {
+      "main": "b463fedc1f69ad83bc5fd719cd5e621720cfd9d9",
+      "chore/pinned-upstream-sources-20261130": "dceaaea314259eb4647e95157456489f60abd91b",
+      "feat/live-tower-collapse": "46746847818b94ac0dc2fbe74bc8c485cd765fdd"
+    },
+    "owned_skill_files": []
+  },
+  "gamedev": {
+    "repo": "https://github.com/gamedev-skills/awesome-gamedev-agent-skills",
+    "baseline": "c6ca6c41c839b68319ffc08430b99ab768debc32",
+    "head_reviewed": "93d39af1870675611f2542b4aa417cd42b2314a0",
+    "guides": [
+      {
+        "path": "router/SKILL.md",
+        "pinned_blob": "bb31c07d1a1709b880065adeb35550f10fbceec8",
+        "head_blob": "c8e39bcf9534d9a49aa90e684f52a53b2c7520a0",
+        "changed": true,
+        "usage": "pertinent : méthode ou validation"
+      },
+      {
+        "path": "skills/disciplines/ai-behavior-trees-utility-ai/SKILL.md",
+        "pinned_blob": "4fe71b48dc6fc194dc8ceeccf2f5624d7bef6f83",
+        "head_blob": "4fe71b48dc6fc194dc8ceeccf2f5624d7bef6f83",
+        "changed": false,
+        "usage": "technique non utilisée sur A16"
+      },
+      {
+        "path": "skills/disciplines/audio-design/SKILL.md",
+        "pinned_blob": "a6d742b98a9bb39afa567b26ea908650f4031835",
+        "head_blob": "d5d70e7e4b512913956b233972225d360219a5ff",
+        "changed": true,
+        "usage": "pertinent : méthode ou validation"
+      },
+      {
+        "path": "skills/disciplines/camera-systems/SKILL.md",
+        "pinned_blob": "5f8a09963e006459c1ce559c6f5d3c9b24243d84",
+        "head_blob": "444bea00be334631eba34b8c086376c66295a701",
+        "changed": true,
+        "usage": "pertinent : méthode ou validation"
+      },
+      {
+        "path": "skills/disciplines/create-game-assets/SKILL.md",
+        "pinned_blob": "c91726e70cd2d891ad04d06d0a6b035a9e6dba79",
+        "head_blob": "c6217f52c1fa979a41d406630ad200728c78b97c",
+        "changed": true,
+        "usage": "pertinent : méthode ou validation"
+      },
+      {
+        "path": "skills/disciplines/dialogue-systems/SKILL.md",
+        "pinned_blob": "4589deb1170d1de032bf19d02109c701e7f0e707",
+        "head_blob": "f7532646b266159ff927afaf41ae38f522416edb",
+        "changed": true,
+        "usage": "technique non utilisée sur A16"
+      },
+      {
+        "path": "skills/disciplines/game-ai/SKILL.md",
+        "pinned_blob": "44832c77908c2707538dbf819ea736380c8cde43",
+        "head_blob": "44832c77908c2707538dbf819ea736380c8cde43",
+        "changed": false,
+        "usage": "pertinent : méthode ou validation"
+      },
+      {
+        "path": "skills/disciplines/game-feel/SKILL.md",
+        "pinned_blob": "821eacd2946f4baa7dbe87b77ed2daa58fe9fe2f",
+        "head_blob": "2dd1df236afdf076b75efea8ee27bd286915f655",
+        "changed": true,
+        "usage": "pertinent : méthode ou validation"
+      },
+      {
+        "path": "skills/disciplines/game-ui-ux/SKILL.md",
+        "pinned_blob": "f17857e60afd18f6de0f0a5c77bc00361b07c27f",
+        "head_blob": "c1b5103e58870bc67300c0e51ba54aae59f82e1b",
+        "changed": true,
+        "usage": "pertinent : méthode ou validation"
+      },
+      {
+        "path": "skills/disciplines/input-systems/SKILL.md",
+        "pinned_blob": "06f41674a3469e24a39d83c4aa689671f42c3b65",
+        "head_blob": "06f41674a3469e24a39d83c4aa689671f42c3b65",
+        "changed": false,
+        "usage": "pertinent : méthode ou validation"
+      },
+      {
+        "path": "skills/disciplines/level-design/SKILL.md",
+        "pinned_blob": "1dcab88bfed9a7aeb0bc7afa672b1e0c394261bb",
+        "head_blob": "1dcab88bfed9a7aeb0bc7afa672b1e0c394261bb",
+        "changed": false,
+        "usage": "pertinent : méthode ou validation"
+      },
+      {
+        "path": "skills/disciplines/performance-optimization/SKILL.md",
+        "pinned_blob": "b3df7d779bb92e47e433451c0cf3d73eba0d7f09",
+        "head_blob": "b2520760eed18339765aeccf52fb13eb2922541a",
+        "changed": true,
+        "usage": "pertinent : méthode ou validation"
+      },
+      {
+        "path": "skills/disciplines/physics-tuning/SKILL.md",
+        "pinned_blob": "eda06d1db68a3bc2e381080118505cf712cfacb1",
+        "head_blob": "eda06d1db68a3bc2e381080118505cf712cfacb1",
+        "changed": false,
+        "usage": "pertinent : méthode ou validation"
+      },
+      {
+        "path": "skills/disciplines/procedural-gen/SKILL.md",
+        "pinned_blob": "356e09cbf880d966768e9a7707aa58e2e06ef102",
+        "head_blob": "356e09cbf880d966768e9a7707aa58e2e06ef102",
+        "changed": false,
+        "usage": "pertinent : méthode ou validation"
+      },
+      {
+        "path": "skills/disciplines/save-systems/SKILL.md",
+        "pinned_blob": "f01f75fe536802f5093aa707b3115042b8d0a654",
+        "head_blob": "f01f75fe536802f5093aa707b3115042b8d0a654",
+        "changed": false,
+        "usage": "pertinent : méthode ou validation"
+      },
+      {
+        "path": "skills/disciplines/shader-programming/SKILL.md",
+        "pinned_blob": "f9b8762ed2305a3e798d9a9e98bb1935839041c7",
+        "head_blob": "e89410fdaf710537b6b7c130ea415e8e8c32811c",
+        "changed": true,
+        "usage": "technique non utilisée sur A16"
+      },
+      {
+        "path": "skills/ebitengine/ebitengine-game/SKILL.md",
+        "pinned_blob": "559e389723b1f2a4b49d50dc9b21ecfeb8a3b6c3",
+        "head_blob": "64b7fbb69ca282ab00b07154aa364e73a0dce184",
+        "changed": true,
+        "usage": "autre moteur"
+      },
+      {
+        "path": "skills/genres/card-game/SKILL.md",
+        "pinned_blob": "0de8156c033eff34fe711fe86f56e206765c1f67",
+        "head_blob": "208fcd21ec5b99bbb0087b07391023f596b74a0b",
+        "changed": true,
+        "usage": "genre non adopté pour A16"
+      },
+      {
+        "path": "skills/genres/fps-shooter/SKILL.md",
+        "pinned_blob": "6a795fd7a25444c99faf47de5d8d3fd39a38aa24",
+        "head_blob": "6a795fd7a25444c99faf47de5d8d3fd39a38aa24",
+        "changed": false,
+        "usage": "genre non adopté pour A16"
+      },
+      {
+        "path": "skills/genres/platformer/SKILL.md",
+        "pinned_blob": "f51c9b82151b356a4a243f29d2bdc9b37c9397c8",
+        "head_blob": "c010b3fb35b089fc36323a38c41df19c4e4ba47e",
+        "changed": true,
+        "usage": "genre non adopté pour A16"
+      },
+      {
+        "path": "skills/genres/puzzle/SKILL.md",
+        "pinned_blob": "7214f4b5a7823a2f194989429b23ad7956dd4c73",
+        "head_blob": "7214f4b5a7823a2f194989429b23ad7956dd4c73",
+        "changed": false,
+        "usage": "genre non adopté pour A16"
+      },
+      {
+        "path": "skills/genres/roguelike/SKILL.md",
+        "pinned_blob": "ded2dfeeed8176e65904311c93400d6edd84090a",
+        "head_blob": "df87b11ed1726524a41d65946a6c3811af082660",
+        "changed": true,
+        "usage": "genre non adopté pour A16"
+      },
+      {
+        "path": "skills/genres/rpg/SKILL.md",
+        "pinned_blob": "5bc9913945421621b2c9348500ab41cd9989e597",
+        "head_blob": "5bc9913945421621b2c9348500ab41cd9989e597",
+        "changed": false,
+        "usage": "genre non adopté pour A16"
+      },
+      {
+        "path": "skills/genres/survival-crafting/SKILL.md",
+        "pinned_blob": "ed1a70447c797023cacbb1d34a72f8e5684f3386",
+        "head_blob": "ed1a70447c797023cacbb1d34a72f8e5684f3386",
+        "changed": false,
+        "usage": "genre non adopté pour A16"
+      },
+      {
+        "path": "skills/genres/tower-defense/SKILL.md",
+        "pinned_blob": "8916372d5cc753a68e311b384c59a151bc478dd5",
+        "head_blob": "0213c6866189718b443329b027da2b40b130154f",
+        "changed": true,
+        "usage": "genre non adopté pour A16"
+      },
+      {
+        "path": "skills/genres/visual-novel/SKILL.md",
+        "pinned_blob": "0a79055198e0cf1bceacc11abb5ffbbbcbb384de",
+        "head_blob": "46e40d2a82a22892686f0d15cde4b246e7ddc734",
+        "changed": true,
+        "usage": "genre non adopté pour A16"
+      },
+      {
+        "path": "skills/godot/godot-2d-movement/SKILL.md",
+        "pinned_blob": "b761423cc38418e1a0bb18459a71d84a0f6a9ded",
+        "head_blob": "5ac4e46f0c238ccda6eac79d6c9a3cdad444ef41",
+        "changed": true,
+        "usage": "technique non utilisée sur A16"
+      },
+      {
+        "path": "skills/godot/godot-3d-essentials/SKILL.md",
+        "pinned_blob": "748f622869a5b2d73d4b01f571c989cf668e17ba",
+        "head_blob": "1e808c21e0dae186336bc13b905418c56d01f6bf",
+        "changed": true,
+        "usage": "pertinent : méthode ou validation"
+      },
+      {
+        "path": "skills/godot/godot-animation/SKILL.md",
+        "pinned_blob": "d4cac8a55c9b1b49b72d63b1c5647786e571f396",
+        "head_blob": "7f3341f29391919ba95a9b34545ad833b932fa05",
+        "changed": true,
+        "usage": "pertinent : méthode ou validation"
+      },
+      {
+        "path": "skills/godot/godot-audio/SKILL.md",
+        "pinned_blob": "53584911c56aefe741a657db9391e86722954ce1",
+        "head_blob": "57c78a0021a78d6e199076ad8325497ab165f3cd",
+        "changed": true,
+        "usage": "pertinent : méthode ou validation"
+      },
+      {
+        "path": "skills/godot/godot-csharp/SKILL.md",
+        "pinned_blob": "b672ea33c5a1a3458272a2e08cb23fcce311a803",
+        "head_blob": "2cd24eef552d551b58190a8e2552e06784f6cfff",
+        "changed": true,
+        "usage": "technique non utilisée sur A16"
+      },
+      {
+        "path": "skills/godot/godot-export/SKILL.md",
+        "pinned_blob": "5bb58e1a37d0b780a9e1a408638232d4558e42da",
+        "head_blob": "74d326d6e6c6e27bbb95d394b9b79b47cc4219ba",
+        "changed": true,
+        "usage": "pertinent : méthode ou validation"
+      },
+      {
+        "path": "skills/godot/godot-gdscript-headless-testing/SKILL.md",
+        "pinned_blob": "3811baa84c82717322cc9ba44fa2fb7b2ea74e5f",
+        "head_blob": "8366f5d028be85f0c7e4bedad5c2d9ba4d4a52bc",
+        "changed": true,
+        "usage": "pertinent : méthode ou validation"
+      },
+      {
+        "path": "skills/godot/godot-gdscript/SKILL.md",
+        "pinned_blob": "69513d17dcf1557f23c9e435c7b7107082e2ddda",
+        "head_blob": "71feee060ed4f822c0eb9721b5ce47315ef0f3bc",
+        "changed": true,
+        "usage": "pertinent : méthode ou validation"
+      },
+      {
+        "path": "skills/godot/godot-multiplayer/SKILL.md",
+        "pinned_blob": "7ab78fd67eb9c7ad04bb1ad8a6ce2093da3ba5fe",
+        "head_blob": "f8ad6e6cf027dc0829f0e516a6e72660846bfa02",
+        "changed": true,
+        "usage": "technique non utilisée sur A16"
+      },
+      {
+        "path": "skills/godot/godot-nodes-scenes/SKILL.md",
+        "pinned_blob": "5334c8772a6d37610da7fc233268235d5a4bfd48",
+        "head_blob": "1abb8d337f2478a879afe86e341b1885cade1726",
+        "changed": true,
+        "usage": "pertinent : méthode ou validation"
+      },
+      {
+        "path": "skills/godot/godot-physics/SKILL.md",
+        "pinned_blob": "e8a5d3a366e6f0a2bb6e41dee59f475216e5cf6f",
+        "head_blob": "83d34581e88539e40a19652ee5069d073ebe6c81",
+        "changed": true,
+        "usage": "pertinent : méthode ou validation"
+      },
+      {
+        "path": "skills/godot/godot-resources/SKILL.md",
+        "pinned_blob": "d69bcf24421aa1207fd9dc933dfb52fd07b3145b",
+        "head_blob": "920dda2f405fa0747554b45639ca67a66b724828",
+        "changed": true,
+        "usage": "pertinent : méthode ou validation"
+      },
+      {
+        "path": "skills/godot/godot-shaders/SKILL.md",
+        "pinned_blob": "27c77e925e9e4bb13447daec60d2433f823bb50f",
+        "head_blob": "fdb85b39624cf2c7c176460f2c6367e2bfa10b7a",
+        "changed": true,
+        "usage": "pertinent : méthode ou validation"
+      },
+      {
+        "path": "skills/godot/godot-signals-groups/SKILL.md",
+        "pinned_blob": "7b94b0f4993748c74d57df0fe91d79d71c013704",
+        "head_blob": "0f8a24a220370ede3105dee55cdc75aa947c2b1e",
+        "changed": true,
+        "usage": "pertinent : méthode ou validation"
+      },
+      {
+        "path": "skills/godot/godot-tilemap/SKILL.md",
+        "pinned_blob": "78feb0c4b5ef267955f635712937bf3842131996",
+        "head_blob": "619cca6da981cf32f759a7785564bb87d307ca4c",
+        "changed": true,
+        "usage": "technique non utilisée sur A16"
+      },
+      {
+        "path": "skills/godot/godot-ui-control/SKILL.md",
+        "pinned_blob": "21fc20c4f42361b2f55b49593d8cb6a1a527435c",
+        "head_blob": "21fc20c4f42361b2f55b49593d8cb6a1a527435c",
+        "changed": false,
+        "usage": "pertinent : méthode ou validation"
+      },
+      {
+        "path": "skills/other-engines/bevy-ecs/SKILL.md",
+        "pinned_blob": "cf712d7535f163e7fd5515ed91d88addb9d3fcc7",
+        "head_blob": "211898e55ddedc61ab61b114fef5e5288098921a",
+        "changed": true,
+        "usage": "autre moteur"
+      },
+      {
+        "path": "skills/other-engines/defold-core/SKILL.md",
+        "pinned_blob": "ccdb202fbca2afa42626a09dfafc35541412c4e0",
+        "head_blob": "4d9653b8d3bd25c5e9742877538eaf9eb79e13c8",
+        "changed": true,
+        "usage": "autre moteur"
+      },
+      {
+        "path": "skills/other-engines/love2d-core/SKILL.md",
+        "pinned_blob": "cf61907e74dcd521f995882519616c5a9639ad5c",
+        "head_blob": "618f3cdb87ed161d16e0d987a32f771503ae3643",
+        "changed": true,
+        "usage": "autre moteur"
+      },
+      {
+        "path": "skills/other-engines/pygame-core/SKILL.md",
+        "pinned_blob": "45df5517938b7cf598fc78d6bc928a08b83734e5",
+        "head_blob": "acf3a37fb93d9953ce6d5f4d676db629361f656d",
+        "changed": true,
+        "usage": "autre moteur"
+      },
+      {
+        "path": "skills/other-engines/roblox-characters/SKILL.md",
+        "pinned_blob": "eea4df3fde26e9c2c58f5a8dbfb113baecaafac6",
+        "head_blob": "0f2ebcbb95c4aa4f12318b5b5b95d35468890b2f",
+        "changed": true,
+        "usage": "autre moteur"
+      },
+      {
+        "path": "skills/other-engines/roblox-datastores/SKILL.md",
+        "pinned_blob": "de8468cdc1afae5a7722ef7f27e467c65643a1e2",
+        "head_blob": "e71e3fc93ec026c12484601280f9a31ff3ccd545",
+        "changed": true,
+        "usage": "autre moteur"
+      },
+      {
+        "path": "skills/other-engines/roblox-luau/SKILL.md",
+        "pinned_blob": "6d66081d525f04d1a773f6f2c16c18b508376071",
+        "head_blob": "09fae1a9681dc37f815e4bce6bce4ecf5b5704e0",
+        "changed": true,
+        "usage": "autre moteur"
+      },
+      {
+        "path": "skills/other-engines/roblox-networking/SKILL.md",
+        "pinned_blob": "64442a909c4382f3e16ed26901d80cffc5c946f9",
+        "head_blob": "f1563b4c35d8dcf588ba4c756dff914569cba4e1",
+        "changed": true,
+        "usage": "autre moteur"
+      },
+      {
+        "path": "skills/other-engines/roblox-physics/SKILL.md",
+        "pinned_blob": "c639fd2a4c7c58d2f485c061f1bf27b084af9b31",
+        "head_blob": "24501574968932350d857fa00af3eca259de8188",
+        "changed": true,
+        "usage": "autre moteur"
+      },
+      {
+        "path": "skills/other-engines/roblox-simulator-economy/SKILL.md",
+        "pinned_blob": "d916a12abcaa0adc0cd2101c9a009799b0038399",
+        "head_blob": "d375adf9d53df5c4cba6dbb3cabbc12ed632c9be",
+        "changed": true,
+        "usage": "autre moteur"
+      },
+      {
+        "path": "skills/other-engines/roblox-studio-workflow/SKILL.md",
+        "pinned_blob": "9fbce7b51122e84cfff295cff0765ac42b0aefca",
+        "head_blob": "7f6f16715a6e9b695af52cda74ef1f4a1431c085",
+        "changed": true,
+        "usage": "autre moteur"
+      },
+      {
+        "path": "skills/other-engines/roblox-ui/SKILL.md",
+        "pinned_blob": "5550647be5817cae51ec5f9e3546bc0faab54bda",
+        "head_blob": "648c467b32bb3e9f6c371a10096111083af4a594",
+        "changed": true,
+        "usage": "autre moteur"
+      },
+      {
+        "path": "skills/unity/unity-animation/SKILL.md",
+        "pinned_blob": "de8908fbd2d774f56a2b59cdbc4c3132b38a56e3",
+        "head_blob": "13d5d316454f2ee8c9bf660aac4742650533d11e",
+        "changed": true,
+        "usage": "autre moteur"
+      },
+      {
+        "path": "skills/unity/unity-build-pipeline/SKILL.md",
+        "pinned_blob": "849459a731b67857b43ab64f97a884784c5b454b",
+        "head_blob": "97e6942c549f00dab2ab8a67b94dc234b56cf065",
+        "changed": true,
+        "usage": "autre moteur"
+      },
+      {
+        "path": "skills/unity/unity-build-size/SKILL.md",
+        "pinned_blob": "9686995861ca2beef49c74ad70fcd5bb24893f17",
+        "head_blob": "c47b7fec6787ffae446cae3d39d31a9d7a4b70c6",
+        "changed": true,
+        "usage": "autre moteur"
+      },
+      {
+        "path": "skills/unity/unity-csharp-scripting/SKILL.md",
+        "pinned_blob": "4de9388a4bc35344ff762680445b5176a899a57c",
+        "head_blob": "6cb4a23bdb18514681a570acf23db20f2866634a",
+        "changed": true,
+        "usage": "autre moteur"
+      },
+      {
+        "path": "skills/unity/unity-input-system/SKILL.md",
+        "pinned_blob": "5eb7c18cb713908427475c2537b96845439a1ba4",
+        "head_blob": "57b101f148500886f56deac556b5d394953793fb",
+        "changed": true,
+        "usage": "autre moteur"
+      },
+      {
+        "path": "skills/unity/unity-navmesh/SKILL.md",
+        "pinned_blob": "eed085c42c362931ebdab46685388f599ef73991",
+        "head_blob": "9acd96615600bcfbd14b5c024f05f17cf427a4cb",
+        "changed": true,
+        "usage": "autre moteur"
+      },
+      {
+        "path": "skills/unity/unity-physics/SKILL.md",
+        "pinned_blob": "37901dbadcb69ea6075412544a821bc761f4b263",
+        "head_blob": "da95e50555f9457678af6c459393cbc02ce380cc",
+        "changed": true,
+        "usage": "autre moteur"
+      },
+      {
+        "path": "skills/unity/unity-scriptableobjects/SKILL.md",
+        "pinned_blob": "8ac38fb762b759d26631ba96a182e1246360963d",
+        "head_blob": "f0862657b91e88cd8499d5d52ec602607af0cfbb",
+        "changed": true,
+        "usage": "autre moteur"
+      },
+      {
+        "path": "skills/unity/unity-tilemap-2d/SKILL.md",
+        "pinned_blob": "b50dc0453b7aaf70c3696d7c997d50f7fdb7b88c",
+        "head_blob": "0fe31a1ca3fd1010c1c4da856214db565b4b449d",
+        "changed": true,
+        "usage": "autre moteur"
+      },
+      {
+        "path": "skills/unreal/unreal-behavior-trees/SKILL.md",
+        "pinned_blob": "eeb13a5c8f9e159f2bcc9c82c4be6d75cf785b1b",
+        "head_blob": "69169fe62f217897e2998a15d0cb265643de15a4",
+        "changed": true,
+        "usage": "autre moteur"
+      },
+      {
+        "path": "skills/unreal/unreal-blueprints/SKILL.md",
+        "pinned_blob": "dcd32764715f51d7d5daae4dd2bb08125095df14",
+        "head_blob": "8d3aa6ce2e2fefcc316bd3f23f82eafbf1b826f7",
+        "changed": true,
+        "usage": "autre moteur"
+      },
+      {
+        "path": "skills/unreal/unreal-cpp-gameplay/SKILL.md",
+        "pinned_blob": "93f7c458df54e14180c28c60e0ff87f1971d8abc",
+        "head_blob": "50478e9be6ddb9928b239e270ed9c07e9bfd9b91",
+        "changed": true,
+        "usage": "autre moteur"
+      },
+      {
+        "path": "skills/unreal/unreal-enhanced-input/SKILL.md",
+        "pinned_blob": "0b7735397ff8b06895da9cb404751cc6b5839edb",
+        "head_blob": "f9baf0ad8517b8a2eaa53e44731c89ecc50b6178",
+        "changed": true,
+        "usage": "autre moteur"
+      },
+      {
+        "path": "skills/unreal/unreal-niagara/SKILL.md",
+        "pinned_blob": "78a50c6add05d5e35e3999e40f449e4d9a706a71",
+        "head_blob": "95e417f4276250efa6de879ccd0b31d53086df47",
+        "changed": true,
+        "usage": "autre moteur"
+      },
+      {
+        "path": "skills/unreal/unreal-packaging/SKILL.md",
+        "pinned_blob": "f4d8ad9d2fa7c04532d247f39ea86fed402250a7",
+        "head_blob": "246807ea12e88cf12cb0f3ac7d701fea194a743e",
+        "changed": true,
+        "usage": "autre moteur"
+      },
+      {
+        "path": "skills/web-engines/phaser-arcade-physics/SKILL.md",
+        "pinned_blob": "b829f66c62669955d5be42cda9df1cdcd9ade241",
+        "head_blob": "3954fb873d924d7a3cfe70bc2612846ca0fde55a",
+        "changed": true,
+        "usage": "autre moteur"
+      },
+      {
+        "path": "skills/web-engines/phaser-core/SKILL.md",
+        "pinned_blob": "cd0911dcb09b10cb60221f157ad4c84e369a73d8",
+        "head_blob": "734c76c7d5b142c66c60c1f51baa06a72cfd15e9",
+        "changed": true,
+        "usage": "autre moteur"
+      },
+      {
+        "path": "skills/web-engines/pixijs-rendering/SKILL.md",
+        "pinned_blob": "fcb82338d12d5a29d4eb00d20d4234b77d0d0395",
+        "head_blob": "b14e345b340936316fd1d79f61a91894c5ab7808",
+        "changed": true,
+        "usage": "autre moteur"
+      },
+      {
+        "path": "skills/web-engines/threejs-gltf-loading/SKILL.md",
+        "pinned_blob": "341eead6e7f28d7a5746b79787de5fd64a3f7967",
+        "head_blob": "7883324c032ecc321de967abed44b4c6f997a2c1",
+        "changed": true,
+        "usage": "autre moteur"
+      },
+      {
+        "path": "skills/web-engines/threejs-materials-lighting/SKILL.md",
+        "pinned_blob": "eed4ebb4d406587d0f18cbbeb9f196bfe5f7f9a2",
+        "head_blob": "eed4ebb4d406587d0f18cbbeb9f196bfe5f7f9a2",
+        "changed": false,
+        "usage": "autre moteur"
+      },
+      {
+        "path": "skills/web-engines/threejs-scene-setup/SKILL.md",
+        "pinned_blob": "c8b42dfae3f4bd840ce9abaed3a7149340068bc3",
+        "head_blob": "2cfed4b40b23606eb0d7e8a7316d8cd7227f1956",
+        "changed": true,
+        "usage": "autre moteur"
+      },
+      {
+        "path": "skills/workflows/game-docs/SKILL.md",
+        "pinned_blob": "849f6e2fa5bbe10409b5a97fc06b71caa4f1ab9c",
+        "head_blob": "849f6e2fa5bbe10409b5a97fc06b71caa4f1ab9c",
+        "changed": false,
+        "usage": "pertinent : méthode ou validation"
+      },
+      {
+        "path": "skills/workflows/game-jam/SKILL.md",
+        "pinned_blob": "60c875d3ea423d9770d266c445dc28c1728123e0",
+        "head_blob": "146894406346ec65a0d350ed1fcc7ba922543721",
+        "changed": true,
+        "usage": "déclencheur de production différent"
+      },
+      {
+        "path": "skills/workflows/itch-publish/SKILL.md",
+        "pinned_blob": "3a674d53dabcf026241fa2a5fd44d2438d00cc74",
+        "head_blob": "a97fa6e356d3519a5cc0868c7748732514108c06",
+        "changed": true,
+        "usage": "déclencheur de production différent"
+      },
+      {
+        "path": "skills/workflows/prototype-fast/SKILL.md",
+        "pinned_blob": "b552d85b0975a66f626a76ae3581480f5e57ed14",
+        "head_blob": "b552d85b0975a66f626a76ae3581480f5e57ed14",
+        "changed": false,
+        "usage": "déclencheur de production différent"
+      },
+      {
+        "path": "skills/workflows/steam-publish/SKILL.md",
+        "pinned_blob": "97cdc8e8676b57a0b14180c6730f08f714bd5a51",
+        "head_blob": "7aab2bb719964bf064e5a5bd9a34e3196cffd35b",
+        "changed": true,
+        "usage": "déclencheur de production différent"
+      }
+    ],
+    "changed_guide_blob_count": 65
+  },
+  "horde": {
+    "repo": "https://github.com/darknigthmare/The-Horde-The-Last-Stand",
+    "commit": "a82eff2b7fccf0955e6f191ee9762454e2376af3",
+    "selected_lockfile": ".agents/gamedev-skills.lock.json",
+    "selected_upstream": "19d93f97c9c1ea0f8b306e77aa81e0d3e352d3e9",
+    "selected": [
+      "router",
+      "game-ai",
+      "performance-optimization",
+      "game-feel",
+      "create-game-assets",
+      "game-ui-ux",
+      "audio-design",
+      "level-design",
+      "save-systems",
+      "input-systems",
+      "physics-tuning",
+      "tower-defense"
+    ],
+    "selection_entries_sha_match": 40,
+    "reviewed_local_packages": [
+      "3dviz-pro-max",
+      "audio-design",
+      "codegraph",
+      "create-game-assets",
+      "game-ai",
+      "game-feel",
+      "game-ui-ux",
+      "gamedev-router",
+      "input-systems",
+      "level-design",
+      "obscura",
+      "performance-optimization",
+      "physics-tuning",
+      "router",
+      "sand3d",
+      "save-systems",
+      "speckit-router",
+      "speckit-workflow",
+      "spritecast",
+      "tower-defense"
+    ]
+  },
+  "other_pinned_tower_sources": {
+    "awesome-llm-apps": {
+      "revision": "416f8569c805fcde6125a2531760637be690f678",
+      "skills": [
+        "agent_skills/advisor-orchestrator-worker/SKILL.md",
+        "agent_skills/commit-archaeologist/SKILL.md",
+        "agent_skills/dependency-doctor/SKILL.md",
+        "agent_skills/first-reader/SKILL.md",
+        "agent_skills/project-graveyard/SKILL.md",
+        "agent_skills/scope-creep-detector/SKILL.md",
+        "agent_skills/thinking-out-loud/SKILL.md",
+        "generative_ui_agents/ai-mcp-app-builder/apps/mcp-use-server/.agent/skills/chatgpt-app-builder/SKILL.md",
+        "generative_ui_agents/ai-mcp-app-builder/apps/mcp-use-server/.agent/skills/mcp-apps-builder/SKILL.md",
+        "generative_ui_agents/ai-mcp-app-builder/apps/mcp-use-server/.agent/skills/mcp-builder/SKILL.md"
+      ],
+      "agents": [
+        "generative_ui_agents/ai-dashboard-canvas-agent/AGENTS.md"
+      ]
+    },
+    "JoltPhysics": {
+      "revision": "33df8bcb0d86d9d502d972ff232372a3060e9639",
+      "skills": [],
+      "agents": [
+        "AGENTS.md"
+      ]
+    },
+    "recastnavigation": {
+      "revision": "9f4ce64458dfae86e1239c525ddc219c4e9e06f1",
+      "skills": [],
+      "agents": []
+    },
+    "Terrain3D": {
+      "revision": "69699ff0e3b629230dd1a0d7e6e7dda84cca2d26",
+      "skills": [],
+      "agents": []
+    }
+  },
+  "neighbor_corroboration": {
+    "Aliens-Survivor": {
+      "revision": "e879d2af8e5805e5f8a7e2a4486bb04c49d02838",
+      "manifest": ".ai-tools/imported-skills-manifest.json"
+    },
+    "aliens-tantalus-frontier": {
+      "revision": "411ecc7461f4b2da09c02cc3dffc090126851db7",
+      "manifest": ".ai-tools/shared-skills-registry.json"
+    }
+  }
+}

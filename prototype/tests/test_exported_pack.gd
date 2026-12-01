@@ -40,6 +40,16 @@ func _initialize() -> void:
 
 func _run() -> void:
 	_cleanup()
+	for resource: String in ["res://content/a16/chapitre.tscn", "res://content/a16/campaign_bridge.gd", "res://content/a16/pointage.gd", "res://scripts/floor_wing.gd"]:
+		_check(ResourceLoader.exists(resource), "Missing Aube resource in mounted pack: " + resource)
+	for path: String in [
+		"res://scripts/coastal_scope.gd", "res://scripts/nacre_island.gd", "res://scripts/nacre_water_surface.gd",
+		"res://scripts/coastal_signals.gd", "res://scripts/tower_exterior.gd",
+		"res://assets/weather/ciel_nacre.webp", "res://assets/weather/champ_maritime.png",
+		"res://shaders/nacre_cloud_deck.gdshader", "res://shaders/nacre_resort.gdshader",
+		"res://shaders/nacre_stone.gdshader", "res://shaders/hotel_glass.gdshader"
+	]:
+		_check(ResourceLoader.exists(path), "Ressource du littoral absente du paquet : "+path)
 	_check(RescueAssets.all_ids().size() == 16, "The exported kit lost an authored rescue model.")
 	for id: String in RescueAssets.all_ids():
 		_check(ResourceLoader.exists(RescueAssets.asset_path(id)), "Missing exported model: " + id)
@@ -57,7 +67,7 @@ func _run() -> void:
 	for tick: int in range(24): kit.advance(0.125, true, true)
 	_check(kit.charges_left() == 2 and "equipment_fire_28" in kit.completed, "Packed extinguisher action or receipt is missing.")
 	_check(not ResourceLoader.exists("res://tests/test_equipment.gd") and not ResourceLoader.exists("res://tests/test_rescue_assets_v011.gd"), "New developer tests shipped in the pack.")
-	_check(ProjectSettings.get_setting("application/config/version", "") == "0.13.0", "Packed project has the wrong application version.")
+	_check(ProjectSettings.get_setting("application/config/version", "") == "0.13.0+nacre.3", "Packed project has the wrong application version.")
 	_check(not ResourceLoader.exists("res://tests/test_save.gd") and not ResourceLoader.exists("res://tests/test_cinematic_integration.gd"), "Developer tests unexpectedly shipped inside the pack.")
 	var scene: PackedScene = load("res://scenes/main.tscn")
 	_check(scene != null, "The mounted pack has no loadable main scene.")

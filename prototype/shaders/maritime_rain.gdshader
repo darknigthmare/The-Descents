@@ -6,12 +6,14 @@ uniform float clock = 0.0;
 uniform float fall_speed = 18.0;
 uniform float volume_height = 240.0;
 uniform float opacity = 0.24;
+uniform float wind = 0.24;
 varying float drop_alpha;
 
 void vertex() {
     // Instance centres stay outside both tower envelopes. Wind inclines only
     // the short streak; it cannot blow a column through an interior room.
-    VERTEX.x += VERTEX.y * 0.16;
+    VERTEX.x += VERTEX.y * (0.08 + 0.58 * wind);
+    VERTEX.z += VERTEX.y * (0.03 + 0.20 * wind);
     VERTEX.y += mod(INSTANCE_CUSTOM.x * volume_height - clock * fall_speed, volume_height);
     drop_alpha = 0.48 + INSTANCE_CUSTOM.y * 0.52;
 }

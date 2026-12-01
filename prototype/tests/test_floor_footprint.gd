@@ -1,0 +1,85 @@
+extends SceneTree
+## Sweep a player-sized capsule over the constructed campaign geometry, including the former facades.
+const World = preload("res://scripts/world_builder.gd")
+const Wing = preload("res://scripts/floor_wing.gd")
+const Generator = preload("res://scripts/floor_generator.gd")
+const Atmosphere = preload("res://scripts/maritime_atmosphere.gd")
+
+var world: Node3D
+var capsule := CapsuleShape3D.new()
+var checks := 0
+var room_count := 0
+var failures: Array[String] = []
+
+func _initialize() -> void:
+	call_deferred("_run")
+
+func _check(value: bool, description: String) -> void:
+	checks += 1
+	if not value:
+		failures.append(description)
+
+func _run() -> void:
+	capsule.radius = 0.38
+	capsule.height = 1.80
+	world = World.new()
+	root.add_child(world)
+	world.build(47, Generator.generate(47), true, true, true)
+	world.set_process(false)
+	await physics_frame
+	await physics_frame
+	for floor_number in range(17, 32):
+		var y := float(floor_number - 24) * 6.0
+		for pos in [Vector2(-34, -22.5), Vector2(-34, 22.5), Vector2(10, -22.5), Vector2(10, 22.5), Vector2(-20.5, 0)]:
+			_check(_support(pos, y), "Dalle A%d autour de %s" % [floor_number, pos])
+		_check(not _support(Vector2(-36.8, 0), y) and not _support(Vector2(12.8, 15), y) and not _support(Vector2(-20.5, -24.8), y) and not _support(Vector2(-20.5, 24.8), y), "Enveloppe de 48 × 48 m au A%d" % floor_number)
+		_check(_clear(Vector2(-11.8, 0), Vector2(-20.5, 0), y), "L'ancien mur ouest laisse entrer au A%d" % floor_number)
+		for side in [-1.0, 1.0]:
+			_check(_clear(Vector2(3.7, side * 11.8), Vector2(3.7, side * 17.2), y), "L'ancien parapet laisse traverser vers l'allée %s du A%d" % [side, floor_number])
+		if floor_number >= 30:
+			_check(_clear(Vector2(-13, 0), Vector2(-34, 0), y) and _clear(Vector2(-24, -22), Vector2(-24, 22), y), "Les deux axes du grand volume restent ouverts au A%d" % floor_number)
+			continue
+		for z in [-16, 0, 16]:
+			_check(_clear(Vector2(-15.5, z), Vector2(-20.5, z), y), "Entrée de galerie A%d, z=%s" % [floor_number, z])
+		_check(_clear(Vector2(-20.5, -22.8), Vector2(-20.5, 22.8), y), "Parcours intégral du couloir A%d" % floor_number)
+		var names: Array = Wing.ROOMS[floor_number]
+		var room_length := 48.0 / names.size()
+		for index in names.size():
+			var door_z := -24.0 + (index + 0.5) * room_length
+			var inside := Vector2(-27.6, door_z)
+			_check(_clear(Vector2(-20.5, door_z), inside, y) and _support(inside, y), "Accès sur appui : " + names[index])
+			var wall_z := door_z + 2.0
+			_check(not _clear(Vector2(-20.5, wall_z), Vector2(-25, wall_z), y), "Cloison de " + names[index])
+			if index + 1 < names.size():
+				var partition := door_z + 0.5 * room_length
+				_check(not _clear(Vector2(-26, partition - 1), Vector2(-26, partition + 1), y), "Séparation physique de " + names[index])
+			room_count += 1
+	var dry := true
+	for band in range(2):
+		for i in range(640 if band == 0 else 384):
+			var point := Atmosphere.rain_column(i, band)
+			dry = dry and not Wing.FOOTPRINT.grow(2.5).has_point(Vector2(point.x, point.z))
+	_check(dry, "La météo laisse secs les 2 304 m² des planchers.")
+	world.free()
+	for failure in failures:
+		printerr("FAIL ", failure)
+	print("%s Aube footprint: %d checks; %d room entrances, floors 30–17 plus roof, 48 × 48 m." % ["PASS" if failures.is_empty() else "FAIL", checks, room_count])
+	quit(0 if failures.is_empty() else 1)
+
+func _support(at: Vector2, y: float) -> bool:
+	var top := Vector3(at.x, y + 0.12, at.y)
+	var query := PhysicsRayQueryParameters3D.create(top, top - Vector3.UP * 0.26, 1)
+	var hit := world.get_world_3d().direct_space_state.intersect_ray(query)
+	return not hit.is_empty() and hit.normal.y > 0.9 and absf(hit.position.y - y) < 0.04
+
+func _clear(start: Vector2, finish: Vector2, y: float) -> bool:
+	var query := PhysicsShapeQueryParameters3D.new()
+	query.shape = capsule
+	query.transform.origin = Vector3(start.x, y + 0.98, start.y)
+	query.collision_mask = 1
+	query.margin = 0.01
+	var physics := world.get_world_3d().direct_space_state
+	if not physics.intersect_shape(query, 1).is_empty():
+		return false
+	query.motion = Vector3(finish.x - start.x, 0, finish.y - start.y)
+	return physics.cast_motion(query)[0] >= 0.9999

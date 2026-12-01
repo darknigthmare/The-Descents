@@ -43,7 +43,7 @@ func _run() -> void:
 	for pane: Node in world.breakable_glass:
 		_check(_static_meshes(pane) == 0, "A shattered glazing coat could leave a GI ghost.")
 	var all_glazing: Array[Node] = world.find_children("ExteriorGlazing", "MeshInstance3D", true, false)
-	_check(all_glazing.size() == 96, "Lighting changed the eight-floor glazing layout.")
+	_check(all_glazing.size() == 18 * 8, "Lighting changed the eight-floor glazing layout.")
 	for pane: Node in all_glazing:
 		_check(pane.gi_mode == GeometryInstance3D.GI_MODE_DISABLED, "A one-sided exterior coat blocks the interior GI as opaque glass.")
 	_check(world.get_node("StormLight").light_bake_mode == Light3D.BAKE_DYNAMIC, "Changing storm light was baked as static.")

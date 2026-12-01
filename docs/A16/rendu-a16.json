@@ -1,0 +1,113 @@
+{
+  "chapitre": "A16 Sports et loisirs",
+  "methode": "Godot 4.7.2, WebGL 2, Chromium et SwiftShader. Caméra du joueur à hauteur normale, même pose préparée et même fenêtre de 1152 × 720 dans les deux éditions. Compteurs de la dernière image rendue avec la scène et son interface. Ils décrivent la charge géométrique à ces quatre emplacements.",
+  "rendus": [
+    {
+      "vue": "coursive_sud",
+      "pieds_xyz": [
+        12.55,
+        0.03,
+        5.68
+      ],
+      "visee_xyz": [
+        18.7,
+        1.7,
+        -5.1
+      ],
+      "A16.1": {
+        "appels_de_dessin": 215,
+        "objets_rendus": 420,
+        "primitives": 26154
+      },
+      "A16.2": {
+        "appels_de_dessin": 221,
+        "objets_rendus": 422,
+        "primitives": 31594
+      }
+    },
+    {
+      "vue": "vestiaire_nord",
+      "pieds_xyz": [
+        1.34,
+        0.03,
+        -5.83
+      ],
+      "visee_xyz": [
+        7,
+        1.15,
+        -2.38
+      ],
+      "A16.1": {
+        "appels_de_dessin": 187,
+        "objets_rendus": 324,
+        "primitives": 19002
+      },
+      "A16.2": {
+        "appels_de_dessin": 191,
+        "objets_rendus": 328,
+        "primitives": 22642
+      }
+    },
+    {
+      "vue": "passage_interieur",
+      "pieds_xyz": [
+        1.4,
+        0.03,
+        -15
+      ],
+      "visee_xyz": [
+        -3.6,
+        1.35,
+        -6.5
+      ],
+      "A16.1": {
+        "appels_de_dessin": 199,
+        "objets_rendus": 336,
+        "primitives": 24384
+      },
+      "A16.2": {
+        "appels_de_dessin": 211,
+        "objets_rendus": 348,
+        "primitives": 27868
+      }
+    },
+    {
+      "vue": "terrain_ouest",
+      "pieds_xyz": [
+        -8.05,
+        0.03,
+        8.4
+      ],
+      "visee_xyz": [
+        -19,
+        1.8,
+        -2.5
+      ],
+      "A16.1": {
+        "appels_de_dessin": 198,
+        "objets_rendus": 335,
+        "primitives": 26582
+      },
+      "A16.2": {
+        "appels_de_dessin": 202,
+        "objets_rendus": 339,
+        "primitives": 29950
+      }
+    }
+  ],
+  "architecture": {
+    "A16.1": {
+      "lots_multimesh": 60,
+      "panneaux_texte_3d": 15,
+      "formes_de_collision": 66
+    },
+    "A16.2": {
+      "lots_multimesh": 67,
+      "panneaux_texte_3d": 18,
+      "formes_de_collision": 66
+    }
+  },
+  "reperes": [
+    "Le rendu utilise des fichiers WebP originaux, un échantillon de texture par matériau de surface, et un ciel maritime fixe. La scène regroupe les détails par matériau et par secteur."
+  ]
+}

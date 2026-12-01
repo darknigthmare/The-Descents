@@ -116,15 +116,22 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
 		_apply_mouse_look(event.relative)
 
+func _magnified_look_scale() -> float:
+	if is_equal_approx(camera.fov,field_of_view):
+		return 1.0
+	return tan(deg_to_rad(camera.fov*0.5))/tan(deg_to_rad(field_of_view*0.5))
+
 func _apply_mouse_look(relative: Vector2) -> void:
+	relative *= _magnified_look_scale()
 	rotate_y(-relative.x * sensitivity)
 	head.rotation.x = clampf(head.rotation.x - relative.y * sensitivity * (-1.0 if invert_y else 1.0), -1.35, 1.35)
 
 func _physics_process(delta: float) -> void:
 	if not active:
 		return
-	var look_x: float = Input.get_axis("look_left", "look_right")
-	var look_y: float = Input.get_axis("look_up", "look_down")
+	var zoom_scale := _magnified_look_scale()
+	var look_x: float = Input.get_axis("look_left", "look_right") * zoom_scale
+	var look_y: float = Input.get_axis("look_up", "look_down") * zoom_scale
 	rotate_y(-look_x * delta * 1.5)
 	head.rotation.x = clampf(head.rotation.x - look_y * delta * 1.2 * (-1.0 if invert_y else 1.0), -1.35, 1.35)
 	if on_rope:

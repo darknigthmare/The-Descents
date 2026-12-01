@@ -1,33 +1,50 @@
 shader_type spatial;
 render_mode specular_schlick_ggx, cull_disabled;
 
-uniform vec4 deep_color : source_color = vec4(0.018, 0.080, 0.105, 1.0);
-uniform vec4 crest_color : source_color = vec4(0.12, 0.25, 0.27, 1.0);
-// Advanced only by the world's explicit presentation clock; pause and seek safe.
+uniform vec4 deep_color : source_color = vec4(0.047, 0.146, 0.18, 1.0);
+uniform vec4 crest_color : source_color = vec4(0.25, 0.39, 0.405, 1.0);
+uniform vec4 foam_color : source_color = vec4(0.67, 0.76, 0.73, 1.0);
+uniform sampler2D weather_field : filter_linear_mipmap, repeat_enable;
 uniform float clock = 0.0;
-varying vec3 local_pos;
+uniform float front = 0.0;
+uniform vec2 half_extent = vec2(3200.0);
+varying vec2 sea_xz;
+varying float crest;
 
+// Redistribute the existing water grid toward the island while retaining
+// its exact far edges and triangle count.
 void vertex() {
-    local_pos = VERTEX;
-    float swell_a = VERTEX.x * 0.045 + VERTEX.z * 0.017 + clock * 0.53;
-    float swell_b = VERTEX.z * 0.071 - VERTEX.x * 0.014 - clock * 0.34;
-    float swell_c = (VERTEX.x - VERTEX.z) * 0.026 + clock * 0.23;
-    VERTEX.y += sin(swell_a) * 0.72 + sin(swell_b) * 0.44 + sin(swell_c) * 0.35;
-    float slope_x = cos(swell_a) * 0.0324 - cos(swell_b) * 0.00616 + cos(swell_c) * 0.0091;
-    float slope_z = cos(swell_a) * 0.01224 + cos(swell_b) * 0.03124 - cos(swell_c) * 0.0091;
-    NORMAL = normalize(vec3(-slope_x, 1.0, -slope_z));
+	vec2 ratio = clamp(VERTEX.xz / half_extent, vec2(-1.0), vec2(1.0));
+	VERTEX.xz *= vec2(0.07) + 0.93 * ratio * ratio;
+	sea_xz = VERTEX.xz;
+	float amplitude = mix(0.55, 1.43, front);
+	vec2 primary = vec2(0.044, 0.023);
+	vec2 cross_sea = vec2(-0.021, 0.063);
+	vec2 long_swell = vec2(0.018, -0.012);
+	float a = dot(sea_xz, primary) + clock * 0.53;
+	float b = dot(sea_xz, cross_sea) - clock * 0.34;
+	float c = dot(sea_xz, long_swell) + clock * 0.23;
+	VERTEX.y += amplitude * (0.74 * sin(a) + 0.37 * sin(b) + 0.22 * sin(c));
+	vec2 gradient = amplitude * (0.74 * cos(a) * primary + 0.37 * cos(b) * cross_sea + 0.22 * cos(c) * long_swell);
+	NORMAL = normalize(vec3(-gradient.x, 1.0, -gradient.y));
+	crest = sin(a) * 0.66 + sin(b) * 0.34;
 }
 
 void fragment() {
-    float ripples_a = sin(local_pos.x * 0.71 + local_pos.z * 0.23 + clock * 1.1);
-    float ripples_b = sin(local_pos.z * 0.93 - local_pos.x * 0.12 - clock * 0.85);
-    float broad = 0.5 + 0.5 * sin(local_pos.x * 0.015 + local_pos.z * 0.022);
-    float ridge = pow(max(0.0, sin(local_pos.x * 0.12 + local_pos.z * 0.08 + clock * 0.35)), 18.0);
-    float broken_foam = ridge * smoothstep(0.15, 0.8, ripples_a * ripples_b) * 0.17;
-    ALBEDO = mix(deep_color.rgb, crest_color.rgb, 0.08 + broad * 0.10 + broken_foam);
-    NORMAL_MAP = normalize(vec3(ripples_a * 0.16, ripples_b * 0.13, 1.0)) * 0.5 + 0.5;
-    NORMAL_MAP_DEPTH = 0.65;
-    ROUGHNESS = 0.24 + broken_foam * 0.25;
-    METALLIC = 0.20;
-    SPECULAR = 0.68;
+	// All drifting offsets form closed orbits at the bounded ocean clock.
+	vec2 drift = vec2(sin(clock * 0.01), cos(clock * 0.01)) * 0.21;
+	vec2 texture_uv = sea_xz * vec2(0.009, 0.014);
+	vec3 field = texture(weather_field, texture_uv + drift).rgb;
+	float rib = sin(dot(sea_xz, vec2(0.25, 0.14)) + clock * 1.10 + field.r * 4.0);
+	float chop = sin(dot(sea_xz, vec2(-0.11, 0.31)) - clock * 0.85 + field.g * 3.0);
+	float whitecap = smoothstep(0.32, 0.80, crest) * smoothstep(0.42, 0.75, field.g + rib * 0.09);
+	float windrows = smoothstep(0.80, 0.98, rib) * smoothstep(0.48, 0.84, field.g) * (0.08 + 0.27 * front);
+	float foam = clamp(whitecap * mix(0.10, 0.84, front) + windrows, 0.0, 0.90);
+	vec3 surface = mix(deep_color.rgb, crest_color.rgb, 0.12 + 0.25 * field.r + max(crest, 0.0) * 0.15);
+	ALBEDO = mix(surface, foam_color.rgb, foam);
+	NORMAL_MAP = normalize(vec3(rib * 0.18 + (field.b - 0.5) * 0.16, chop * 0.15, 1.0)) * 0.5 + 0.5;
+	NORMAL_MAP_DEPTH = 0.60 + front * 0.27;
+	ROUGHNESS = 0.26 + 0.28 * foam + 0.06 * field.r;
+	METALLIC = 0.14;
+	SPECULAR = 0.58;
 }

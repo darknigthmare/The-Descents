@@ -1,5 +1,15 @@
 # The Tower Descent
 
+## Île de Nacre · édition 3
+
+Depuis l’hélicoptère, le toit et les étages, la campagne présente la même île en trois dimensions, ses quartiers inondés et les deux tours. Les jumelles donnent le relèvement des repères côtiers. Les conditions de mer et de visibilité évoluent pendant l’intervention. [Démarrage](docs/Nacre/JOUER.md) · [Décor et météo](docs/Nacre/DECOR_ET_METEO.md) · [Essais de cette édition](docs/Nacre/ESSAIS.md)
+
+## Édition Aube A16.2
+
+Les étages A30 à A17 et le toit occupent 48 × 48 m. Le restaurant, les suites et les autres salles de l’aile ouest communiquent avec le noyau. Le bilan du relais 17 ouvre le chapitre Sports et loisirs avec une escorte, un enregistrement facultatif et des points de reprise. Pour jouer, ouvrir `prototype/project.godot` avec Godot 4.7.2 et appuyer sur F5. Les résultats et les commandes se trouvent dans [le guide de cette édition](docs/A16/LIRE-MOI.md).
+
+## Base de la campagne
+
 **Version 0.13.0 — candidature : résidences A19–A18 et télécommunications A17.**
 
 La nouvelle tranche reprend au bilan du refuge 20. Jeanne Morel attend dans les résidences du 19, son conjoint Marc dans le duplex du 18 et Inès Vidal dans le local technique du 17. Alex prépare leur départ, dégage le retour de service au Halligan et accompagne les trois personnes jusqu’aux repères du refuge 20. Il revient ensuite au relais du 17 pour transmettre les trois constats du secteur et un bilan fondé sur les arrivées réellement confirmées.

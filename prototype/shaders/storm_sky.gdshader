@@ -1,48 +1,47 @@
 shader_type sky;
 render_mode disable_fog;
 
-// The horizon shares its colour with Environment fog. It remains continuous
-// below the visible sea horizon when distant water reaches the camera far plane.
-uniform vec3 horizon_tint : source_color = vec3(0.235294, 0.349020, 0.396078);
-uniform vec3 zenith_tint : source_color = vec3(0.039216, 0.086275, 0.137255);
-uniform vec3 cloud_shadow : source_color = vec3(0.070588, 0.117647, 0.149020);
-uniform vec3 cloud_edge : source_color = vec3(0.270588, 0.356863, 0.396078);
+// The high deck is static. Only the lower, spatial cloud layer follows the wind.
+uniform vec3 horizon_tint : source_color = vec3(0.322, 0.420, 0.463);
+uniform vec3 zenith_tint : source_color = vec3(0.135, 0.216, 0.282);
+uniform vec3 cloud_shadow : source_color = vec3(0.235, 0.296, 0.337);
+uniform vec3 cloud_edge : source_color = vec3(0.468, 0.504, 0.513);
+uniform sampler2D weather_field : filter_linear_mipmap, repeat_enable;
 
-float hash21(vec2 p) {
-    p = fract(p * vec2(123.34, 456.21));
-    p += dot(p, p + 45.32);
-    return fract(p.x * p.y);
-}
-
-float noise21(vec2 p) {
-    vec2 cell = floor(p);
-    vec2 f = fract(p);
-    f = f * f * (3.0 - 2.0 * f);
-    return mix(mix(hash21(cell), hash21(cell + vec2(1.0, 0.0)), f.x),
-        mix(hash21(cell + vec2(0.0, 1.0)), hash21(cell + vec2(1.0, 1.0)), f.x), f.y);
-}
-
-float cloud_bank(vec2 p) {
-    float value = noise21(p) * 0.56;
-    p = mat2(vec2(1.65, 1.12), vec2(-1.12, 1.65)) * p;
-    value += noise21(p + vec2(7.1, 3.8)) * 0.28;
-    value += noise21(p * 2.03 + vec2(3.7, 9.2)) * 0.16;
-    return value;
-}
+uniform sampler2D panorama : source_color, filter_linear_mipmap, repeat_enable;
+uniform bool has_panorama = false;
+uniform float panorama_heading = 0.0;
 
 void sky() {
-    float elevation = max(EYEDIR.y, 0.0);
-    vec3 base = mix(horizon_tint, zenith_tint, pow(elevation, 0.48));
-    // A broad shelf and a finer upper deck have different scales. Everything
-    // is static: no per-frame radiance rebuild or unpaused shader animation.
-    vec2 plane = EYEDIR.xz / (elevation + 0.18);
-    float shelf = cloud_bank(plane * vec2(0.78, 1.22) + vec2(2.1, -4.7));
-    float upper = cloud_bank(plane * 2.6 + vec2(-3.2, 6.1));
-    float density = smoothstep(0.31, 0.69, shelf * 0.72 + upper * 0.28);
-    float lip = smoothstep(0.44, 0.57, upper) * (1.0 - smoothstep(0.57, 0.73, upper));
-    vec3 cloud = mix(cloud_shadow, cloud_edge, 0.18 + lip * 0.48);
-    vec3 layered = mix(base, cloud, density * 0.88);
-    // A low band of sea haze absorbs the finite water edge at all azimuths.
-    float above_haze = smoothstep(0.015, 0.17, elevation);
-    COLOR = mix(horizon_tint, layered, above_haze);
+	float elevation = max(EYEDIR.y, 0.0);
+	vec3 sky_color = mix(horizon_tint, zenith_tint, sqrt(elevation));
+	vec2 location = EYEDIR.xz / (elevation + 0.16) * vec2(0.15, 0.12) + vec2(0.31, 0.67);
+	float broad = texture(weather_field, location).r;
+	float detail = texture(weather_field, location * vec2(1.73, 2.15) + vec2(0.13, 0.69)).g;
+	float density = 0.77 * broad + 0.23 * detail;
+	float sunlight = texture(weather_field, location - vec2(0.012, 0.019)).r;
+	float relief = clamp(0.55 + (sunlight - broad) * 1.45 - density * 0.32, 0.0, 1.0);
+	float east = max(dot(EYEDIR.xz, vec2(0.86, -0.51)), 0.0);
+	vec3 bank = mix(cloud_shadow, cloud_edge, relief * (0.62 + 0.38 * east));
+	sky_color = mix(sky_color, bank, smoothstep(0.27, 0.73, density) * 0.88);
+	float break_light = smoothstep(0.02, 0.11, elevation) * (1.0 - smoothstep(0.11, 0.36, elevation));
+	sky_color += vec3(0.073, 0.044, 0.016) * east * east * break_light * (0.90 - density);
+	if (has_panorama) {
+		float longitude = atan(EYEDIR.x, -EYEDIR.z) / 6.2831853 + 0.50 + panorama_heading;
+		// In the authored plate the sea horizon sits at 55.7% of its height.
+		float latitude = acos(clamp(EYEDIR.y,0.0,1.0)) * (0.557 / 1.5707963);
+		float azimuth = fract(longitude);
+		float edge_distance = min(azimuth,1.0 - azimuth);
+		// The photographed cloud edges have different luminance. Crossfade
+		// the two neighboring strips around the back seam of the sphere.
+		float sample_u = clamp(azimuth,0.002,0.998);
+		vec3 plate = textureLod(panorama,vec2(sample_u,latitude),0.35).rgb;
+		if (edge_distance < 0.075) {
+			vec3 opposite = textureLod(panorama,vec2(1.0-sample_u,latitude),0.35).rgb;
+			float blend = 0.5 * (1.0-smoothstep(0.0,0.075,edge_distance));
+			plate = mix(plate,opposite,blend);
+		}
+		sky_color = mix(sky_color,plate,0.92);
+	}
+	COLOR = mix(horizon_tint, sky_color, smoothstep(0.001, 0.083, elevation));
 }
