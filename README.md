@@ -12,7 +12,7 @@ Depuis la rade, Aube et Hespérie dominent Nacre sur 130 étages. La vague qui e
 | Nombre d’étages | 130 | 130 |
 | Surface brute cumulée des plateaux | 1 145 208 m² | 1 126 488 m² |
 
-**[Jouer dans le navigateur](https://darknigthmare.github.io/The-Descents/)** · [Windows, Web local et sources Godot](https://github.com/darknigthmare/The-Descents/releases/tag/nacre-6) · [Guide de l’intervention](docs/Nacre/JOUER.md)
+**[Jouer dans le navigateur](https://darknigthmare.github.io/The-Descents/)** · [Windows, Web local et sources Godot](https://github.com/darknigthmare/The-Descents/releases/tag/nacre-6) · [Voir la cinématique en français (MP4, 1 min 11 s)](https://github.com/darknigthmare/The-Descents/releases/download/nacre-6/Nacre-6-Introduction.mp4) · [Guide de l’intervention](docs/Nacre/JOUER.md)
 
 ![Les tours au soleil, puis le mur d’eau devant le port de Nacre](docs/Nacre/nacre6-tours-et-vague.webp)
 
