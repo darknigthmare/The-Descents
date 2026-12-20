@@ -51,6 +51,7 @@ var oxygen_bar: ProgressBar
 var stress_bar: ProgressBar
 var overlay: ColorRect
 var floor_map: Label
+var rescue_map := preload("res://scripts/rescue_map.gd").new()
 var audio_toggle: CheckButton
 var end_journal_button: Button
 var cinematic: Control
@@ -256,8 +257,16 @@ func _build_game() -> void:
 	radio_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	radio_stack.add_child(radio_label)
 	radio_panel.hide()
-	floor_map = _label("", 14, MUTED)
-	floor_map.position = Vector2(1224, 265)
+	# Keep the deck index and key hints readable against the bright sky.
+	var strip := _box(Color("071920de"), Color("36555d"))
+	strip.content_margin_top = 7
+	strip.content_margin_bottom = 7
+	strip.content_margin_left = 12
+	strip.content_margin_right = 12
+	floor_map = _label("", 15, PALE)
+	floor_map.position = Vector2(1197, 251)
+	floor_map.custom_minimum_size.x = 212
+	floor_map.add_theme_stylebox_override("normal", strip)
 	floor_map.add_theme_constant_override("line_spacing", 2)
 	game.add_child(floor_map)
 	equipment_label = _label("", 14, PALE)
@@ -268,8 +277,12 @@ func _build_game() -> void:
 	equipment_label.add_theme_constant_override("outline_size", 3)
 	game.add_child(equipment_label)
 	_build_traversal_panel()
-	var keys: Label = _label("ZQSD / WASD  Marcher     E  Interagir     F  Lampe     R  Radio     G  Fusée     J  Journal     B  Jumelles au toit     ÉCHAP  Pause", 14, MUTED)
-	keys.position = Vector2(382, 865)
+	game.add_child(rescue_map)
+	var keys: Label = _label("ZQSD / WASD  Marcher     E  Interagir     F  Lampe     R  Radio     G  Fusée     M  Plan     J  Journal     B  Jumelles     ÉCHAP  Pause", 15, PALE)
+	keys.position = Vector2(370, 855)
+	keys.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	keys.custom_minimum_size.x = 910
+	keys.add_theme_stylebox_override("normal", strip)
 	game.add_child(keys)
 	overlay = ColorRect.new()
 	overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -447,6 +460,7 @@ func _build_help() -> void:
 	text.selection_enabled = true
 	text.text = "MISSION\nSecourez Ana au 30, Samuel au 28 et Nora au 26. E fixe leur harnais.\nRamenez chaque personne à la balise ORANGE de son étage pour le treuil.\nAprès les trois réceptions et l’incident, rejoignez le refuge 25.\n\nITINÉRAIRE LOCAL\nRappel toit–30 · Escalier 30–29 · Rappel 29–28 · Escalier 28–27\nRappel 27–26 · Escalier 26–25. Chaque passage permet aussi le retour.\n\nÀ PIED ET DANS LES ESCALIERS\nZQSD / WASD : marcher · Souris / flèches : regarder · Maj : courir\nCtrl : s’accroupir · Espace : sauter · E : interagir au repère BLEU du rappel\n\nSUR LA CORDE\nS : descendre · Z/W : remonter · Q/A et D : équilibrer le balancement\nCtrl : progression précise · Maj + S : descente rapide\nEspace : verrouiller / libérer le descendeur · Relâcher : frein automatique\nX : stabiliser 16 s (un ancrage) · E : sortir, arrêté et centré au palier\nRemontée et descente rapide demandent de l’endurance. Reposez-vous assuré.\nLe rappel personnel exige les mains libres ; évacuez d’abord votre rescapé.\n\nMATÉRIEL ET LECTURE\n1 : hache · 2 : extincteur · 3 : Halligan · 4 : coupe-boulon\nMaintenir E en visant le point d’intervention avec le bon outil.\nS’éloigner, relâcher E ou changer d’outil interrompt le travail.\nLes outils se rangent pendant le portage, le rappel et les secousses.\nF : lampe · G : fusée · R : radio · J : dossier · Échap : pause et options\nE devant un objet « Examiner » ouvre sa fiche et suspend l’intervention.\nMolette / Page ↑↓ : défiler. Fermer ou Échap : reprendre.\nL’air de réserve diminue dans les fumées. Le refuge reste sûr."
 	text.text += "\n\nAPRÈS LE BILAN DU 25\nChoisissez Poursuivre au congrès pour ouvrir la reconnaissance.\nEscalier de service NORD 25–24 : voie de retour pour Léa et Idris.\nPlacez-vous devant le groupe et E : signe visible Suivez-moi / Attendez.\nAvancez près d’eux ; s’ils vous perdent, ils attendent sans se téléporter.\nLes deux personnes doivent atteindre les repères du refuge pour être reçues.\nAprès réception : rappel personnel 24–23, maquette et photographie à relever.\nLe terminal du 23 transmet le compte rendu. Choisissez ensuite Poursuivre vers les commerces.\nUne reprise remet une escorte inachevée à l’abri dans la cabine du 24.\n\nGALERIE, CUISINES ET REFUGE 20\nEscaliers locaux : sud 23–22, nord 22–21, sud 21–20.\nUn rappel facultatif 22–21 reste réservé au sauveteur.\n22 : Halligan au volet de Mina. 21 : isoler puis couvrir le réchauffeur.\nE devant Mina, Théo ou Sofia : suivre / attendre ; gardez moins de 5 m.\nChaque personne doit atteindre sa marque au refuge 20 pour être reçue.\nLe Retranché : distance de 2 à 3 m, lampe abaissée, E pour parler.\nDeux constats à relever au 22 et au 21, relais et bilan au 20.\nUne escorte inachevée reprend à son point initial ; les réceptions persistent.\n\nRÉSIDENCES ET RELAIS 17\nPoursuivre vers les résidences depuis le bilan du refuge 20.\n19 : sécuriser Jeanne ; rappel bleu dans le duplex vers le 18.\n18 : retrouver Marc et dégager le retour de service au Halligan.\n17 : Inès, alimentation, plaque de destination puis vérification du relais.\nLes trois personnes remontent au refuge 20 par les escaliers ; restez proches.\nRecopiez destination et référence de la plaque, puis maintenez E à la console.\nUne erreur de saisie peut être corrigée. Trois documents et trois réceptions avant le bilan du 17."
+	text.text += "\n\nPLAN LOCAL\nM ouvre ou range le plan sans suspendre la mission. Le nord est en haut. La flèche indique votre cap et le cercle orange le prochain repère. La distance est mesurée en ligne droite. Le plan se replie sur la corde et dans les escaliers."
 	text.text += "\n\nRELEVÉ CÔTIER\nDepuis le toit, B sort les jumelles. Regardez un repère pour lire son nom, son relèvement et sa distance. B ou Échap les range."
 	col.add_child(text)
 	help_close_button = _button("Compris", close_help, true)
@@ -480,6 +494,7 @@ func show_game() -> void:
 	hide_inspection()
 
 func show_menu() -> void:
+	rescue_map.close()
 	_journal_game_was_visible = false
 	menu.reveal()
 	cinematic.hide()

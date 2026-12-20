@@ -142,6 +142,10 @@ func _run() -> void:
 
 func _finish() -> void:
 	if is_instance_valid(host): host.free()
+	# Let the mixer release the campaign wind stream before engine shutdown.
+	var mix_ms := ceili(1000.0 * (AudioServer.get_output_latency() + AudioServer.get_time_to_next_mix()))
+	OS.delay_msec(maxi(160, 3 * mix_ms))
+	await process_frame
 	for path in [save, save + ".cfg", chapter_save]:
 		if FileAccess.file_exists(path): DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
 	print(("PASS" if failures.is_empty() else "FAIL") + " A16 campaign bridge: %d checks; refuge 20, actual relay 17, journal guard, two chapter visits, isolated physics, preserved checkpoint and focus." % checks)

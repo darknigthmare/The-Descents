@@ -51,7 +51,7 @@ func _finish() -> void:
 		if err != OK:
 			failures += 1
 			push_error("Impossible de supprimer le pointage temporaire du test.")
-	print("%d contrôles, %d échec(s)." % [assertions, failures])
+	print("%s A16 controls: %d checks, %d échec(s)." % ["FAIL" if failures else "PASS", assertions, failures])
 	quit(1 if failures else 0)
 
 func _run() -> void:

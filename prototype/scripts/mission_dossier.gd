@@ -9,6 +9,7 @@ const Equipment = preload("res://scripts/equipment_director.gd")
 const Commerce = preload("res://scripts/commerce_director.gd")
 const Residential = preload("res://scripts/residential_director.gd")
 
+const RESERVES := ["supply_30", "supply_29", "supply_25"]
 const ROSTER: Array = [
 	{"id": "survivor_30", "name": "Ana Rios", "floor": 30, "location": "Restaurant panoramique"},
 	{"id": "survivor_28", "name": "Samuel Breton", "floor": 28, "location": "Archives Pelagos"},
@@ -50,7 +51,7 @@ static func build(snapshot: Dictionary) -> Dictionary:
 	if lower: allowed_clues.append_array(Commerce.CLUES.keys())
 	if deepest: allowed_clues.append_array(Residential.CLUES.keys())
 	var clues: Array[String] = _ids(snapshot.get("clues", []), allowed_clues)
-	var supplies: Array[String] = _ids(snapshot.get("supplies_used", []), ["supply_29", "supply_25"])
+	var supplies: Array[String] = _ids(snapshot.get("supplies_used", []), RESERVES)
 	var equipment_ids: Array[String] = _ids(snapshot.get("supplies_used", []), Equipment.ACTIONS.keys())
 	var complete: bool = snapshot.get("completed", false) is bool and snapshot.get("completed", false)
 	var carried_id: String = _string(snapshot.get("carried_id", ""), 80)
@@ -226,7 +227,7 @@ static func _situation_text(model: Dictionary) -> String:
 	text += "\n\nPERSONNES PRISES EN CHARGE · %d / %d À L’ABRI\n" % [model["total_received"], model["roster_total"]]
 	for row: Dictionary in model["survivors"]:
 		text += "%s — %s\n%s\n" % [row["name"], row["status"], row["detail"]]
-	text += "\nRESSOURCES À CET INSTANT\nÉtat physique %d %% · Air %d %% · Tension %d %%\nAncrages %d · Fusées %d · Réserves ouvertes %d / 2\n" % [roundi(model["health"]), roundi(model["oxygen"]), roundi(model["stress"]), model["anchors"], model["flares"], model["supplies_count"]]
+	text += "\nRESSOURCES À CET INSTANT\nÉtat physique %d %% · Air %d %% · Tension %d %%\nAncrages %d · Fusées %d · Réserves ouvertes %d / %d\n" % [roundi(model["health"]), roundi(model["oxygen"]), roundi(model["stress"]), model["anchors"], model["flares"], model["supplies_count"], RESERVES.size()]
 	text += "\nMATÉRIEL D’INTERVENTION\n1 Hache · 2 Extincteur · 3 Halligan · 4 Coupe-boulon\nRéserve de l’extincteur %d / 3 · Travaux terminés %d / %d\n" % [model["equipment_charges"], model["equipment_events"].size(), 4 if model.get("continuation_phase", "dormant") != "dormant" else 3]
 	for id: String in model["equipment_events"]:
 		text += "%s · %s\n" % [_floor_label(Equipment.ACTIONS[id]["floor"]), Equipment.ACTIONS[id]["title"]]

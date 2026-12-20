@@ -99,47 +99,25 @@ static func human(w: Node3D, parent: Node3D, pos: Vector3, clothing: Material, h
 	parent.add_child(p)
 	p.position = pos
 	p.set_meta("presentation_model","articulated_human_v05")
-	var m: Dictionary = w.materials
-	_capsule(p,Vector3(0,1.17,0),0.265,0.67,clothing,Vector3(1,1,0.67))
-	w._box(p,Vector3(0,0.89,-0.005),Vector3(0.49,0.08,0.33),m["black_metal"])
-	for side in [-1.0,1.0]:
-		var leg: Node3D = Node3D.new()
-		leg.name = "LeftLeg" if side < 0 else "RightLeg"
-		p.add_child(leg)
-		leg.position = Vector3(side*0.145,0.88,0)
-		_capsule(leg,Vector3(0,-0.22,0),0.105,0.46,m["dark"])
-		_capsule(leg,Vector3(0,-0.58,0),0.09,0.42,m["dark"])
-		_sphere(leg,Vector3(0,-0.44,-0.075),Vector3(0.10,0.12,0.055),m["black_metal"])
-		_sphere(leg,Vector3(0,-0.79,-0.07),Vector3(0.115,0.10,0.21),m["black_metal"])
-		w._box(leg,Vector3(0,-0.85,-0.075),Vector3(0.22,0.04,0.36),m["dark"])
-		var arm: Node3D = Node3D.new()
-		arm.name = "LeftArm" if side < 0 else "RightArm"
-		p.add_child(arm)
-		arm.position = Vector3(side*0.29,1.41,0)
-		arm.rotation.z = side*0.09
-		arm.set_meta("rest_rotation",arm.rotation)
-		_capsule(arm,Vector3(side*0.025,-0.20,0),0.09,0.41,clothing)
-		_capsule(arm,Vector3(side*0.045,-0.48,-0.035),0.075,0.32,clothing)
-		_sphere(arm,Vector3(side*0.05,-0.68,-0.045),Vector3(0.075,0.11,0.08),m["black_metal"] if helmet else m["skin"])
-		if helmet:
-			w._box(arm,Vector3(side*0.028,-0.31,-0.079),Vector3(0.15,0.065,0.015),m["yellow"])
-	w._cylinder(p,Vector3(0,1.52,0),0.065,0.14,m["skin"])
-	_sphere(p,Vector3(0,1.69,-0.015),Vector3(0.165,0.205,0.17),m["skin"])
-	_sphere(p,Vector3(0,1.68,-0.18),Vector3(0.035,0.055,0.045),m["skin"])
-	if helmet:
-		_sphere(p,Vector3(0,1.84,0.005),Vector3(0.21,0.135,0.23),m["white"])
-		w._box(p,Vector3(0,1.76,-0.177),Vector3(0.32,0.09,0.055),m["window"])
-		_sphere(p,Vector3(0,1.86,-0.22),Vector3(0.045,0.035,0.04),m["lit_blue"])
-		for side in [-1.0,1.0]:
-			w._box(p,Vector3(side*0.16,1.2,-0.177),Vector3(0.055,0.48,0.045),m["black_metal"])
-			w._box(p,Vector3(side*0.20,1.03,-0.20),Vector3(0.115,0.15,0.09),m["black_metal"])
-		w._box(p,Vector3(0,1.14,-0.205),Vector3(0.45,0.065,0.025),m["yellow"])
-		_capsule(p,Vector3(0,1.23,0.27),0.21,0.63,m["orange"],Vector3(1,1,0.65))
-		w._box(p,Vector3(0,1.25,0.42),Vector3(0.36,0.08,0.025),m["yellow"])
-		w._box(p,Vector3(-0.16,1.36,-0.22),Vector3(0.09,0.16,0.065),m["dark"])
-		_beam(w,p,Vector3(-0.16,1.42,-0.22),Vector3(-0.16,1.59,-0.22),0.009,m["black_metal"])
-	else:
-		_sphere(p,Vector3(0,1.82,0.045),Vector3(0.172,0.095,0.18),m["wood"])
+	# Reuse one set of five meshes for every deployment of a given uniform.
+	var shade: Color = clothing.albedo_color
+	var key := "figure_" + ("rescue_" if helmet else "civilian_") + shade.to_html()
+	if not w.has_meta(key):
+		var builder := preload("res://scripts/figure_mesh.gd").new()
+		w.set_meta(key, builder.build(shade, helmet))
+	var parts: Dictionary = w.get_meta(key)
+	for part: String in parts:
+		var joint := MeshInstance3D.new()
+		joint.name = part
+		joint.mesh = parts[part]
+		p.add_child(joint)
+		var side := -1.0 if part.begins_with("Left") else 1.0
+		if part.ends_with("Leg"):
+			joint.position = Vector3(side*0.145,0.88,0)
+		elif part.ends_with("Arm"):
+			joint.position = Vector3(side*0.29,1.41,0)
+			joint.rotation.z = side*0.09
+			joint.set_meta("rest_rotation",joint.rotation)
 	return p
 
 static func roof_dressing(w: Node3D, roof: Node3D) -> void:

@@ -99,5 +99,5 @@ func _run() -> void:
 	world.free()
 	for failure in errors:
 		printerr("FAIL ", failure)
-	print("%s A16 pointage: %d assertions." % ["PASS" if errors.is_empty() else "FAIL", assertions])
+	print("%s A16 pointage: %d checks." % ["PASS" if errors.is_empty() else "FAIL", assertions])
 	quit(0 if errors.is_empty() else 1)

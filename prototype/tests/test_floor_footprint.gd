@@ -48,6 +48,8 @@ func _run() -> void:
 			var door_z := -Wing.HALF_DEPTH + (index + 0.5) * room_length
 			var inside := Vector2(-27.6, door_z)
 			_check(_clear(Vector2(-20.5, door_z), inside, y) and _support(inside, y), "Accès sur appui : " + names[index])
+			if floor_number == 29:
+				_check_suite(inside, y, names[index])
 			var aisle_z := door_z + room_length * 0.40
 			_check(_clear(Vector2(inside.x, door_z), Vector2(inside.x, aisle_z), y) and _clear(Vector2(inside.x, aisle_z), Vector2(-55, aisle_z), y) and _support(Vector2(-55, aisle_z), y), "Chemin de plain-pied jusqu’à la baie ouest : " + names[index])
 			var wall_z := door_z + 2.0
@@ -67,6 +69,19 @@ func _run() -> void:
 		printerr("FAIL ", failure)
 	print("%s Aube footprint: %d checks; %d room entrances, floors 30–17 plus roof, 72 × 60 m." % ["PASS" if failures.is_empty() else "FAIL", checks, room_count])
 	quit(0 if failures.is_empty() else 1)
+
+func _check_suite(entrance: Vector2, y: float, title: String) -> void:
+	# Pass the coffee table, walk through the screen and reach both sides of the bed.
+	var z := entrance.y
+	var path := [entrance, Vector2(-32, z), Vector2(-34.5, z + 1.12), Vector2(-39.5, z + 1.12), Vector2(-41, z), Vector2(-45, z)]
+	for i in range(1, path.size()):
+		_check(_clear(path[i - 1], path[i], y) and _support(path[i], y), "%s · passage du salon, étape %d" % [title, i])
+	for side in [-1, 1]:
+		var aisle := Vector2(-45, z + side * 3.48)
+		var window := Vector2(-58, aisle.y)
+		_check(_clear(path.back(), aisle, y) and _clear(aisle, window, y) and _support(window, y), "%s · accès à la baie par %s" % [title, aisle])
+	_check(not _clear(Vector2(-40, z + 2.6), Vector2(-44, z + 2.6), y), title + " · collision du claustra")
+	_check(not _clear(path.back(), Vector2(-53, z), y), title + " · collision du lit")
 
 func _support(at: Vector2, y: float) -> bool:
 	var top := Vector3(at.x, y + 0.12, at.y)

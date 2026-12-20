@@ -10,7 +10,10 @@ var maritime_signals: Node3D
 var prologue_coast := PrologueCoast.new()
 const Ocean = preload("res://scripts/nacre_water_surface.gd")
 const Atmosphere = preload("res://scripts/maritime_atmosphere.gd")
+const Belvedere = preload("res://scripts/belvedere.gd")
 const FloorWing = preload("res://scripts/floor_wing.gd")
+const Generator = preload("res://scripts/floor_generator.gd")
+const RoofDetails = preload("res://scripts/roof_details.gd")
 const Routes = preload("res://scripts/route_catalog.gd")
 const ContinuationPresentation = preload("res://scripts/continuation_presentation.gd")
 const CommercePresentation = preload("res://scripts/commerce_presentation.gd")
@@ -518,16 +521,25 @@ func _build_floor(number: int, spec: Dictionary) -> void:
 	var floor_finish: Dictionary = {30: "stone", 29: "carpet", 28: "carpet", 27: "tile", 26: "tile", 25: "concrete", 24: "carpet", 23: "stone", 22: "commerce_terrazzo", 21: "commerce_tile", 20: "concrete", 19: "residential_wood", 18: "residential_wood", 17: "telecom_floor"}
 	var floor_material: Material = materials[str(floor_finish[number])]
 	_floor_surface(floor_node, y, floor_material)
-	var wing := FloorWing.new()
+	var wing: Node3D = Belvedere.new() if number == 30 else FloorWing.new()
 	wing.name = "AileOuest"
 	floor_node.add_child(wing)
-	wing.build(self, number, y)
+	if number == 30:
+		wing.build(self, y)
+	else:
+		wing.build(self, number, y)
 	var default_names: Dictionary = {30:"RESTAURANT PANORAMIQUE", 29:"SUITES DE L'AUBE", 28:"BUREAUX PELAGOS", 27:"JARDIN DES ENFANTS", 26:"SPA ET BASSIN", 25:"REFUGE TECHNIQUE", 24:"CENTRE DE CONGRÈS", 23:"HISTOIRE DE NACRE",22:"GALERIE DES ALIZÉS",21:"CUISINES DE SERVICE",20:"REFUGE DES ÉQUIPES",19:"RÉSIDENCES HAUTES",18:"DUPLEX ET SERVICES",17:"TÉLÉCOMMUNICATIONS"}
 	var title: String = str(spec.get("name", default_names[number])).to_upper()
-	_label(floor_node, Vector3(4.6, y + 3.8, -2.9), "%s / %s" % [FloorWing.Dimensions.wayfinding_label(number).to_upper(), title], 40, Color("d7ded8"), 0.009, true)
-	# Keep the landing marker above eye level and at a readable physical size.
-	# The former metre-high billboard obscured nearby rooms and their occupants.
-	_label(floor_node, Vector3(-2.64, y + 2.8, 0), "A%02d" % number, 64, Color("e8a15f"), 0.005, true)
+	# A fixed placard on both rail faces keeps the view to the east unobstructed.
+	for side: float in [-1,1]:
+		var sign_pos := Vector3(-1.0, y + 0.66, side*2.83)
+		_box(floor_node, sign_pos, Vector3(3.28,0.70,0.069), materials["dark"])
+		_box(floor_node, sign_pos+Vector3(0,0.32,side*0.04), Vector3(3.12,0.028,0.02), materials["lit_amber"])
+		var caption := FloorWing.Dimensions.wayfinding_label(number).to_upper()+"\n"+title.split(" — ")[0]
+		var plaque := _label(floor_node, sign_pos+Vector3(0,0,side*0.045), caption, 48, Color("f6e2bb"), 0.0040, false)
+		plaque.font = preload("res://assets/fonts/OpenSans-CondBold.ttf")
+		plaque.double_sided = false
+		plaque.rotation.y = PI if side < 0 else 0
 	# Ceiling structural beams and soft indirect lights establish each volume.
 	for zz in [-10.5, 10.5]:
 		_box(floor_node, Vector3(0, y + 5.45, zz), Vector3(24, 0.3, 0.38), materials["metal"])
@@ -543,7 +555,9 @@ func _build_floor(number: int, spec: Dictionary) -> void:
 			affected_practicals.append(practical)
 			practical.light_bake_mode = Light3D.BAKE_DYNAMIC
 	match number:
-		30: _restaurant(floor_node, y)
+		30:
+			_planter(floor_node, Vector3(10,y,-9))
+			_planter(floor_node, Vector3(10,y,9))
 		29: _hotel(floor_node, y)
 		28: _offices(floor_node, y)
 		27: _children(floor_node, y)
@@ -588,8 +602,9 @@ func _build_floor(number: int, spec: Dictionary) -> void:
 		_box(evidence, Vector3(0, 0.5, 0), Vector3(1.1, 1.0, 0.7), materials["dark"], true)
 		_box(evidence, Vector3(0, 1.05, 0), Vector3(0.7, 0.07, 0.48), materials["lit_blue"])
 		_label(evidence, Vector3(0, 1.65, 0), "ARCHIVE", 26, Color("a6d2e4"), 0.008)
-	if bool(spec.get("supplies", number in [29,25])):
-		var supply: Node3D = _interaction(floor_node, Vector3(-7, y, 6), "supply", "supply_%d" % number, number, "Caisse de secours", "Réserve de balises, ancrages et bouteilles d'air.")
+	if bool(spec.get("supplies", number in Generator.SUPPLY_FLOORS)):
+		var location := Belvedere.CACHE + Vector3.UP*y if number == 30 else Vector3(-7, y, 6)
+		var supply: Node3D = _interaction(floor_node, location, "supply", "supply_%d" % number, number, "Caisse de secours", "Réserve de balises, ancrages et bouteilles d'air.")
 		_supply_crate(supply, Vector3.ZERO)
 	if number == 29:
 		var observation: Node3D = _interaction(floor_node, Vector3(9.8, y, 0), "observation", "observation_29", 29, "Baie Est — équipe Bravo", "Confirmer visuellement la position de Bravo dans la tour Hespérie.")
@@ -767,21 +782,6 @@ func _traversal_beam(parent: Node3D, a: Vector3, b: Vector3, width: float, mater
 	return beam
 
 
-func _restaurant(parent: Node3D, y: float) -> void:
-	for pos in [Vector3(-7,y,-7), Vector3(-7,y,7), Vector3(7,y,8)]:
-		_cylinder(parent, pos + Vector3(0,1.0,0), 1.4, 0.12, materials["cream"], true)
-		_cylinder(parent, pos + Vector3(0,0.5,0), 0.15, 0.9, materials["gold"])
-		for offset in [Vector3(1.8,0,0), Vector3(-1.8,0,0)]:
-			_chair(parent, pos + offset, 0, materials["red"])
-		_cylinder(parent, pos + Vector3(0,1.2,0), 0.06, 0.3, materials["lit_amber"])
-	_box(parent, Vector3(-7,y+0.7,-10.5), Vector3(8,1.4,1.5), materials["wood"], true)
-	_box(parent, Vector3(-7,y+1.45,-10.5), Vector3(8.4,0.1,1.7), materials["gold"])
-	for index in range(8):
-		_cylinder(parent, Vector3(-10 + index * 0.8,y+1.7,-10.5), 0.1, 0.43, materials["green"])
-	_label(parent, Vector3(-7,y+3.5,-11.5), "LE BELVÉDÈRE", 74, Color("e3bd83"), 0.017, false)
-	_planter(parent, Vector3(10,y,-9))
-	_planter(parent, Vector3(10,y,9))
-
 func _hotel(parent: Node3D, y: float) -> void:
 	for pos in [Vector3(-7,y,-7),Vector3(8,y,-8)]:
 		_box(parent, pos + Vector3(0,0.35,0), Vector3(3.2,0.7,3.9), materials["wood"], true)
@@ -941,6 +941,7 @@ func _build_roof() -> Dictionary:
 	for x: float in [-52.0,-42.0,-32.0,-22.0]:
 		_box(roof,Vector3(x,42.022,2.20),Vector3(4.6,0.024,0.10),materials["yellow"])
 	_build_coastal_lookout(roof)
+	RoofDetails.build(self, roof)
 	return {"helicopter":helicopter,"rotor":rotor}
 
 func _build_coastal_lookout(roof: Node3D) -> void:
@@ -1392,6 +1393,12 @@ func _human(parent: Node3D, pos: Vector3, clothing: Material, helmet: bool) -> N
 func _supply_crate(parent: Node3D, pos: Vector3) -> void:
 	_box(parent,pos+Vector3(0,0.38,0),Vector3(1.5,0.76,1.0),materials["orange"],true)
 	_box(parent,pos+Vector3(0,0.81,0),Vector3(1.6,0.1,1.1),materials["dark"])
+	for side: float in [-1.0, 1.0]:
+		_box(parent,pos+Vector3(side*0.56,0.39,0),Vector3(0.074,0.78,1.02),materials["black_metal"])
+		_box(parent,pos+Vector3(side*0.56,0.67,0.53),Vector3(0.15,0.22,0.064),materials["metal"])
+		_box(parent,pos+Vector3(side*0.56,0.69,0.57),Vector3(0.08,0.10,0.026),materials["dark"])
+		_box(parent,pos+Vector3(side*0.76,0.51,0),Vector3(0.065,0.09,0.48),materials["black_metal"])
+	_box(parent,pos+Vector3(0,0.05,0),Vector3(1.56,0.10,1.06),materials["dark"])
 	_box(parent,pos+Vector3(0,0.43,0.515),Vector3(0.12,0.43,0.02),materials["white"])
 	_box(parent,pos+Vector3(0,0.43,0.52),Vector3(0.43,0.12,0.02),materials["white"])
 	_label(parent,pos+Vector3(0,1.5,0),"SECOURS",26,Color("f3c184"),0.008)

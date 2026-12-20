@@ -289,7 +289,7 @@ func _refresh() -> void:
 			survivor_statuses[index].text = str(row["status"]) if extended else "%s · %s" % [row["status"], Dimensions.wayfinding_label(row["floor"])]
 			survivor_statuses[index].add_theme_color_override("font_color", TEAL if row["confirmed"] else GOLD)
 			survivor_details[index].text = row["detail"]
-		completion_text.text = "%s\n\n%s\n\n%s\n%s\n\nRESSOURCES AU REFUGE\nÉtat physique %d %% · Air %d %% · Tension %d %%\nAncrages %d · Fusées %d · Réserves ouvertes %d / 2\n\nCette intervention s’arrête au refuge 25. Le sort de Bravo et la suite de la descente restent ouverts." % [model["relay_title"], model["relay_text"], model["structure_title"], model["structure_text"], roundi(model["health"]), roundi(model["oxygen"]), roundi(model["stress"]), model["anchors"], model["flares"], model["supplies_count"]]
+		completion_text.text = "%s\n\n%s\n\n%s\n%s\n\nRESSOURCES AU REFUGE\nÉtat physique %d %% · Air %d %% · Tension %d %%\nAncrages %d · Fusées %d · Réserves ouvertes %d / %d\n\nCette intervention s’arrête au refuge 25. Le sort de Bravo et la suite de la descente restent ouverts." % [model["relay_title"], model["relay_text"], model["structure_title"], model["structure_text"], roundi(model["health"]), roundi(model["oxygen"]), roundi(model["stress"]), model["anchors"], model["flares"], model["supplies_count"], Dossier.RESERVES.size()]
 		completion_text.scroll_to_line(0)
 		if extended:
 			completion_text.text = str(model["relay_title"]) + "\n\n" + str(model["relay_text"]) + "\n\nPOINT SÛR\nÉtage 123 · A23 · Compte rendu conservé. Le dossier permet de relire les cinq personnes prises en charge et les pièces effectivement recueillies."

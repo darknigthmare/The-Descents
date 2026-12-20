@@ -112,7 +112,7 @@ func _run() -> void:
 	for failure in errors:
 		printerr("FAIL ", failure)
 	var outcome := "PASS" if errors.is_empty() else "FAIL"
-	print("%s A16 intervention: %d assertions; escort %.2f m in %d physics steps, max step %.4f m, no-support steps %d." % [outcome, assertions, distance, frames, max_step, unsupported])
+	print("%s A16 intervention: %d checks; escort %.2f m in %d physics steps, max step %.4f m, no-support steps %d." % [outcome, assertions, distance, frames, max_step, unsupported])
 	world.free()
 	quit(0 if errors.is_empty() else 1)
 

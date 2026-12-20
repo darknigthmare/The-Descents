@@ -152,7 +152,10 @@ func _test_living_checkpoint() -> void:
 	_check(not mission.started and FileAccess.get_file_as_bytes(SAVE) == dead_bytes, "Continue bypassed the dead-checkpoint guard.")
 	mission._start_new(271105)
 	_freeze()
-	_check(Store.load_data(SAVE).get("health", 0.0) > 0.0 and Store.load_data(SAVE).get("seed", 0) == 271105, "An explicitly requested new intervention could not replace the historical checkpoint.")
+	_check(is_instance_valid(mission.prologue_set) and FileAccess.get_file_as_bytes(SAVE) == dead_bytes, "Starting the prologue overwrote the historical checkpoint.")
+	mission._process(mission.Prologue.DURATION)
+	var replacement: Dictionary = Store.load_data(SAVE)
+	_check(replacement.get("health", 0.0) > 0.0 and replacement.get("seed", 0) == 271105 and replacement.get("floor", 0) == 31, "The rooftop approach did not replace the historical checkpoint with a living one.")
 
 func _face(target: Node3D) -> void:
 	var number: int = int(target.get_meta("floor", 31))

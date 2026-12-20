@@ -4,6 +4,8 @@
 
 **[Jouer en ligne](https://darknigthmare.github.io/The-Descents/)** · [Télécharger Windows, le Web local ou les sources](https://github.com/darknigthmare/The-Descents/releases/tag/nacre-6)
 
+La version locale en développement ajoute le plan d’intervention, le balisage du toit, le restaurant réaménagé et les nouvelles galeries. Les liens ci-dessus pointent vers l’édition publique Nacre 6.
+
 ## Démarrer
 
 | Édition | Ouverture |
@@ -27,6 +29,19 @@ Le front du tsunami atteint **96 m au-dessus de la mer d’avant la catastrophe*
 Choisissez **Commencer l’intervention**, puis **Déployer Alpha**. Depuis la base, suivez le bulletin sur le typhon et l’alerte du centre de veille. La caméra rejoint la baie au passage de la vague, puis retrouve Alpha aux casiers et sur le tarmac. À bord, on entend le pilote et Varga. La caméra traverse la porte de la cabine et s’éloigne du fuselage pour laisser apparaître l’île inondée. La dépose vous donne les commandes sur le toit d’Aube.
 
 Le nouveau prologue dure **1 min 08 s** et la dépose **28 s**. **Échap** ouvre la pause. Le bouton **Passer** et la touche **E** mènent directement au jeu. Depuis le menu, **Revoir l’introduction** rejoue la séquence et ramène au menu en préservant la sauvegarde. Une reprise conserve le littoral inondé. Les dialogues français sont sous-titrés, y compris lorsque le son est coupé. [Crédits des voix](../../prototype/assets/audio/PROLOGUE-VOIX.txt)
+
+## Du toit au premier secours
+
+1. **A31 · Toit.** Avancez avec **ZQSD** ou **WASD** et regardez autour de vous à la souris. Depuis la dépose, la bande bleue mène à la station de rappel **A30**. La piste ocre bifurque vers le point de vue sur la gare maritime.
+2. **Descente.** Visez la station bleue et appuyez sur **E** pour vous attacher. Maintenez **S** pour descendre. Au palier du restaurant, relâchez la touche pour freiner, attendez que la longe se stabilise puis appuyez sur **E** pour sortir. **Z** ou **W** permet de remonter.
+3. **A30 · Le Belvédère.** Ana attend à l’est du puits. Si vous avez besoin de matériel, prenez d’abord l’une des deux allées vers l’ouest. Suivez les panneaux **Soins** jusqu’à la caisse, puis revenez vers le panneau **Treuil**. La caisse disparaît une fois récupérée, y compris à la reprise de la partie.
+4. **Évacuation.** Approchez-vous d’Ana et suivez les indications d’intervention. Une fois Ana dans vos bras, suivez le marquage orange jusqu’au treuil. Attendez la confirmation du toit avant de poursuivre vers les suites d’A29.
+
+À pied, du toit à A17, **M** affiche le plan sans arrêter l’intervention. Le nord reste en haut. La flèche indique votre orientation et la distance se mesure à vol d’oiseau sur le plateau. Si votre destination se trouve à un autre étage, le plan vous indique le passage à rejoindre. Les réserves encore disponibles apparaissent sur le plan. Les indices d’enquête restent à découvrir sur place.
+
+Le plan s’efface pendant la traversée d’un escalier ou d’une corde. Appuyez sur **M** ou **Échap** pour fermer le plan affiché. **J** ouvre le journal d’intervention.
+
+Lors d’une escorte, restez à **cinq mètres ou moins** des personnes qui vous suivent. Si vous prenez trop d’avance, le plan vous ramène vers la personne arrêtée. Dès que le groupe peut repartir, il indique de nouveau le chemin du refuge.
 
 ## Repérer la gare maritime
 

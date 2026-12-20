@@ -116,6 +116,9 @@ func _run() -> void:
 				continue
 			for kind in ["survivor", "evidence", "supply", "refuge"]:
 				var target: Node3D = _find_target(world_data, kind, floor_number)
+				var restaurant_supply: bool = floor_number == 30 and kind == "supply"
+				if restaurant_supply:
+					_check(target != null and target.get_meta("id") == "supply_30", "Missing restaurant supply crate for seed %d." % seed_value)
 				if target == null:
 					continue
 				var outbound: Array[Vector3] = []
@@ -123,6 +126,16 @@ func _run() -> void:
 				if kind == "survivor":
 					outbound = [Vector3(7,y,0), Vector3(7,y,-4.7)]
 					inbound = [Vector3(7,y,0), Vector3(3.85,y,0)]
+				elif restaurant_supply:
+					# Use opposite aisles around the hoist to exercise both restaurant approaches.
+					outbound = [
+						Vector3(4,y,4.5), Vector3(-5,y,4.5), Vector3(-5,y,3.35), Vector3(-20,y,3.35),
+						Vector3(-28,y,3.35), Vector3(-28,y,0), Vector3(-36,y,0), Vector3(-36,y,-3.1)
+					]
+					inbound = [
+						Vector3(-36,y,0), Vector3(-27,y,0), Vector3(-27,y,-3.5),
+						Vector3(-4,y,-3.5), Vector3(4,y,-3.5), Vector3(3.85,y,0)
+					]
 				elif kind == "supply":
 					outbound = [Vector3(4,y,4.5), Vector3(0,y,4.5), Vector3(-7,y,4.5), Vector3(-7,y,4.8)]
 					inbound = [Vector3(-7,y,4.5), Vector3(0,y,4.5), Vector3(4,y,4.5), Vector3(3.85,y,0)]
@@ -134,6 +147,11 @@ func _run() -> void:
 					break
 				var target_distance: float = Vector2(player.position.x - target.global_position.x, player.position.z - target.global_position.z).length()
 				_check(target_distance < 2.7, "Seed %d floor %d %s ended outside interaction range: %.3f m." % [seed_value,floor_number,kind,target_distance])
+				if restaurant_supply:
+					var query := PhysicsRayQueryParameters3D.create(player.camera.global_position, target.global_position + Vector3.UP * 0.7)
+					query.exclude = [player.get_rid()]
+					var hit := world.get_world_3d().direct_space_state.intersect_ray(query)
+					_check(not hit.is_empty() and target.is_ancestor_of(hit.collider), "Restaurant supply crate is missing its collider or obstructed for seed %d." % seed_value)
 				if target_distance < 2.7:
 					objectives_reached += 1
 				if kind == "survivor":

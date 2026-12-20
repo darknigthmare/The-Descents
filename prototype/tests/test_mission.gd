@@ -70,7 +70,7 @@ func _run() -> void:
 	_check(not mission.completed, "One rescue completed the mission prematurely.")
 	var saved: Dictionary = Store.load_data(TEST_PATH)
 	_check(saved.get("rescued", []) == ["survivor_30"], "The first extraction did not persist exactly one rescued ID.")
-	_check(saved.get("clues", []).size() == 3 and saved.get("supplies_used", []) == ["supply_29"], "The extraction checkpoint lost collected evidence or supply state.")
+	_check(saved.get("clues", []).size() == 3 and saved.get("supplies_used", []) == ["supply_29", "supply_30"], "The extraction checkpoint lost collected evidence or supply state.")
 	var person_28: Node3D = _find("survivor", 28)
 	_move_to(person_28)
 	mission._interact_node(person_28)
@@ -84,7 +84,8 @@ func _run() -> void:
 	_check(mission.player.nearest_floor() == 30 and not mission.player.on_rope, "Restoration did not place the player at a stable saved floor.")
 	_check(_find("survivor", 28).visible and not _find("survivor", 28).get_meta("used", false), "The interrupted survivor did not return to their original rescue point.")
 	_check(not _find("survivor", 30).visible and _find("survivor", 30).get_meta("used", false), "The rescued survivor was duplicated after restoration.")
-	_check(not _find("evidence", 29).visible and not _find("supply", 29).visible, "Consumed objects reappeared after checkpoint restoration.")
+	_check(_released(_find("supply", 30)) and _released(_find("evidence", 29)), "Restoration reintroduced collisions on invisible items.")
+	_check(not _find("evidence", 29).visible and not _find("supply", 29).visible and not _find("supply", 30).visible, "Consumed objects reappeared after checkpoint restoration.")
 
 	# Exercise the new irreversible incident before continuing the rescue loop.
 	mission.elapsed = 40.0
@@ -197,6 +198,13 @@ func _test_pause() -> void:
 	_check(not mission.paused and mission.player.active, "Resume did not restore player control.")
 
 
+func _released(target: Node3D) -> bool:
+	var bodies := target.find_children("*", "StaticBody3D", true, false)
+	for body: StaticBody3D in bodies:
+		if body.collision_layer or body.collision_mask:
+			return false
+	return not bodies.is_empty()
+
 func _test_supply() -> void:
 	var supply: Node3D = _find("supply", 29)
 	_move_to(supply)
@@ -210,6 +218,19 @@ func _test_supply() -> void:
 	mission.oxygen = 75.0
 	mission._interact_node(supply)
 	_check(mission.health == 70.0 and mission.oxygen == 75.0 and mission.supplies_used == ["supply_29"], "The supply crate could be used or counted twice.")
+
+	var reserve: Node3D = _find("supply", 30)
+	_move_to(reserve)
+	mission.player.position = reserve.global_position + Vector3(0,0.06,1.4)
+	mission.player.camera.look_at(mission._legacy_interaction_focus(reserve))
+	mission._find_nearest()
+	_check(mission.nearest == reserve, "West aisle approach did not select the aid station.")
+	mission._interact()
+	_check(_released(reserve), "An invisible collision remains after opening the reserve.")
+	_check(not reserve.visible and mission.health == 100 and mission.anchors == 6 and mission.flares == 5, "Restaurant reserve did not replenish the team.")
+	mission._interact_node(reserve)
+	_check(mission.anchors == 6 and mission.flares == 5 and mission.supplies_used.count("supply_30") == 1, "Duplicate restaurant supply receipt.")
+	_check(mission.Dossier.build(mission._dossier_snapshot()).pages.situation.contains("Réserves ouvertes 2 / 3"), "The journal must account for the west reserve.")
 
 
 func _extract(number: int) -> void:

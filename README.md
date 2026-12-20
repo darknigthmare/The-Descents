@@ -1,5 +1,11 @@
 # The Tower Descent
 
+## En développement · Du toit aux suites
+
+Suivez la ligne bleue du toit jusqu’au rappel, descendez au restaurant **Le Belvédère** et choisissez entre rejoindre Ana et faire un détour par le poste de soins. La touche **M** affiche le plan de l’étage, votre cap et le prochain objectif. À l’étage inférieur, les numéros des suites et l’éclairage des galeries guident le retour vers le noyau.
+
+Ces changements sont disponibles dans le projet local et dans `dist/`. Ouvrez `prototype/project.godot` avec Godot 4.7.2 et appuyez sur **F5**, ou lancez `python3 -m http.server 8000 --bind 127.0.0.1 --directory dist` et ouvrez [le jeu local](http://127.0.0.1:8000/). [Guide des premiers secours et du plan](docs/Nacre/JOUER.md#du-toit-au-premier-secours). Les liens publics ci-dessous renvoient aux éditions déjà publiées.
+
 ## Île de Nacre · édition 6 — Les tours de 550 mètres
 
 Depuis la rade, Aube et Hespérie dominent Nacre sur 130 étages. La vague qui entre dans le port atteint 96 m au-dessus de la mer d’avant la catastrophe. Les deux tours restent debout au passage du tsunami. La dépose des secours puis la réplique sismique gardent leur place dans le récit.

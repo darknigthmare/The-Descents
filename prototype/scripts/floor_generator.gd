@@ -4,6 +4,7 @@ extends RefCounted
 ## Geometry and player progression consume these specifications separately.
 
 const GENERATION_VERSION: int = 1
+const SUPPLY_FLOORS: Array[int] = [30, 29, 25]
 const FLOOR_NUMBERS: Array[int] = [30, 29, 28, 27, 26, 25]
 const THEMES: Array[String] = ["restaurant", "hotel", "office", "nursery", "spa", "refuge"]
 const NAMES: Array[String] = [
@@ -66,7 +67,7 @@ static func generate(seed_value: int) -> Array:
 			"hazard": hazard,
 			"survivor": SURVIVOR_NAMES.has(number),
 			"evidence": EVIDENCE.has(number),
-			"supplies": number == 29 or number == 25,
+			"supplies": number in SUPPLY_FLOORS,
 			"anomaly": anomaly,
 			"layout_variant": layout_rng.randi_range(0, 2),
 			"prop_seed": int(props_rng.randi()),
@@ -132,8 +133,8 @@ static func validate(floors: Array) -> Array[String]:
 			errors.append("Evidence must remain on floors 29, 27 and 26.")
 		if bool(floor_data["evidence"]) and (str(floor_data["evidence_title"]).is_empty() or str(floor_data["evidence_text"]).is_empty()):
 			errors.append("An evidence record must include its title and text.")
-		if bool(floor_data["supplies"]) != (number == 29 or number == 25):
-			errors.append("Supply stops must remain on floors 29 and 25.")
+		if bool(floor_data["supplies"]) != (number in SUPPLY_FLOORS):
+			errors.append("Supply stops must match the designated floors: 30, 29 and 25.")
 		if bool(floor_data["safe"]) != (number == 25):
 			errors.append("Only the maintenance refuge is tagged as the safe zone.")
 		if (number == 30 or number == 27 or number == 25) and (floor_data["hazard"] != "none" or floor_data["anomaly"] != "none"):

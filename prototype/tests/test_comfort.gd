@@ -158,6 +158,8 @@ func _test_live_controls() -> void:
 	mission._start_new(271104)
 	_disable_ticks()
 	mission._setting_changed("reduced_motion", false)
+	mission._process(mission.Prologue.DURATION)
+	_check(not is_instance_valid(mission.prologue_set) and mission.cinematic.mode == "arrival", "FOV samples must start on the rooftop approach.")
 	for sample_time: float in [3.0, 10.0, 17.0]:
 		mission.cinematic.elapsed = sample_time
 		var authored: Dictionary = mission.cinematic.camera_sample(false, mission.player.camera.global_position, -mission.player.camera.global_basis.z)

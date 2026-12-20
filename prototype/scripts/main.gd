@@ -177,9 +177,7 @@ func _prepare_menu() -> void:
 	for target: Node3D in world_data.get("interactables",[]):
 		var key: String = _key(target)
 		if key in rescued or key in menu_snapshot.get("clues",[]) or key in menu_snapshot.get("supplies_used",[]):
-			if str(target.get_meta("kind", "")) not in ["continuation_evidence", "commerce_clue", "residential_clue", "equipment"]:
-				target.hide()
-			target.set_meta("used",true)
+			_mark_collected(target)
 	if not menu_snapshot.is_empty():
 		_position_helicopters(float(menu_snapshot.get("elapsed",0)))
 	if menu_snapshot.is_empty():
@@ -260,7 +258,7 @@ func _bind_inputs() -> void:
 		"look_up": [KEY_UP], "look_down": [KEY_DOWN],
 		"jump": [KEY_SPACE], "sprint": [KEY_SHIFT], "crouch": [KEY_CTRL],
 		"interact": [KEY_E], "flashlight": [KEY_F], "flare": [KEY_G],
-		"coastal_survey": [KEY_B], "radio": [KEY_R], "journal": [KEY_J], "anchor": [KEY_X], "pause_game": [KEY_ESCAPE],
+		"rescue_map": [KEY_M], "coastal_survey": [KEY_B], "radio": [KEY_R], "journal": [KEY_J], "anchor": [KEY_X], "pause_game": [KEY_ESCAPE],
 		"tool_1": [KEY_1, KEY_KP_1], "tool_2": [KEY_2, KEY_KP_2], "tool_3": [KEY_3, KEY_KP_3], "tool_4": [KEY_4, KEY_KP_4]
 	}
 	for action in keys:
@@ -289,6 +287,7 @@ func _prepare_blank_world(seed_value: int) -> void:
 func _build_world(seed_value: int) -> void:
 	_clear_prologue()
 	blank_preview = false
+	hud.rescue_map.close()
 	coastal_scope.close_scope()
 	equipment.cancel()
 	commerce.cancel()
@@ -501,9 +500,7 @@ func _restore(data: Dictionary) -> void:
 	for target: Node3D in world_data.get("interactables", []):
 		var key: String = _key(target)
 		if key in rescued or key in clues or key in supplies_used:
-			if str(target.get_meta("kind", "")) not in ["continuation_evidence", "commerce_clue", "residential_clue", "equipment"]:
-				target.hide()
-			target.set_meta("used", true)
+			_mark_collected(target)
 	_begin_game()
 	player.teleport_to_floor(checkpoint_floor)
 	_process_departure()
@@ -601,6 +598,8 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("pause_game"):
 		if coastal_scope.visible:
 			coastal_scope.close_scope()
+		elif hud.rescue_map.visible:
+			hud.rescue_map.close()
 		elif paused:
 			_resume()
 		else:
@@ -618,6 +617,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		if coastal_scope.visible:
 			coastal_scope.close_scope()
 		elif _can_use_coastal_scope():
+			hud.rescue_map.close()
 			scope_from_lookout = _on_coastal_lookout()
 			coastal_scope.open_scope(player.camera,world,player)
 		get_viewport().set_input_as_handled()
@@ -627,6 +627,14 @@ func _unhandled_input(event: InputEvent) -> void:
 			coastal_scope.close_scope()
 		else:
 			return
+	if event.is_action_pressed("rescue_map"):
+		if hud.rescue_map.enabled:
+			hud.rescue_map.close()
+		elif not player.on_rope and player.stair_context().is_empty():
+			hud.rescue_map.enabled = true
+			_update_hud()
+		get_viewport().set_input_as_handled()
+		return
 	for index: int in range(Equipment.TOOLS.size()):
 		if event.is_action_pressed("tool_%d" % (index + 1)):
 			_select_equipment(Equipment.TOOLS[index])
@@ -1149,6 +1157,20 @@ func _interact() -> void:
 	if is_instance_valid(nearest):
 		_interact_node(nearest)
 
+# Collectibles are rebuilt with their colliders on reload. Retire both at
+# collection and on restoration, otherwise an empty space still blocks walking.
+func _mark_collected(target: Node3D) -> void:
+	target.set_meta("used", true)
+	var kind: String = target.get_meta("kind", "")
+	if kind not in ["continuation_evidence", "commerce_clue", "residential_clue", "equipment"]:
+		target.hide()
+	if kind in ["supply", "evidence"]:
+		if hud.rescue_map.sector == target.get_meta("floor"):
+			hud.rescue_map.sector = 0 # Refresh cached obstacles after pickup.
+		for body: StaticBody3D in target.find_children("*", "StaticBody3D", true, false):
+			body.collision_layer = 0
+			body.collision_mask = 0
+
 func _interact_node(object: Node3D) -> void:
 	if not is_instance_valid(object) or object.get_meta("used", false):
 		return
@@ -1218,16 +1240,14 @@ func _interact_node(object: Node3D) -> void:
 		"evidence":
 			if not _key(object) in clues:
 				clues.append(_key(object))
-			object.set_meta("used", true)
-			object.hide()
+			_mark_collected(object)
 			_notify("Indice ajouté au journal : %s  ·  J pour le lire" % object.get_meta("title", "Document"))
 			_say("NOTE D’INTERVENTION", str(object.get_meta("description", "")), 12)
 		"supply":
 			if _key(object) in supplies_used:
 				return
 			supplies_used.append(_key(object))
-			object.set_meta("used", true)
-			object.hide()
+			_mark_collected(object)
 			oxygen = 100
 			health = minf(100, health + 30)
 			anchors = mini(8, anchors + 2)
@@ -1371,6 +1391,61 @@ func _process_story_radio(quiet_delta: float) -> void:
 		_say("VARGA  /  VÉRIFICATION DU SIGNAL", "J’ai reçu le même fragment. Aucun contact confirmé avec Bravo. Gardez les consignes du poste d’Aube ; nous vérifions la liaison.", 9)
 	_save_checkpoint(floor_number)
 
+# Only known rescue objectives may appear on the survey. Evidence, supplies,
+# optional inspections and encounters never become the primary destination.
+func _map_destination() -> String:
+	if incident.is_active() or is_instance_valid(hoisting):
+		return ""
+	if is_instance_valid(carried):
+		return "beacon_%d" % int(carried.get_meta("floor"))
+	if residential.phase == "active":
+		for action in ["care", "service_access"]:
+			if not residential.has_action(action):
+				return "residential_action_" + action
+		if residential.received_count() < 3:
+			return _escort_destination(residential, "residential")
+		for action in ["power", "reference", "relay"]:
+			if not residential.has_action(action):
+				return "residential_action_" + action
+		for id in Residential.CLUES:
+			if id not in clues:
+				return ""
+		return "residential_finish_17"
+	if commerce.phase == "active":
+		for action in ["shutter", "isolation", "blanket"]:
+			if not commerce.has_action(action):
+				return "commerce_action_" + action
+		if commerce.received_count() < 3:
+			return _escort_destination(commerce, "commerce")
+		if not commerce.has_action("relay"):
+			return "commerce_action_relay"
+		for id in Commerce.CLUES:
+			if id not in clues:
+				return ""
+		return "commerce_finish_20"
+	if continuation.phase == "active":
+		match continuation.escort_state:
+			"following": return "intake_duo"
+			"received": return "continuation_terminal_23" if Continuation.has_proofs({"clues": clues}) or player.nearest_floor() != 23 else ""
+			_: return "continuation_duo_24"
+	if "survivor_30" not in rescued:
+		return "survivor_30"
+	if incident.phase == "intact":
+		return "observation_29"
+	for sector in [28, 26]:
+		if "survivor_%d" % sector not in rescued:
+			return "survivor_%d" % sector
+	return "refuge_25"
+
+func _escort_destination(chapter: RefCounted, prefix: String) -> String:
+	for id: String in chapter.PERSON_IDS:
+		if chapter.person_state(id) == "following":
+			return "intake_" + id
+	for id: String in chapter.PERSON_IDS:
+		if chapter.person_state(id) == "waiting":
+			return prefix + "_person_" + id
+	return ""
+
 func _update_hud() -> void:
 	var floor_number: int = player.nearest_floor()
 	var stair_route: Dictionary = player.stair_context()
@@ -1441,6 +1516,10 @@ func _update_hud() -> void:
 	elif is_instance_valid(hoisting):
 		var phase_text: String = "Verrouillage du harnais" if hoist_progress < 0.45 else ("Dépose au toit" if hoist_progress >= 4.2 else "Remontée vers le toit")
 		hud.mission_label.text = "%s  ·  %d %%\nAttendre la réception confirmée." % [phase_text, int(clampf(hoist_progress / RescuePresentation.HOIST_DURATION, 0.0, 1.0) * 100)]
+	elif "survivor_30" not in rescued and floor_number == 31 and not player.on_rope:
+		hud.mission_label.text = "Rejoindre le rappel bleu pour descendre au restaurant A30. M ouvre le plan."
+	elif "survivor_30" not in rescued and floor_number == 30 and not player.on_rope:
+		hud.mission_label.text = "Rejoindre Ana au nord-est du puits. Appuyer sur E pour fixer son harnais."
 	elif incident.phase == "intact" and "survivor_30" in rescued:
 		hud.mission_label.text = "Rejoindre la baie Est du 29 et regarder l’équipe Bravo."
 	elif rescued.size() >= 3:
@@ -1522,7 +1601,15 @@ func _update_hud() -> void:
 		var title: String = {31:"TOIT",30:"RESTAURANT",29:"SUITES",28:"ARCHIVES",27:"JARDIN",26:"SPA",25:"REFUGE",24:"CONGRÈS",23:"EXPOSITION",22:"GALERIE",21:"CUISINES",20:"REFUGE",19:"RÉSIDENCES",18:"DUPLEX",17:"TÉLÉCOMS"}[n]
 		var reference := "A31" if n == 31 else "A%d  %d" % [n, Dimensions.physical_storey(n)]
 		rows.append(("▸ " if n == floor_number else "  ") + reference + "  " + title + ("  ✓" if "survivor_%d" % n in rescued else ""))
-	hud.floor_map.text = "\n".join(rows)
+	var index_text := "\n".join(rows)
+	if hud.floor_map.text != index_text:
+		hud.floor_map.text = index_text
+		hud.floor_map.reset_size()
+	if hud.rescue_map.enabled:
+		if player.on_rope or not stair_route.is_empty() or arrival_playing or not player.active:
+			hud.rescue_map.hide()
+		else:
+			hud.rescue_map.sample(world, world_data.routes, player, floor_number, _map_destination())
 
 func _journal_content() -> String:
 	var text: String = "OPÉRATION ORPHÉE — GRAINE %d\n\n" % current_seed
@@ -1870,6 +1957,7 @@ func _pause(show_panel: bool = true) -> void:
 	if is_instance_valid(prologue_set):
 		hud.cinematic.stop_prologue_audio()
 	coastal_scope.close_scope()
+	hud.rescue_map.close()
 	paused = true
 	equipment.cancel()
 	commerce.cancel()
