@@ -10,6 +10,7 @@ const Island = preload("res://scripts/nacre_island.gd")
 const TowerExterior = preload("res://scripts/tower_exterior.gd")
 const Ocean = preload("res://scripts/nacre_water_surface.gd")
 const Weather = preload("res://scripts/maritime_atmosphere.gd")
+const DamageKit = preload("res://scripts/damage_kit.gd")
 # Aube's centre is at (-12, 0) in the main world, and A16 is at y=-48.
 const CHART_ORIGIN := Vector3(12,48,0)
 var exterior := Node3D.new()
@@ -29,6 +30,11 @@ var _batches: Dictionary = {}
 var _meshes: Dictionary = {}
 var _body: StaticBody3D
 var _zone: String
+var _damaged := true
+var _day_sky: ShaderMaterial
+var _intact: StaticBody3D
+var _breach: StaticBody3D
+var _debris := Node3D.new()
 
 func _ready() -> void:
 	name = "ArchitectureA16"
@@ -51,7 +57,86 @@ func _ready() -> void:
 	_video_station()
 	_begin("Horizon")
 	_horizon()
-	_flush()
+	_flush(self)
+	_begin("CoursiveIntacte")
+	_intact = _body
+	_intact_deck()
+	_flush(_intact)
+	_begin("CoursiveRompue")
+	_breach = _body
+	_broken_deck()
+	_flush(_breach)
+	_debris.name = "DegatsA16"
+	add_child(_debris)
+	_damage_details()
+	set_tsunami_damage(_damaged)
+
+func set_tsunami_damage(enabled: bool) -> void:
+	_damaged = enabled
+	if not is_instance_valid(_breach):
+		return
+	# Only the missing bay changes its collision geometry. Debris is cosmetic.
+	_intact.visible = not enabled
+	_intact.process_mode = PROCESS_MODE_DISABLED if enabled else PROCESS_MODE_INHERIT
+	_breach.visible = enabled
+	_breach.process_mode = PROCESS_MODE_INHERIT if enabled else PROCESS_MODE_DISABLED
+	_debris.visible = enabled
+	for pane in exterior.find_children("CurtainWall*", "MeshInstance3D", true, false):
+		var glass := pane.material_override as ShaderMaterial
+		if glass and glass.shader == TowerExterior.GLASS:
+			glass.set_shader_parameter("storm_damage", enabled)
+	var twin: Node3D = exterior.get_node("HesperieTower")
+	twin.position = Vector3(46,-144,-6) + (Vector3(-0.8,-1.8,0.2) if enabled else Vector3.ZERO)
+	twin.rotation_degrees.z = 7.2 if enabled else 0.0
+	var tide := 0.0 if enabled else Island.ORDINARY_TIDE_OFFSET
+	var sea: MeshInstance3D = exterior.get_node("water")
+	sea.position.y = Island.SEA_Y + tide
+	sea.material_override.set_shader_parameter("sunlit", not enabled)
+	exterior.get_node("NacreSubmergedCity").set_harbour_waterline(tide, float(enabled))
+	if is_instance_valid(weather):
+		if not enabled and not _day_sky:
+			_day_sky = ShaderMaterial.new()
+			_day_sky.shader = preload("res://shaders/nacre_sunlit_sky.gdshader")
+			_day_sky.set_shader_parameter("weather_field", Weather.WEATHER_FIELD)
+		weather.visible = enabled
+		weather.air.sky.sky_material = weather.sky_material if enabled else _day_sky
+		get_node("JourMaritime").light_color = Color("d5e4e4") if enabled else Color("fff0cd")
+
+func _damage_details() -> void:
+	var kit := DamageKit.new(16)
+	# Fractured concrete, bent reinforcement and a conduit torn out of the bay.
+	for side: float in [-1.0, 1.0]:
+		for i in 12:
+			var lip := Vector3(9.7 + 1.17 * i, -0.3, side * 2.98)
+			var tilt := Basis(Vector3.RIGHT, side * (0.18 + (i % 4) * 0.1))
+			kit.box("concrete", lip, Vector3(1.02,0.27,0.34 + 0.09 * (i % 3)), tilt)
+			kit.beam("copper", lip, lip + Vector3(0.26,-0.65,-side * 0.84), 0.03,0.03)
+		kit.crack(Vector3(17.2,0,side * 3.03), Vector3(20.3,0,side * 8.3), 0.065)
+		kit.scatter(Vector3(18.9,0,side * 5.2), Vector2(2.4,1.55), 42,"concrete")
+		kit.stain(Vector3(21.3,0,side * 5.1), Vector2(4,3.8))
+	kit.cable(Vector3(11,-0.25,3), Vector3(16,-0.28,-3), 2.9)
+	kit.cable(Vector3(20,-0.28,3), Vector3(23,-0.38,-3), 1.6)
+	# A ceiling panel hangs by one end above the court, clear of the escort route.
+	var hinge := Vector3(-12.2,5.74,5.8)
+	var loose := Vector3(-10.6,3.65,5.8)
+	for z: float in [-0.48,0.48]:
+		var offset := Vector3(0,0,z)
+		kit.beam("iron", hinge + offset, loose + offset, 0.075,0.08)
+	kit.beam("plaster", hinge, loose, 0.91,0.06)
+	kit.cable(Vector3(-9.1,5.8,5.8), loose, 1.12)
+	kit.scatter(Vector3(-10.4,0.016,6.1), Vector2(2.6,2.1), 46)
+	kit.stain(Vector3(-11.2,0.016,5.9), Vector2(3.9,2.7), "ash")
+	kit.scatter(Vector3(-15.7,0,18.55), Vector2(2.4,0.74), 12, "paper")
+	# A wet trail from the locker room stops at the wall opposite camera 04.
+	kit.stain(Vector3(2.3,0.016,-4.2), Vector2(3.0,1.8))
+	kit.scatter(Vector3(6.6,0.016,-5.7), Vector2(0.47,1.3), 12, "glass")
+	for i in 10:
+		var p := Vector3(-0.2 - 0.55 * i,0,-4.2 - 0.57 * i)
+		p.x += 0.11 if i % 2 else -0.11
+		kit.box("wet", p + Vector3.UP * 0.006, Vector3(0.094,0.009,0.19), Basis(Vector3.UP,0.77))
+		kit.stain(p + Vector3(0.11,0,0.115), Vector2(0.095,0.085))
+	kit.note("04 h 12   /   encore", Vector3(-5.586,1.62,-9.41), PI / 2.0, 0.093)
+	kit.flush(_debris)
 
 func _palette() -> void:
 	var colours := {
@@ -187,9 +272,9 @@ func _label(message: String, p: Vector3, yaw: float, height: float, ink: Color =
 	word.shaded = false
 	word.position = p
 	word.rotation.y = yaw
-	add_child(word)
+	_body.add_child(word)
 
-func _flush() -> void:
+func _flush(parent: Node3D) -> void:
 	for key: String in _batches:
 		var fields := key.split("/")
 		var items: Array = _batches[key]
@@ -205,7 +290,7 @@ func _flush() -> void:
 		drawable.material_override = _materials[fields[2]]
 		if fields[0] == "Horizon":
 			drawable.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		add_child(drawable)
+		parent.add_child(drawable)
 	_batches.clear()
 
 func _structure() -> void:
@@ -371,6 +456,24 @@ func _promenade() -> void:
 			_box(Vector3(14,0.021,side * (3.28+i*0.91)),Vector3(3.95,0.018,0.027),"metal")
 		_box(Vector3(11.94,0.02,side * 12.15),Vector3(0.09,0.022,18.2),"gold")
 		_box(Vector3(16.06,0.02,side * 12.15),Vector3(0.09,0.022,18.2),"gold")
+	for z in [-18.3,18.3]:
+		_box(Vector3(18.3,0.20,z),Vector3(1.2,0.4,2.5),"ink",true)
+		_box(Vector3(18.3,0.43,z),Vector3(0.9,0.08,2.16),"rubber")
+		for x in [17.77,18.83]:
+			_bar(Vector3(x,0.31,z-0.9),Vector3(x,1.20,z-0.72),0.07,0.07,"steel")
+		_box(Vector3(18.3,1.22,z-0.70),Vector3(1.25,0.16,0.24),"teal")
+
+func _intact_deck() -> void:
+	_box(Vector3(HOLE.get_center().x,-0.26,0), Vector3(HOLE.size.x,0.52,HOLE.size.y), "slab", true)
+	_box(Vector3(14,0.008,0),Vector3(4.05,0.016,6.1),"steel")
+	for x in [11.94,16.06]:
+		_box(Vector3(x,0.02,0),Vector3(0.09,0.022,6.1),"gold")
+	for i in range(-3,4):
+		_box(Vector3(14,0.021,i*0.91),Vector3(3.95,0.018,0.027),"metal")
+	_guard(Vector3(23.83,0,-3.0),Vector3(23.83,0,3.0))
+
+func _broken_deck() -> void:
+	for side in [-1.0,1.0]:
 		var z: float = side * 3.30
 		# A single continuous, solid guard ends at the façade. Bars represent its extent.
 		_guard(Vector3(8.87,0,z), Vector3(23.83,0,z))
@@ -382,12 +485,6 @@ func _promenade() -> void:
 		for i in range(5):
 			_bar(Vector3(10.4+i*2.7,-0.28,side*3.03),Vector3(10.7+i*2.7,-0.65,side*2.42),0.06,0.06,"steel")
 	_guard(Vector3(8.87,0,-3.30), Vector3(8.87,0,3.30))
-	for z in [-18.3,18.3]:
-		_box(Vector3(18.3,0.20,z),Vector3(1.2,0.4,2.5),"ink",true)
-		_box(Vector3(18.3,0.43,z),Vector3(0.9,0.08,2.16),"rubber")
-		for x in [17.77,18.83]:
-			_bar(Vector3(x,0.31,z-0.9),Vector3(x,1.20,z-0.72),0.07,0.07,"steel")
-		_box(Vector3(18.3,1.22,z-0.70),Vector3(1.25,0.16,0.24),"teal")
 
 func _guard(a: Vector3, b: Vector3) -> void:
 	var length := a.distance_to(b)
@@ -468,8 +565,6 @@ func _horizon() -> void:
 	exterior.add_child(maritime_signals)
 	var twin := Node3D.new()
 	twin.name = "HesperieTower"
-	twin.position = Vector3(46,-144,-6) + Vector3(-0.8,-1.8,0.2)
-	twin.rotation_degrees.z = 7.2
 	exterior.add_child(twin)
 	TowerExterior.add_hesperie(twin)
 	# Only this active sport storey is hollow. Lower terraces and the shaft
@@ -483,7 +578,7 @@ func _horizon() -> void:
 		weather.sample_world(0.0,"aftermath",true)
 
 func advance_weather(delta: float, reduced: bool) -> void:
-	if is_instance_valid(weather):
+	if _damaged and is_instance_valid(weather):
 		weather_clock += delta
 		weather.sample_world(weather_clock,"aftermath",reduced)
 		maritime_signals.sample(weather_start+weather_clock,weather.wind_level(),reduced)

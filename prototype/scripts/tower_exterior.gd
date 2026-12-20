@@ -4,6 +4,7 @@ extends Node3D
 
 const GLASS = preload("res://shaders/hotel_glass.gdshader")
 const HOTEL_FONT = preload("res://assets/fonts/OpenSans-CondBold.ttf")
+const Coast = preload("res://scripts/nacre_prologue_coast.gd")
 const Dimensions = preload("res://scripts/tower_dimensions.gd")
 const ROOF := Dimensions.ROOF_Y
 const HINGE := Dimensions.HESPERIE_HINGE
@@ -128,6 +129,8 @@ func _glazing(tower: StringName, bottom: float, top: float, origin: Vector3) -> 
 		var glass := ShaderMaterial.new()
 		glass.shader = GLASS
 		glass.set_shader_parameter("row_offset", (low + high) * 0.5 - floor_line)
+		glass.set_shader_parameter("height_above_tide", floor_line - Coast.Island.SEA_Y - Coast.LOW_OFFSET)
+		glass.set_shader_parameter("surge_limit", Coast.CREST_RISE)
 		glass.set_shader_parameter("storey_pitch", Dimensions.floor_y(first + 1) - floor_line)
 		glass.set_shader_parameter("aube_glass", tower == &"aube")
 		body.material_override = glass

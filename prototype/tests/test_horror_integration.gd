@@ -30,6 +30,7 @@ func _run() -> void:
 	_check(mission.horror.elapsed == 0.0 and not _visible(), "The arrival ran early horror before player control.")
 	mission._finish_arrival()
 	_disable_ticks()
+	await _last_guest()
 	await _pose(29)
 	_check(mission._horror_line_of_sight(29), "Suite review pose is obstructed by a physical collider.")
 	var before: Dictionary = _mission_facts()
@@ -187,6 +188,41 @@ func _run() -> void:
 			push_error(message)
 		print("FAIL horror_integration: %d failures / %d checks" % [failures.size(),checks])
 		quit(1)
+
+func _last_guest() -> void:
+	var damage = mission.world.tsunami_damage
+	var actor = mission.player
+	actor.teleport_to_floor(30)
+	actor.position = Vector3(-3.9,36.06,-3.3)
+	actor.camera.look_at(damage.reservation.global_position)
+	_silence()
+	await physics_frame
+	var initial := _mission_facts()
+	var saved := FileAccess.get_file_as_bytes(SAVE)
+	_check(mission._horror_line_of_sight(30), "Le carnet des réservations est masqué.")
+	_tick(1.0)
+	_check(not damage.plate.visible and "12 COUVERTS" in damage.reservation.text, "Le couvert est apparu sous les yeux du joueur.")
+	actor.camera.look_at(Vector3(7,37.68,0))
+	mission.radio.submit("ALPHA", "Contrôle", 5.0, 0)
+	_tick(2.0)
+	_check(not damage.plate.visible, "La scène interrompt une transmission.")
+	_silence()
+	_tick(0.7)
+	_check(not damage.plate.visible, "Un regard trop bref a déclenché la scène.")
+	_tick(0.7)
+	_check(damage.plate.is_visible_in_tree() and "13 COUVERTS" in damage.reservation.text, "Un couvert manque au retour du joueur.")
+	var cue: int = mission.horror.cue_serial
+	actor.camera.look_at(damage.reservation.global_position)
+	_tick(3.0)
+	_check(cue == 1 and mission.horror.cue_serial == cue, "La réservation rejoue son signal.")
+	_check(initial == _mission_facts() and saved == FileAccess.get_file_as_bytes(SAVE), "Le dernier service modifie la mission.")
+	mission.horror.reset([30])
+	mission.horror_cue_serial = 0
+	_tick(1.0)
+	actor.camera.look_at(Vector3(7,37.68,0))
+	_tick(2.0)
+	_check(not damage.plate.visible and mission.horror.cue_serial == 0, "La reprise rejoue un souvenir du restaurant.")
+	mission.horror.reset()
 
 func _pose(floor_number: int) -> void:
 	mission.player.teleport_to_floor(floor_number)

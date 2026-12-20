@@ -1,0 +1,231 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,"><title>The Tower Descent · Avant et après le tsunami</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#e6eeed;background:#09151a;font:16px/1.5 system-ui,sans-serif}
+main{width:min(1360px,94%,max(700px,160vh - 465px));margin:0 auto 30px}
+header,footer,.row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+header{padding:13px 0 11px;border-bottom:1px solid #26424a}
+.brand,.floor,footer{font:600 12px/1.5 ui-monospace,monospace;text-transform:uppercase;letter-spacing:1.9px;color:#99b2b9}
+.brand{color:#dfc59c;letter-spacing:2.4px}.brand i{font-style:normal;color:#82dece;margin-right:10px}
+button,select{color:#c4d2d6;background:#10252c;border:1px solid #29424a;padding:8px 13px;border-radius:4px;cursor:pointer;font:550 14px/1.24 system-ui}
+select:hover,button:hover{background:#193840;color:white}button[aria-pressed=true]{color:#102226;background:#88e2d2;border-color:#88e2d2}
+select:focus-visible,button:focus-visible,#viewer:focus-within{outline:2px solid #ffc669;outline-offset:3px}
+nav{display:flex;gap:8px;align-items:center;margin:15px 0}
+nav select{flex:1;min-width:0;font:600 16px system-ui}
+nav button{font-size:20px;line-height:1;height:40px;width:46px;color:#92eedd}
+#counter{font:600 14px ui-monospace,monospace;letter-spacing:1px;color:#d9bd92;margin:0 6px}
+@media(max-width:680px){nav select{font-size:13px;padding:8px 4px}nav button{width:34px}#counter{font-size:11px;margin:0 2px}}
+#viewer{aspect-ratio:16/10;position:relative;overflow:hidden;background:#152830;isolation:isolate;--pos:50%}
+#viewer img{position:absolute;inset:0;display:block;width:100%;height:100%;pointer-events:none}
+#past{clip-path:inset(0 calc(100% - var(--pos)) 0 0)}
+.line{width:2px;position:absolute;left:var(--pos);top:0;bottom:0;background:#fef9eb;transform:translateX(-1px)}
+.line:after{content:"‹  ›";position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);background:#fff8e9;color:#0b2630;font:bold 22px/40px system-ui;text-align:center;border-radius:50%;width:40px;height:40px;box-shadow:0 2px 14px #0007}
+input{cursor:ew-resize;opacity:0;position:absolute;inset:0;width:100%;height:100%;margin:0;touch-action:pan-y}
+.badge{position:absolute;top:14px;left:14px;font:bold 12px/1.3 system-ui;letter-spacing:1.3px;text-transform:uppercase;padding:7px 12px;background:#071318dd;border:1px solid #bbc3c354;border-radius:2px}
+#right{left:auto;right:14px;color:#92eedd}
+.solo .line{display:none}
+.row{margin:17px 0 6px}.row div{display:flex;gap:6px;align-items:center}
+h1{font-size:clamp(20px,3vw,30px);letter-spacing:-.7px;line-height:1.25;margin:0;font-weight:600}
+.floor{color:#ffcb83;margin-right:10px;display:inline-block;vertical-align:middle;letter-spacing:1px}
+p{margin:10px 0 20px;max-width:84ch;color:#becfd2}
+footer{padding-top:14px;border-top:1px solid #284149;font-size:10px;letter-spacing:1.25px}
+@media(max-width:680px){nav{gap:4px;margin:10px 0}button{font-size:12px;padding:7px 9px}header{font-size:11px;padding:12px 0 9px}.brand{font-size:11px}.row{margin-top:12px}.badge{top:6px;left:6px;padding:4px 8px;font-size:9px}#right{right:6px}p{font-size:14px}.line:after{width:30px;height:30px;line-height:30px;font-size:18px}footer{gap:4px}}
+</style></head>
+<body><main id="stage">
+<header><span class="brand"><i>▥</i>The Tower Descent</span><span class="floor">Nacre &nbsp; / &nbsp; Avant et après le tsunami</span></header>
+<nav aria-label="Points de vue">
+<button id="prev" aria-label="Vue précédente">←</button>
+<select aria-label="Choisir le lieu" id="list"></select>
+<span id="counter"></span>
+<button id="next" aria-label="Vue suivante">→</button></nav>
+<div id="viewer"><img draggable="false" id="now" alt=""><img id="past" alt="">
+<span id="left" class="badge">Avant</span><span id="right" class="badge">Après</span>
+<div class="line" aria-hidden="true"></div><input id="scrub" aria-label="Proportion de l’image avant le tsunami" type="range" min="0" max="100" value="50"></div>
+<div class="row"><h1 aria-live="polite"><span class="floor" id="floor"></span><span id="title"></span></h1>
+<div class="split"><button data-p="100">Avant</button><button data-p="50">Comparer</button><button data-p="0">Après</button></div></div>
+<p id="caption"></p>
+<footer><span>Godot 4.7.2 &nbsp; / &nbsp; Compatibilité &nbsp; / &nbsp; 1 440 × 900</span><span id="note">Faites glisser le curseur pour comparer les deux vues</span></footer>
+</main><script>
+const slides=[
+  {
+    "floor": "A31",
+    "title": "La terrasse de la tour Aube",
+    "caption": "Les débris du toit suivent le vent. La ligne bleue reste lisible jusqu’au rappel vers le restaurant.",
+    "before": "avant-01.webp",
+    "after": "apres-01.webp"
+  },
+  {
+    "floor": "A30",
+    "title": "Le Belvédère",
+    "caption": "Les panneaux du plafond ont cédé dans l’allée. Les deux passages vers la réserve de soins restent ouverts.",
+    "before": "avant-02.webp",
+    "after": "apres-02.webp"
+  },
+  {
+    "floor": "A30",
+    "title": "Le dernier service",
+    "caption": "Une chaise s’est renversée et l’enseigne tient encore par un côté. Le service du soir s’est arrêté avant le dernier couvert.",
+    "before": "avant-03.webp",
+    "after": "apres-03.webp"
+  },
+  {
+    "floor": "A30",
+    "title": "La baie est",
+    "caption": "Un câble pend au-dessus de la baie. La bande orange au sol ramène au treuil, à droite du puits.",
+    "before": "avant-04.webp",
+    "after": "apres-04.webp"
+  },
+  {
+    "floor": "A29",
+    "title": "La galerie ouest",
+    "caption": "Un seul circuit éclaire encore les portes de l’hôtel. Les marques au sol tournent vers la suite 12903.",
+    "before": "avant-05.webp",
+    "after": "apres-05.webp"
+  },
+  {
+    "floor": "A29",
+    "title": "Le seuil de la 12903",
+    "caption": "Quelqu’un a laissé une valise ouverte devant la troisième porte. Les empreintes entrent dans la chambre.",
+    "before": "avant-06.webp",
+    "after": "apres-06.webp"
+  },
+  {
+    "floor": "A29",
+    "title": "Les suites de Nacre",
+    "caption": "Les débris de la tête de lit côtoient une valise. Aucune empreinte ne revient dans le couloir.",
+    "before": "avant-07.webp",
+    "after": "apres-07.webp"
+  },
+  {
+    "floor": "A28",
+    "title": "Les bureaux Pélagos",
+    "caption": "La lumière des écrans permet encore de distinguer les dossiers tombés au sol et les lames du store arraché.",
+    "before": "avant-08.webp",
+    "after": "apres-08.webp"
+  },
+  {
+    "floor": "A27",
+    "title": "Le jardin des Marées",
+    "caption": "La guirlande et les oiseaux en papier penchent au-dessus du tapis. Les deux petites tours de cubes n’ont pas résisté.",
+    "before": "avant-09.webp",
+    "after": "apres-09.webp"
+  },
+  {
+    "floor": "A26",
+    "title": "Les bains suspendus",
+    "caption": "Une canalisation a lâché au-dessus du bassin. Des lattes flottent au milieu des bains.",
+    "before": "avant-10.webp",
+    "after": "apres-10.webp"
+  },
+  {
+    "floor": "A25",
+    "title": "La maintenance",
+    "caption": "Une tôle couvre les armoires du refuge pour détourner les fuites. Le couloir de retour reste libre.",
+    "before": "avant-11.webp",
+    "after": "apres-11.webp"
+  },
+  {
+    "floor": "A24",
+    "title": "Le centre de congrès",
+    "caption": "Le portique des projecteurs ne tient plus que d’un côté. La salle de conférence a gardé ses rangées de sièges.",
+    "before": "avant-12.webp",
+    "after": "apres-12.webp"
+  },
+  {
+    "floor": "A23",
+    "title": "La sculpture de Nacre",
+    "caption": "La jauge de marée en pierre a basculé. Son socle couché oblige à passer par l’allée centrale.",
+    "before": "avant-13.webp",
+    "after": "apres-13.webp"
+  },
+  {
+    "floor": "A22",
+    "title": "Les vitrines",
+    "caption": "Au-dessus des présentoirs, il ne reste que l’armature du lustre. Les éclats jonchent le sol.",
+    "before": "avant-14.webp",
+    "after": "apres-14.webp"
+  },
+  {
+    "floor": "A21",
+    "title": "Les fourneaux",
+    "caption": "Le feu part du premier réchaud. Dans la campagne, la couverture étouffe les flammes et les traces de suie restent sur le mur.",
+    "before": "avant-15.webp",
+    "after": "apres-15.webp"
+  },
+  {
+    "floor": "A20",
+    "title": "La galerie de service",
+    "caption": "L’éclairage de secours découpe les plaques humides. Les débris se sont accumulés le long de la galerie.",
+    "before": "avant-16.webp",
+    "after": "apres-16.webp"
+  },
+  {
+    "floor": "A19",
+    "title": "La bibliothèque",
+    "caption": "Les dossiers éparpillés conduisent vers les étagères. L’eau a déformé les lattes du plafond.",
+    "before": "avant-17.webp",
+    "after": "apres-17.webp"
+  },
+  {
+    "floor": "A18",
+    "title": "Le salon du duplex",
+    "caption": "Dans le salon, les rideaux pendent encore au-dessus des éclats de verre. Le vide du duplex reste visible.",
+    "before": "avant-18.webp",
+    "after": "apres-18.webp"
+  },
+  {
+    "floor": "A17",
+    "title": "Le relais",
+    "caption": "Les câbles arrachés descendent au-dessus des baies. L’accès au relais reste dégagé.",
+    "before": "avant-19.webp",
+    "after": "apres-19.webp"
+  },
+  {
+    "floor": "A16",
+    "title": "Le mur d’escalade",
+    "caption": "Un panneau s’est détaché au-dessus du terrain. Les traces sombres sur le parquet signalent les débris avant la zone d’escalade.",
+    "before": "avant-20.webp",
+    "after": "apres-20.webp"
+  },
+  {
+    "floor": "A16",
+    "title": "La coursive",
+    "caption": "La passerelle continue a perdu six mètres de dalle. Après la vague, les garde-corps ferment le passage à pied.",
+    "before": "avant-21.webp",
+    "after": "apres-21.webp"
+  },
+  {
+    "floor": "NACRE",
+    "title": "Les façades du port",
+    "caption": "La ligne de sel et les vitres endommagées indiquent la portée de la vague. Le niveau du port reste neuf mètres au-dessus de la marée initiale.",
+    "before": "avant-22.webp",
+    "after": "apres-22.webp"
+  }
+];
+const el=id=>document.getElementById(id);
+const list=el('list');
+slides.forEach(s=>list.add(new Option(s.floor+'  ·  '+s.title)));
+list.onchange=()=>choose(list.selectedIndex);
+el('prev').onclick=()=>choose(list.selectedIndex-1);
+el('next').onclick=()=>choose(list.selectedIndex+1);
+function split(value){
+ const v=Number(value);el('scrub').value=v;el('viewer').style.setProperty('--pos',v+'%');
+ el('stage').classList.toggle('solo',v===0||v===100);
+ el('left').hidden=v<18;el('right').hidden=v>82;
+ document.querySelectorAll('[data-p]').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.p===v)));
+}
+function choose(i){
+ i=(i+slides.length)%slides.length;
+ const s=slides[i];
+ list.selectedIndex=i;
+ el('counter').textContent=String(i+1).padStart(2,'0')+' / '+slides.length;
+ el('past').src=s.before;el('now').src=s.after;
+ el('now').alt=s.title+' · Après le tsunami';el('past').alt=s.title+' · Avant le tsunami';
+ ['floor','title','caption'].forEach(key=>el(key).textContent=s[key]);
+ split(el('scrub').value);
+}
+el('scrub').oninput=e=>split(e.target.value);
+document.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>split(b.dataset.p));
+choose(2);
+</script></body></html>

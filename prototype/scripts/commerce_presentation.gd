@@ -24,7 +24,11 @@ var action_targets: Dictionary = {}
 var name_labels: Dictionary = {}
 var shutter: Node3D
 var shutter_body: StaticBody3D
+var _storm_damage := true
 var fire_group: Node3D
+var _scorch: MeshInstance3D
+var _flame := ShaderMaterial.new()
+var _fire_clock := 0.0
 var smoke_group: Node3D
 var blanket_mesh: MeshInstance3D
 var fire_light: OmniLight3D
@@ -73,11 +77,7 @@ func apply_state(value: Dictionary) -> void:
 	shutter.position.y = -8.55 if opened else -10.65
 	shutter_body.collision_layer = 0 if opened else 1
 	shutter_body.collision_mask = 0 if opened else 1
-	var contained: bool = "blanket" in last_actions
-	fire_group.visible = not contained
-	smoke_group.visible = not contained
-	blanket_mesh.visible = contained
-	fire_light.visible = not contained
+	set_tsunami_damage(_storm_damage)
 	kitchen_light.light_color = Color("a3bdb8") if "isolation" in last_actions else Color("edd3a0")
 	kitchen_light.light_energy = 0.95 if "isolation" in last_actions else 1.6
 	var online: bool = "relay" in last_actions
@@ -99,6 +99,10 @@ func advance(delta: float, player_position: Vector3, running: bool, allow_unease
 		_advance_person(id, step, player_position)
 	_update_people_labels(player_position)
 	_sample_resident(player_position, lamp_enabled)
+	if not reduced_motion and fire_group.visible:
+		_fire_clock += step
+		fire_light.light_energy = 1.1 + 0.15 * sin(_fire_clock * 7.0)
+		_flame.set_shader_parameter("clock", _fire_clock)
 	if not allow_unease:
 		remanence.hide()
 		return
@@ -112,11 +116,19 @@ func advance(delta: float, player_position: Vector3, running: bool, allow_unease
 			remanence.hide()
 	elif remanence_seen:
 		remanence.hide()
-	if not reduced_motion and fire_group.visible:
-		fire_light.light_energy = 0.8 + 0.10 * sin(Time.get_ticks_msec() * 0.007)
+
+func set_tsunami_damage(enabled: bool) -> void:
+	# A tour must not undo the player's successful fire suppression.
+	_storm_damage = enabled
+	_scorch.visible = enabled
+	var contained := "blanket" in last_actions
+	fire_group.visible = enabled and not contained
+	smoke_group.visible = fire_group.visible
+	fire_light.visible = fire_group.visible
+	blanket_mesh.visible = enabled and contained
 
 func smoke_exposure(position_value: Vector3) -> bool:
-	return chapter_active and "blanket" not in last_actions and SMOKE_BOUNDS.has_point(position_value)
+	return chapter_active and _storm_damage and "blanket" not in last_actions and SMOKE_BOUNDS.has_point(position_value)
 
 func resident_pressure(position_value: Vector3, lamp_enabled: bool) -> float:
 	if not chapter_active or "resident" in last_actions or absf(position_value.y + 12.0) > 1.0:
@@ -307,8 +319,14 @@ func _build_kitchen(parent: Node3D) -> void:
 	fire_group = Node3D.new()
 	fire_group.name = "LocalWarmerFire"
 	parent.add_child(fire_group)
-	for index in range(5):
-		_world._sphere(fire_group, Vector3(9.85 + (index % 2) * 0.18, y + 1.25 + index * 0.14, 2.0), Vector3(0.16, 0.34, 0.16), m["lit_amber"] if index % 2 else m["lit_red"])
+	_flame.shader = preload("res://shaders/warmer_fire.gdshader")
+	_flame.set_shader_parameter("field", _world.Atmosphere.WEATHER_FIELD)
+	for angle: float in [0.0, PI / 3.0, -PI / 3.0]:
+		_fire_surface(fire_group, Vector3(10, y + 1.60, 2), Vector2(1.05, 1.34), angle, _flame)
+	# Soot on the tiles survives suppression. The blanket covers the burner.
+	var soot := _flame.duplicate() as ShaderMaterial
+	soot.set_shader_parameter("soot", true)
+	_scorch = _fire_surface(parent, Vector3(11.108, y + 1.74, 2.1), Vector2(2.7, 2.4), -PI / 2.0, soot)
 	fire_light = _world._light(parent, Vector3(9.8, y + 1.9, 2.0), Color("ef9b52"), 0.9, 5.2)
 	fire_light.light_bake_mode = Light3D.BAKE_DYNAMIC
 	smoke_group = Node3D.new()
@@ -333,6 +351,19 @@ func _build_kitchen(parent: Node3D) -> void:
 	remanence.scale = Vector3(0.95, 1.05, 0.28)
 	remanence.hide()
 	_world._box(parent, Vector3(-10.3, y + 1.55, -10.0), Vector3(1.8, 3.1, 0.15), m["dark"], true)
+
+func _fire_surface(parent: Node3D, centre: Vector3, size: Vector2, angle: float, material: ShaderMaterial) -> MeshInstance3D:
+	var panel := MeshInstance3D.new()
+	var surface := QuadMesh.new()
+	surface.size = size
+	panel.mesh = surface
+	panel.material_override = material
+	panel.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	panel.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
+	panel.position = centre
+	panel.rotation.y = angle
+	parent.add_child(panel)
+	return panel
 
 func _build_refuge(parent: Node3D) -> void:
 	var y := -24.0

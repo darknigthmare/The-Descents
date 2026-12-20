@@ -22,6 +22,11 @@ var cue_serial: int = 0
 var _cue_id: String = ""
 var _cue_position: Vector3 = Vector3.ZERO
 var _last_floor: int = 31
+var _read_time := 0.0
+var _turned_time := 0.0
+var _table_seen := false
+var _table_done := false
+var guest_present := false
 var _suites_quiet: float = 0.0
 var _suites_time: float = -1.0
 var _suites_gaze: float = 0.0
@@ -46,6 +51,11 @@ func reset(visited_floors: Array = []) -> void:
 	_cue_id = ""
 	_cue_position = Vector3.ZERO
 	_last_floor = 31
+	_read_time = 0.0
+	_turned_time = 0.0
+	_table_seen = false
+	_table_done = 30 in visited_floors
+	guest_present = false
 	_suites_quiet = 0.0
 	_suites_time = -1.0
 	_suites_gaze = 0.0
@@ -81,11 +91,20 @@ func advance(delta: float, context: Dictionary) -> Dictionary:
 			_spa_wait = 0.0
 		_suites_quiet = 0.0
 		_spa_quiet = 0.0
+		_table_seen = false
+		_read_time = 0.0
+		_turned_time = 0.0
 		_last_floor = floor_number
 	var aftermath: bool = str(context.get("incident_state", "intact")) == "aftermath"
 	if floor_number == 28 and aftermath:
 		_render_trace()
 	var blocked: bool = bool(context.get("on_rope", false)) or bool(context.get("carrying", false)) or bool(context.get("hoisting", false)) or bool(context.get("incident_active", false)) or bool(context.get("radio_busy", false))
+	if floor_number == 30 and not _table_done:
+		if blocked or bool(context.get("flare_active", false)):
+			_read_time = 0.0
+			_turned_time = 0.0
+		else:
+			_advance_table(dt, context)
 	if blocked or floor_number not in [29, 28, 26]:
 		# Existing damp traces remain physical dressing during a rescue. New
 		# manifestations and their clocks yield to all operational priorities.
@@ -105,6 +124,30 @@ func advance(delta: float, context: Dictionary) -> Dictionary:
 	_frame["cue_position"] = _cue_position
 	_frame["id"] = active_id
 	return presentation()
+
+func _advance_table(dt: float, context: Dictionary) -> void:
+	# Read the service board, turn away, then find one clean place setting
+	# among the broken glasses. Both changes must happen outside the frame.
+	if dt <= 0.0:
+		return
+	var board: Vector3 = context.get("reservation", Vector3.INF)
+	if not board.is_finite() or not _nearby(context, board, 0.4, 7.5):
+		_read_time = 0.0
+		_turned_time = 0.0
+		_table_seen = false
+		return
+	if not _table_seen:
+		var reading: bool = _facing(context, board) > 0.91 and context.get("line_of_sight", false)
+		_read_time = _read_time + dt if reading else 0.0
+		_table_seen = _read_time >= 0.55
+		return
+	_turned_time = _turned_time + dt if context.get("table_unseen", false) else 0.0
+	if _turned_time < 1.1:
+		return
+	guest_present = true
+	_table_done = true
+	_cue("last_guest", board)
+	_frame = _empty_frame()
 
 func _advance_suites(dt: float, context: Dictionary) -> void:
 	if _suites_consumed:

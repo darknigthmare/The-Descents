@@ -25,6 +25,7 @@ const CoastalScope = preload("res://scripts/coastal_scope.gd")
 var coastal_scope: Control
 const Interface = preload("res://content/a16/interface.gd")
 var architecture: Node3D
+var _damaged := true
 var player: CharacterBody3D
 var mission: Node3D
 var ui: CanvasLayer
@@ -36,6 +37,13 @@ var step_sound := AudioStreamPlayer.new()
 var cue := AudioStreamPlayer.new()
 var step_distance := 0.0
 
+func set_tsunami_damage(enabled: bool) -> void:
+	_damaged = enabled
+	if is_instance_valid(architecture):
+		architecture.set_tsunami_damage(enabled)
+	if is_instance_valid(mission):
+		mission.visible = enabled
+
 func _ready() -> void:
 	checkpoint_path = Pointage.path_for(campaign_key)
 	checkpoint = Pointage.load_checkpoint(checkpoint_path)
@@ -43,11 +51,13 @@ func _ready() -> void:
 		comfort = Preferences.load_settings()
 	comfort = Preferences.normalize(comfort)
 	architecture = Architecture.new()
+	architecture.set_tsunami_damage(_damaged)
 	architecture.weather_start = exterior_time
 	add_child(architecture)
 	player = Explorer.new()
 	add_child(player)
 	mission = Intervention.new()
+	mission.visible = _damaged
 	add_child(mission)
 	ui = Interface.new()
 	add_child(ui)

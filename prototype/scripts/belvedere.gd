@@ -4,6 +4,7 @@ const Batches = preload("res://scripts/fixture_batches.gd")
 const CACHE := Vector3(-36, 0, -4.5)
 const SIDES := [-1.0, 1.0]
 var _parts := Batches.new()
+var _service := Batches.new()
 var _solid := StaticBody3D.new()
 var _finishes: Dictionary
 
@@ -35,6 +36,10 @@ func build(world: Node3D, y: float) -> void:
 		for j in range(-5,6):
 			_parts.box("port",bench + Vector3(-0.52,1.05,j*0.8), Vector3(0.22,0.62,0.76))
 	_parts.flush(self, _finishes)
+	var service := Node3D.new()
+	service.name = "TableService"
+	add_child(service)
+	_service.flush(service, _finishes)
 	for slab in get_parent().get_children():
 		if slab is MeshInstance3D and slab.material_override == _finishes.stone and slab.position.y < y:
 			slab.material_override = _floor_material()
@@ -48,7 +53,7 @@ func _block(finish: String, p: Vector3, size: Vector3) -> void:
 	collider.position = p
 	_solid.add_child(collider)
 
-func _sign(text: String, pos: Vector3, scale_m: float, yaw := 0.0) -> void:
+func _sign(text: String, pos: Vector3, scale_m: float, yaw := 0.0, holder: Node3D = self) -> void:
 	var sign_node := Label3D.new()
 	sign_node.text = text
 	sign_node.font = preload("res://assets/fonts/OpenSans-CondBold.ttf")
@@ -59,7 +64,7 @@ func _sign(text: String, pos: Vector3, scale_m: float, yaw := 0.0) -> void:
 	sign_node.double_sided = false
 	sign_node.rotation.y = yaw
 	sign_node.position = pos
-	add_child(sign_node)
+	holder.add_child(sign_node)
 
 func _pool(p: Vector3, tint: Color, strength: float, radius: float) -> void:
 	var light := OmniLight3D.new()
@@ -115,9 +120,16 @@ func _bar() -> void:
 		var angle := i*0.108
 		var spoke := Vector3(-sin(angle), cos(angle), 0)
 		_parts.box("brass",bar+Vector3(0,3.05,-1.53)+spoke*1.25,Vector3(0.039,1.84,0.026),Basis(Vector3.BACK,angle))
-	_parts.box("brass", bar+Vector3(0,3.76,-1.46), Vector3(6.6,0.96,0.14))
-	_parts.box("dark", bar+Vector3(0,3.76,-1.38), Vector3(6.48,0.84,0.12))
-	_sign("L E   B E L V É D È R E", bar+Vector3(0,3.76,-1.3),0.60)
+	# A sign held by two brackets before the storm, then hanging by its left end.
+	var sign_board := Node3D.new()
+	sign_board.name = "BarSign"
+	sign_board.position = bar + Vector3(0,3.76,-1.46)
+	add_child(sign_board)
+	var sign_parts := Batches.new()
+	sign_parts.box("brass", Vector3.ZERO, Vector3(6.6,0.96,0.14))
+	sign_parts.box("dark", Vector3(0,0,0.08), Vector3(6.48,0.84,0.12))
+	sign_parts.flush(sign_board, _finishes)
+	_sign("L E   B E L V É D È R E", Vector3(0,0,0.16),0.60,0.0,sign_board)
 	for x in [-3.88, -2.35, 0.0, 2.35, 3.88]:
 		_parts.box("brass", bar+Vector3(x,2.01,-1.34), Vector3(0.065,2.1,0.44))
 	for row in 3:
@@ -129,10 +141,11 @@ func _bar() -> void:
 			var bottle := shelf+Vector3(i*0.24,0.045,0)
 			var glass: String = ["jade","port","green","gold"][posmod(i+row,4)]
 			var h := 0.24 + 0.027 * posmod(i*7+row,4)
-			_parts.drum(glass,bottle+Vector3.UP*h*0.5,0.14,h)
-			_parts.drum(glass,bottle+Vector3.UP*(h+0.06),0.063,0.13)
-			_parts.drum("label",bottle+Vector3.UP*0.13,0.144,0.094)
-			_parts.drum("brass",bottle+Vector3.UP*(h+0.126),0.067,0.045)
+			var shelf_stock := _parts if (i * 3 + row) % 7 == 0 else _service
+			shelf_stock.drum(glass,bottle+Vector3.UP*h*0.5,0.14,h)
+			shelf_stock.drum(glass,bottle+Vector3.UP*(h+0.06),0.063,0.13)
+			shelf_stock.drum("label",bottle+Vector3.UP*0.13,0.144,0.094)
+			shelf_stock.drum("brass",bottle+Vector3.UP*(h+0.126),0.067,0.045)
 	for x in [-3.30,-1.75,1.75,3.30]:
 		_pendant(bar+Vector3(x,2.72,0.15),0.36)
 		_pool(bar+Vector3(x,2.49,-0.26),Color("ffc280"),1.7,3.1)
@@ -235,14 +248,23 @@ func _seat(p: Vector3, back: Vector3) -> void:
 		for z in SIDES:
 			_parts.box("wood",p+Vector3(x*0.26,0.19,z*0.26),Vector3(0.054,0.38,0.054))
 
+func make_extra_setting() -> Node3D:
+	var setting := Node3D.new()
+	setting.name = "ThirteenthGuest"
+	setting.position = Vector3(-6.19,1.065,-6.61)
+	_setting(Vector3.ZERO)
+	_service.flush(setting, _finishes)
+	setting.hide()
+	return setting
+
 func _setting(p: Vector3) -> void:
-	_parts.drum("brass",p+Vector3.UP*0.009,0.41,0.018)
-	_parts.drum("label",p+Vector3.UP*0.024,0.38,0.018)
-	_parts.box("jade",p+Vector3.UP*0.047,Vector3(0.116,0.026,0.263))
+	_service.drum("brass",p+Vector3.UP*0.009,0.41,0.018)
+	_service.drum("label",p+Vector3.UP*0.024,0.38,0.018)
+	_service.box("jade",p+Vector3.UP*0.047,Vector3(0.116,0.026,0.263))
 	for side in SIDES:
-		_parts.box("metal",p+Vector3(0.255*side,0.011,0),Vector3(0.024,0.02,0.25))
-	_parts.drum("metal",p+Vector3(0.34,0.094,0),0.016,0.18)
-	_parts.globe("white",p+Vector3(0.34,0.20,0),0.115)
+		_service.box("metal",p+Vector3(0.255*side,0.011,0),Vector3(0.024,0.02,0.25))
+	_service.drum("metal",p+Vector3(0.34,0.094,0),0.016,0.18)
+	_service.globe("white",p+Vector3(0.34,0.20,0),0.115)
 
 # Soft contact shading for the permanent fittings in the compatibility renderer.
 # At eight texels per metre this uses one 576 × 480 single-channel texture.

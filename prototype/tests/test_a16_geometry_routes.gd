@@ -44,6 +44,23 @@ func _run() -> void:
 		_check(_has_ground(point), "Angle du plateau sans dalle %s" % point)
 	for point in [Vector2(-24.1,-20),Vector2(24.1,-20),Vector2(-2,24.1),Vector2(-2,-24.1)]:
 		_check(not _has_ground(point), "Sol hors de l’emprise de 48 m en %s" % point)
+	var debris := stage.get_node("DegatsA16") as Node3D
+	var court := stage.get_node("TerrainEtEscalade")
+	_check(debris.visible and debris.get_child_count() > 0, "Les débris du palier manquent en mission.")
+	_check(debris.find_children("*","CollisionObject3D",true,false).is_empty(), "Les débris ne doivent pas bloquer l’escorte.")
+	stage.set_tsunami_damage(false)
+	await physics_frame
+	await physics_frame
+	_check(not debris.visible and stage.get_node("CoursiveIntacte").visible, "Le palier intact conserve les débris.")
+	_path("coursive intacte", PackedVector2Array([Vector2(14,6), Vector2(14,-6)]))
+	_path("liaison transversale intacte", PackedVector2Array([Vector2(8.87,0), Vector2(23.1,0)]))
+	_path("vestiaires intacts", escort)
+	_check(not _clear(Vector2(23.66,0)), "Le garde-corps extérieur de la coursive intacte manque.")
+	stage.set_tsunami_damage(true)
+	await physics_frame
+	await physics_frame
+	_check(stage.get_node("TerrainEtEscalade") == court and stage.get_node("DegatsA16") == debris and debris.visible, "Le changement d’état a reconstruit le palier.")
+	_check(not _has_ground(Vector2(14,0)) and not _clear(Vector2(14,3.3)), "La brèche et son garde-corps ne sont pas rétablis.")
 	if _failures.is_empty():
 		print("PASS geometry routes: %d checks; full 48 m footprint, two changing-room thresholds, escort and anchor routes, six-metre open break and three closed edges." % _checks)
 	else:

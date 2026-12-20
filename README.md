@@ -1,5 +1,17 @@
 # The Tower Descent
 
+## Sur main · Avant et après le tsunami
+
+Depuis le menu, appuyez sur **V**. Parcourez les **22 vues** avec **←** et **→**. Appuyez sur **Espace** ou cliquez sur l’image pour passer d’un instant à l’autre sans déplacer la caméra. **Échap** ramène au menu. La visite est indépendante de la sauvegarde.
+
+| A30 · Le dernier service | A30 · Après le passage du typhon et de la vague |
+| --- | --- |
+| ![Bar du Belvédère, éclairé et dressé](docs/Nacre/deux-etats/avant-03.webp) | ![Enseigne de travers, câbles arrachés, table renversée et gravats dans le restaurant](docs/Nacre/deux-etats/apres-03.webp) |
+
+La mission se déroule dans les pièces endommagées, du toit A31 jusqu’au palier sportif A16. Observez le nombre de couverts au Belvédère. Dans la galerie des suites, regardez où s’arrêtent les pas mouillés.
+
+[Consulter les 22 paires de vues et réutiliser les deux états dans Godot](docs/Nacre/DEUX_ETATS.md) · [Guide du jeu](docs/Nacre/JOUER.md)
+
 ## En développement · Du toit aux suites
 
 Suivez la ligne bleue du toit jusqu’au rappel, descendez au restaurant **Le Belvédère** et choisissez entre rejoindre Ana et faire un détour par le poste de soins. La touche **M** affiche le plan de l’étage, votre cap et le prochain objectif. À l’étage inférieur, les numéros des suites et l’éclairage des galeries guident le retour vers le noyau.

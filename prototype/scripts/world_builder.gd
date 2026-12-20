@@ -4,6 +4,8 @@ class_name DescentWorld
 const Presentation = preload("res://scripts/presentation_geometry.gd")
 const Island = preload("res://scripts/nacre_island.gd")
 const PrologueCoast = preload("res://scripts/nacre_prologue_coast.gd")
+const TowerDamage = preload("res://scripts/tower_damage.gd")
+var tsunami_damage: TowerDamage
 const TowerExterior = preload("res://scripts/tower_exterior.gd")
 const CoastalSignals = preload("res://scripts/coastal_signals.gd")
 var maritime_signals: Node3D
@@ -145,6 +147,9 @@ func build(seed_value: int, floor_specs: Array, enable_continuation: bool = fals
 	atmosphere.sample_world(elapsed, incident_stage, reduced_motion)
 	prologue_coast.bind(self)
 	_build_incident_effects()
+	tsunami_damage = TowerDamage.new()
+	add_child(tsunami_damage)
+	tsunami_damage.build(self)
 	_finalize_lighting_geometry()
 	apply_incident("intact", 0.0)
 	set_rescued_people([])
@@ -195,6 +200,7 @@ func _finalize_lighting_geometry() -> void:
 	# These objects move, appear/disappear, deform, or contain animated shaders.
 	# They receive GI and cast direct shadows without becoming static voxels.
 	var dynamic_roots: Array = [twin_tower, rain, atmosphere, maritime_signals, continuation_visuals,
+		tsunami_damage, get_node("Floor30/AileOuest/TableService"), get_node("Floor30/AileOuest/BarSign"),
 		continuation_access_cover, roof_medical_group, crack_group, dust_group,
 		emergency_group, broken_connection, route_obstacle, route_markers, get_node_or_null("water"),
 		get_node_or_null("NacreSubmergedCity"),get_node_or_null("AubeExterior")]
@@ -224,6 +230,20 @@ func set_continuation_state(state: Dictionary) -> void:
 
 func sample_prologue_coast(phase: StringName, progress: float = 0.0) -> void:
 	prologue_coast.set_phase(phase, progress, reduced_motion)
+	# The front passes the base of Aube at z = 0. Seeking through the film,
+	# skipping the briefing and returning to daylight all sample the same layer.
+	var shore := prologue_coast
+	var hit := shore.phase == PrologueCoast.WAVE and PrologueCoast.front_position(shore.progress) <= 0.0
+	set_tsunami_damage(shore.phase == PrologueCoast.AFTERMATH or hit)
+
+func set_tsunami_damage(enabled: bool) -> void:
+	if tsunami_damage.visible == enabled:
+		return
+	tsunami_damage.set_damage(enabled)
+	if is_instance_valid(continuation_visuals):
+		continuation_visuals.set_tsunami_damage(enabled)
+	if is_instance_valid(commerce_visuals):
+		commerce_visuals.set_tsunami_damage(enabled)
 
 func hide_roof_deployment() -> void:
 	for group: Array in [helicopters, alpha_roof_members, bravo_roof_members, bravo_members, arrival_wash]:

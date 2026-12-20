@@ -4,6 +4,8 @@
 
 Consulter [les skills partagés](.ai-tools/SHARED_SKILLS.md) et sélectionner ceux qui correspondent au travail en cours. Les documents du jeu, le moteur et les tests existants définissent les comportements du projet.
 
+Pour les livraisons de ce dépôt, l’utilisateur souhaite publier sur `main` de `darknigthmare/The-Descents`. Vérifier la révision distante après la publication. Dans chaque bilan, donner les chiffres de progression, le pourcentage du périmètre mesuré et une suggestion de jeu pertinente.
+
 <!-- BEGIN:assistant-skills -->
 ## Compétences de projet
 

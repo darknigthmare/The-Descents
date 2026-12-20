@@ -4,7 +4,21 @@
 
 **[Jouer en ligne](https://darknigthmare.github.io/The-Descents/)** · [Télécharger Windows, le Web local ou les sources](https://github.com/darknigthmare/The-Descents/releases/tag/nacre-6)
 
-La version locale en développement ajoute le plan d’intervention, le balisage du toit, le restaurant réaménagé et les nouvelles galeries. Les liens ci-dessus pointent vers l’édition publique Nacre 6.
+La version de développement sur `main` ajoute le plan d’intervention et la visite de la tour avant et après le tsunami. Les liens ci-dessus pointent vers l’édition publique Nacre 6.
+
+## Comparer les pièces sans toucher à la sauvegarde
+
+Dans le menu principal, choisissez **Avant / après le tsunami** ou appuyez sur **V**. La visite commence la veille du typhon.
+
+| Commande | Effet |
+| --- | --- |
+| **Espace** ou clic sur la vue | Alterner entre les deux états en gardant exactement le même cadrage. |
+| **←** et **→** ou boutons à l’écran | Parcourir les 22 vues des 16 secteurs jouables et du port. L’état choisi reste affiché. |
+| **Échap** | Revenir au menu sans lancer d’intervention ni écrire de sauvegarde. |
+
+Pour voir la rupture de la coursive, appuyez deux fois sur **←** depuis la terrasse, puis sur **Espace**. Pendant la mission, ce passage demande une traversée sécurisée. La version intacte sert à la visite et aux scènes qui précèdent le désastre.
+
+Une fois sur place au Belvédère, prenez le temps de lire la réservation, poursuivez votre chemin et revenez sur vos pas.
 
 ## Démarrer
 

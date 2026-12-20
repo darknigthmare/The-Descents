@@ -4,6 +4,7 @@ class_name DescentFrontend
 signal start_requested(seed_value: int)
 signal continue_requested
 signal prologue_requested
+signal comparison_requested
 signal replay_requested
 signal help_requested
 signal setting_changed(setting: String, value: Variant)
@@ -21,6 +22,7 @@ const TEAL: Color = Color("7caeb5")
 const MAIN_DESIGN_SIZE := Vector2(1440, 900)
 
 var start_button: Button
+var comparison_button: Button
 var continue_button: Button
 var seed_input: SpinBox
 var options: Control
@@ -169,6 +171,11 @@ func _build_main() -> void:
 	coordinates.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	coordinates.add_theme_constant_override("line_spacing",7)
 	_place(coordinates,Vector2(1040,46),Vector2(320,65))
+	comparison_button = _button("V    AVANT / APRÈS LE TSUNAMI", func(): comparison_requested.emit(), true)
+	comparison_button.custom_minimum_size = Vector2(335, 48)
+	comparison_button.add_theme_font_size_override("font_size", 22)
+	comparison_button.add_theme_stylebox_override("normal", _flat(Color("091a22de"), GOLD, 2))
+	_place(comparison_button, Vector2(1025, 632), Vector2(335, 48))
 	progress_label = _label("",15,GOLD)
 	progress_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	_place(progress_label,Vector2(855,722),Vector2(505,28))
@@ -456,6 +463,10 @@ func _unhandled_key_input(event: InputEvent) -> void:
 	if is_instance_valid(help_overlay) and help_overlay.visible:
 		return
 	if not is_visible_in_tree():
+		return
+	if not has_modal() and event is InputEventKey and event.keycode == KEY_V and event.pressed and not event.echo and not event.is_command_or_control_pressed():
+		get_viewport().set_input_as_handled()
+		comparison_requested.emit()
 		return
 	if event.is_action_pressed("ui_cancel") and has_modal():
 		close_modals()

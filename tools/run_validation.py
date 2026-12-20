@@ -19,7 +19,7 @@ REQUIRED = {
     "cinematic_integration", "field_props", "world_presentation", "arrival_staging", "field_integration",
     "rescue_presentation", "comfort", "atmosphere",
     "mission_dossier", "epilogue", "epilogue_integration",
-    "horror", "horror_integration",
+    "horror", "horror_integration", "tsunami_damage", "tour_comparison", "a16_geometry_routes",
     "rope_traversal", "vertical_routes", "traversal_integration",
     "continuation", "continuation_integration", "continuation_routes",
     "equipment", "equipment_integration", "lighting_v011", "surface_materials_v011", "rescue_assets_v011",

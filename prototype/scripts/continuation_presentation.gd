@@ -19,6 +19,8 @@ var paths: Array = []
 var path_indices: Array[int] = [0, 0]
 var arrived: Array[bool] = [false, false]
 var walk_clocks: Array[float] = [0.0, 0.0]
+var sculpture: Node3D
+var diversion: Label3D
 var duo_interaction: Node3D
 var visual_instruction: Label3D
 var remanence: Node3D
@@ -222,6 +224,12 @@ func _build_congress(parent: Node3D) -> void:
 	var congress_sign: Label3D = _world._label(parent, Vector3(-7.3, 3.6, 10.5), "NACRE\nCENTRE DE CONGRÈS", 52, Color("d4d9cf"), 0.010, false)
 	congress_sign.double_sided = false
 
+func set_tsunami_damage(enabled: bool) -> void:
+	# Rotate the plinth with its single collider, keeping it on the slab.
+	sculpture.position.y = -5.45 if enabled else -3.95
+	sculpture.rotation.x = 0.0 if enabled else -PI/2
+	diversion.visible = enabled
+
 func _build_exhibition(parent: Node3D) -> void:
 	var m: Dictionary = _world.materials
 	var model: Node3D = _world._interaction(parent, Vector3(7.4, -6.0, -6.3), "continuation_evidence", "continuation_model_23", 23, "Maquette des souterrains de Nacre", "Sous les deux tours, la coupe d’origine montre un ancien bassin et des galeries absentes du plan touristique actuel. Le socle de la maquette a été modifié après l’ouverture du complexe.")
@@ -245,17 +253,35 @@ func _build_exhibition(parent: Node3D) -> void:
 	_world._box(photo, Vector3(0, 2.46, -0.17), Vector3(3.5, 0.13, 0.03), m["metal"])
 	var photo_caption: Label3D = _world._label(photo, Vector3(0, 2.87, -0.18), "LES ANCIENS BAINS — NACRE, 1964", 23, Color("e0e7d8"), 0.0057, false)
 	photo_caption.rotation.y = PI
-	photo.rotation.y = PI
-	_world._label(parent, Vector3(-7.3, -2.4, 10.8), "HISTOIRE DE NACRE", 55, Color("e1d5b9"), 0.012, false)
+	_world._label(parent, Vector3(-7.3, -2.4, 10.8), "HISTOIRE DE NACRE", 55, Color("e1d5b9"), 0.012, false).rotation.y = PI
 	# A fallen sculpture is a readable diversion, well away from the rope lip.
-	var sculpture: Node3D = Node3D.new()
+	sculpture = Node3D.new()
 	sculpture.name = "FallenTidalSculpture"
 	parent.add_child(sculpture)
 	sculpture.position = Vector3(9.0, -5.45, 5.6)
 	sculpture.rotation.y = 0.45
-	_world._box(sculpture, Vector3.ZERO, Vector3(1.8, 1.1, 4.1), m["metal"], true)
-	_world._cylinder(sculpture, Vector3(0.4, 1.0, -0.5), 0.48, 1.15, m["gold"])
-	_world._label(parent, Vector3(7.4, -3.2, 3.6), "PASSAGE PAR L’ALLÉE CENTRALE", 24, Color("dfc48d"), 0.0055, true)
+	sculpture.set_meta(&"descent_gi_policy", "dynamic")
+	_world._box(sculpture, Vector3.ZERO, Vector3(1.8, 1.1, 4.1), m["stone"], true)
+	# Tide gauge inlaid into the monolith. Its whole dial turns face up
+	# with the base, leaving the same single collider in both poses.
+	for side: float in [-1.0, 1.0]:
+		_world._box(sculpture, Vector3(side * 0.82, 0.565, 0), Vector3(0.032, 0.032, 3.94), m["gold"])
+	for i in 3:
+		var ring := MeshInstance3D.new()
+		var band := TorusMesh.new()
+		band.inner_radius = 0.63 - 0.15 * i
+		band.outer_radius = band.inner_radius + 0.055
+		band.rings = 40
+		band.ring_segments = 8
+		ring.mesh = band
+		ring.material_override = m["gold"] if i != 1 else m["metal"]
+		ring.position = Vector3(0, 0.58, 0.51)
+		sculpture.add_child(ring)
+	_world._sphere(sculpture, Vector3(0, 0.59, 0.51), Vector3(0.235, 0.13, 0.235), m["lit_blue"])
+	for tick in 14:
+		var width := 0.60 if tick % 4 == 0 else 0.27
+		_world._box(sculpture, Vector3(0, 0.56, -1.78 + tick * 0.11), Vector3(width, 0.026, 0.024), m["gold"])
+	diversion = _world._label(parent, Vector3(7.4, -3.2, 3.6), "PASSAGE PAR L’ALLÉE CENTRALE", 24, Color("dfc48d"), 0.0055, true)
 	var terminal: Node3D = _world._interaction(parent, Vector3(7.0, -6.0, 9.0), "continuation_finish", "continuation_terminal_23", 23, "Relais d’exposition", "Transmettre le compte rendu de la reconnaissance après l’accueil du groupe au refuge et l’examen des deux pièces historiques.")
 	_world._box(terminal, Vector3(0, 0.9, 0), Vector3(1.5, 1.8, 0.75), m["metal"], true)
 	_world._box(terminal, Vector3(0, 1.3, -0.4), Vector3(1.1, 0.5, 0.04), m["lit_green"])

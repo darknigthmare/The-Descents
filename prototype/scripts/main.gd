@@ -51,6 +51,7 @@ var blank_preview: bool = false
 var player: CharacterBody3D
 var scope_from_lookout := false
 var coastal_scope: Control
+var comparison: Control
 var hud: CanvasLayer
 var menu_camera: Camera3D
 var world_data: Dictionary = {}
@@ -140,6 +141,7 @@ func _ready() -> void:
 	hud.setting_changed.connect(_setting_changed)
 	hud.replay_intro_requested.connect(_start_studio_intro)
 	hud.menu.prologue_requested.connect(_replay_deployment)
+	hud.menu.comparison_requested.connect(_open_comparison)
 	hud.cinematic_skip_requested.connect(_skip_cinematic)
 	hud.epilogue_replay_requested.connect(_replay_epilogue)
 	hud.descent_requested.connect(_begin_continuation)
@@ -153,6 +155,31 @@ func _ready() -> void:
 		_start_studio_intro()
 	else:
 		_prepare_menu()
+
+func _open_comparison() -> void:
+	if started or boot_playing or is_instance_valid(comparison) or not hud.menu.is_visible_in_tree() or hud.menu.has_modal() or hud.help_panel.visible:
+		return
+	var focus := get_viewport().gui_get_focus_owner()
+	var processing := world.is_processing()
+	var disabled := get_viewport().disable_3d
+	# Keep the menu's exact checkpoint, camera and focus. Only the independent
+	# survey viewport needs to draw while browsing the tower.
+	world.set_process(false)
+	get_viewport().disable_3d = true
+	hud.menu.hide()
+	comparison = preload("res://scripts/tour_comparison.gd").new()
+	comparison.closed.connect(func():
+		comparison.queue_free()
+		comparison = null
+		get_viewport().disable_3d = disabled
+		world.set_process(processing)
+		hud.menu.show()
+		if is_instance_valid(focus) and focus.is_visible_in_tree():
+			focus.grab_focus()
+		else:
+			hud.menu.focus_primary()
+	, CONNECT_ONE_SHOT)
+	hud.root.add_child(comparison)
 
 func _prepare_menu() -> void:
 	_clear_prologue()
@@ -667,7 +694,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		_open_journal()
 
 func _process(delta: float) -> void:
-	if paused:
+	if paused or is_instance_valid(comparison):
 		return
 	if epilogue_playing:
 		_process_epilogue(delta)
@@ -997,7 +1024,13 @@ func _process_horror(delta: float, floor_number: int) -> void:
 		"lamp_enabled": player.lamp_enabled, "flare_active": flare_time > 0,
 		"reduced_motion": reduced_motion
 	}
+	var damage = world.tsunami_damage
+	if floor_number == 30 and damage.visible:
+		context["reservation"] = damage.reservation.global_position
+		context["table_unseen"] = (not player.camera.is_position_in_frustum(damage.reservation.global_position)
+			and not player.camera.is_position_in_frustum(damage.plate.global_position))
 	var frame: Dictionary = horror.advance(delta, context)
+	damage.set_guest(horror.guest_present)
 	horror_visuals.sample(frame, reduced_motion)
 	var serial: int = int(frame.get("cue_serial", 0))
 	if serial > horror_cue_serial:
@@ -1010,9 +1043,13 @@ func _process_horror(delta: float, floor_number: int) -> void:
 			audio_horror.stop()
 
 func _horror_line_of_sight(floor_number: int) -> bool:
-	if floor_number not in [29, 26]:
+	if floor_number not in [30, 29, 26]:
 		return true
 	var target: Vector3 = (Horror.SUITES_POSITION + Vector3(0, 1.15, 0)) if floor_number == 29 else (Horror.SPA_POSITION + Vector3(0, 1.2, 0))
+	if floor_number == 30:
+		target = world.tsunami_damage.reservation.global_position
+		if player.camera.global_position.distance_squared_to(target) > 64.0:
+			return false
 	var query: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(player.camera.global_position, target, 1, [player.get_rid()])
 	return get_world_3d().direct_space_state.intersect_ray(query).is_empty()
 

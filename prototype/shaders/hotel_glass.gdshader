@@ -6,6 +6,9 @@ render_mode cull_back, diffuse_burley, specular_schlick_ggx;
 uniform float row_offset = 0.0;
 uniform float storey_pitch = 4.0;
 uniform bool aube_glass = false;
+uniform bool storm_damage = false;
+uniform float height_above_tide = 0.0;
+uniform float surge_limit = 96.0;
 varying vec3 tower_position;
 varying vec3 tower_normal;
 
@@ -40,5 +43,21 @@ void fragment() {
 	if (abs(tower_normal.y) > 0.8) { ALBEDO = vec3(0.15, 0.17, 0.17); glow = 0.0; }
 	METALLIC = mix(0.36, 0.57, open_glass);
 	ROUGHNESS = mix(0.58, 0.22, open_glass);
+	if (storm_damage && abs(tower_normal.y) < 0.8) {
+		// Dark interiors behind washed-out panes, with a ragged mineral line
+		// measured above the ordinary tide on the stationary lower shaft.
+		float height = tower_position.y + height_above_tide;
+		float splash = surge_limit * (0.73 + 0.15 * sin(side * 0.09) + 0.07 * room_code(vec2(cell.x, 3.0)));
+		float inundated = 1.0 - smoothstep(splash - 6.0, splash, height);
+		float damage = room_code(cell + vec2(3.0, 7.0));
+		float broken = step(0.94 - inundated * 0.56, damage) * open_glass;
+		float tooth = step(0.19 * room_code(vec2(floor(pane.x * 17.0), cell.y)), min(pane.y - 0.18, 0.93 - pane.y));
+		ALBEDO *= 1.0 - 0.77 * inundated;
+		ALBEDO = mix(ALBEDO, vec3(0.011, 0.016, 0.019), broken * tooth);
+		ALBEDO += vec3(0.11, 0.092, 0.068) * (1.0 - smoothstep(0.1, 2.0, abs(height - splash + 4.0)));
+		ROUGHNESS = mix(ROUGHNESS, 0.92, max(inundated, broken));
+		METALLIC *= 1.0 - broken;
+		glow *= (1.0 - inundated) * (1.0 - broken) * step(0.53, damage);
+	}
 	EMISSION = glow * vec3(0.26, 0.138, 0.055);
 }
