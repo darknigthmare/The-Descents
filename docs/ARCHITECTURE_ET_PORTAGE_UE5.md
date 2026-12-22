@@ -22,7 +22,9 @@ La scène d'entrée `prototype/scenes/main.tscn` instancie le contrôleur princi
 | `collapse_director.gd` | Phases et durées de l’incident, transitions et restauration de ses états stables |
 | `radio_director.gd` | File de sous-titres ordinaires, priorité des alertes et historique borné des transmissions |
 | `save_store.gd` | Schéma 3, migration stricte en lecture des schémas 1 et 2, progression et données radio, remplacement contrôlé du checkpoint |
-| `cinematic_director.gd` | Échantillonnage du prologue de 15 s et de l’arrivée de 28 s, quatre plans, quatre repères de communication, contexte du menu |
+| `cinematic_director.gd` | Échantillonnage du prologue de 15 s et de l’arrivée de 28 s, plan-séquence depuis la cabine, quatre repères de communication, contexte du menu |
+| `arrival_lookout.gd` | Regard libre pendant l’arrivée, quatre signaux de détresse, bilan et récompense |
+| `figure_head.gd`, `figure_gaze.gd` | Visages des personnes nommées ; regard vers Alex et clignements |
 | `frontend_menu.gd` | Accueil, reprise, nouveau déploiement confirmé, dossier et réglages de confort |
 | `cinematic_overlay.gd` | Cartons, bandes, sous-titres et commande de passage des séquences |
 | `preferences_store.gd` | Préférences booléennes validées, indépendantes de la mission et chargées avant le prologue |

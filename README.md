@@ -371,7 +371,7 @@ La signature de quinze secondes présente la couronne adaptée au littoral et au
 
 L’accueil montre le monde 3D au dernier point sûr : approche, toit, restaurant, suites, archives, jardin, spa ou refuge. La disposition, l’incident et les réceptions médicales correspondent à la sauvegarde. Attendre dans ce menu ne consomme ni ressources ni temps d’intervention.
 
-L’arrivée en quatre plans dure vingt-huit secondes. Deux hélicoptères approchent, se posent, ouvrent leurs portes et déposent leurs équipes. Les six membres de toit gagnent leurs postes. Pause, passage et reprise du point initial convergent vers le même état de mission.
+L’arrivée dure vingt-huit secondes et se vit depuis la cabine : quatre signaux de détresse sont à repérer sur les façades. Deux hélicoptères approchent, se posent, ouvrent leurs portes et déposent leurs équipes. Les six membres de toit gagnent leurs postes. Pause, passage et reprise du point initial convergent vers le même état de mission.
 
 ## Horreur progressive conservée depuis la v0.8
 

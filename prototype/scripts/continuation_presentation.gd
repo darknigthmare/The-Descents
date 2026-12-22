@@ -155,7 +155,7 @@ func _build_escort() -> void:
 		body.add_child(collider)
 		add_child(body)
 		body.global_position = STARTS[index]
-		var figure: Node3D = _world._human(body, Vector3.ZERO, _world.materials["green"] if index == 0 else _world.materials["cream"], false)
+		var figure: Node3D = _world._human(body, Vector3.ZERO, _world.materials["green"] if index == 0 else _world.materials["cream"], false, "duo_a" if index == 0 else "duo_b")
 		figure.rotation.y = PI
 		people.append(body)
 		figures.append(figure)

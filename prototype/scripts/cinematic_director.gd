@@ -4,6 +4,11 @@ class_name DescentCinematicDirector
 ## A sampled timeline. No Tween owns mission state or saves a transient camera.
 const BOOT_DURATION: float = 15.0
 const ARRIVAL_DURATION: float = 28.0
+const ALPHA_MARK := Vector3(-6,43.35,-6)
+const SEAT := Vector3(0.44,1.22,-1.18)
+const DOORWAY := Vector3(0.70,1.22,0.38)
+const STEP := Vector3(3.1,0.42,0.42)
+const FACADE := Vector3(-5,32,30)
 const STUDIO: String = "Darknigthmare Kingdoms Games Productions"
 const ARRIVAL_CUES: Array = [
 	{"at": 0.6, "speaker": "HÉLIX 2  /  APPROCHE NACRE", "message": "Nacre en vue. Le phare émerge au nord-ouest. La marina est inondée. Les deux tours sont toujours debout.", "duration": 6.4},
@@ -81,26 +86,26 @@ func camera_sample(reduced_motion: bool = false, landing: Vector3 = Vector3(7,43
 			return {"position": Vector3(-900,-488,1010).lerp(Vector3(-600,-482,760), skim), "target": Vector3(-270,-338,-225), "fov": 46.0}
 		var rise := smoothstep(-0.35, 1.0, (elapsed - 8.0) / 7.0)
 		return {"position": Vector3(-520,-440,720).lerp(Vector3(-600,-240,810), rise), "target": Vector3(-290,-285,-215).lerp(Vector3(-290,-262,-215), rise), "fov": 52.0}
-	var shot: int = mini(3, int(elapsed / 7.0))
-	var local: float = clampf((elapsed - shot * 7.0) / 7.0, 0.0, 1.0)
-	var p: float = 0.5 if reduced_motion else local
-	match shot:
-		0:
-			if local < 0.5:
-				return {"position": Vector3(-300,-404,330).lerp(Vector3(-268,-380,322), p), "target": Vector3(-20,-350,0), "fov": 58.0}
-			return {"position": Vector3(-46,40,96).lerp(Vector3(-38,47,84), p), "target": Vector3(6,52,26), "fov": 52.0}
-		1:
-			return {"position": Vector3(29,45.4,33).lerp(Vector3(25,46.4,31), p), "target": Vector3(-1,46.5,2), "fov": 48.0}
-		2:
-			return {"position": Vector3(9.5,44.0,-13.5).lerp(Vector3(8.6,44.3,-13.0), p), "target": Vector3(46,43.0,-2), "fov": 46.0}
-		_:
-			if reduced_motion:
-				return {"position": Vector3(6,48,16), "target": Vector3(5,43.7,0), "fov": 62.0}
-			var glide := smoothstep(0.0, 1.0, local)
-			# Only the final moving bridge matches the player’s chosen lens.
-			# Other shots and reduced-motion fixed framing keep their authored FOV.
-			var handoff_fov: float = clampf(gameplay_fov, 65.0, 100.0) if is_finite(gameplay_fov) else 76.0
-			return {"position": Vector3(6,49,18).lerp(landing, glide), "target": Vector3(4,43.7,0).lerp(landing + facing * 10.0, glide), "fov": lerpf(62.0, handoff_fov, glide)}
+	return _alex_view(landing, facing, gameplay_fov, reduced_motion)
+
+## Alex rides in the right front seat, leaves through the starboard door and walks to
+## the command post. Reduced motion keeps two fixed places for the same period.
+func _alex_view(landing: Vector3, facing: Vector3, gameplay_fov: float, reduced_motion: bool) -> Dictionary:
+	var lens: float = clampf(gameplay_fov, 65.0, 100.0) if is_finite(gameplay_fov) else 76.0
+	if reduced_motion:
+		if elapsed < 14.0:
+			return {"position": Vector3(10,58,84), "target": Vector3(-6,30,30), "fov": 62.0}
+		return {"position": landing, "target": landing + facing * 10.0, "fov": lens}
+	var pose: Dictionary = staging_sample(elapsed)["aircraft"][0]
+	var cabin := Transform3D(Basis.from_euler(pose["rotation"]), ALPHA_MARK + (pose["offset"] as Vector3))
+	var eye: Vector3 = cabin * SEAT.lerp(DOORWAY, smoothstep(14.2, 15.8, elapsed))
+	eye = eye.lerp(cabin * STEP, smoothstep(15.7, 17.2, elapsed)).lerp(landing, smoothstep(16.6, 25.6, elapsed))
+	# South face, then the pad, then Bravo across the gap, then the post.
+	var gaze := (FACADE - eye).normalized()
+	gaze = gaze.slerp(Vector3(0.12, -0.20, -1.0).normalized(), smoothstep(7.8, 11.0, elapsed))
+	gaze = gaze.slerp(Vector3(1.0, -0.04, 0.10).normalized(), smoothstep(13.6, 16.4, elapsed))
+	gaze = gaze.slerp(facing, smoothstep(20.4, 26.0, elapsed)).normalized()
+	return {"position": eye, "target": eye + gaze * 10.0, "fov": lerpf(66.0, lens, smoothstep(21.0, 27.0, elapsed))}
 
 static func staging_sample(time: float) -> Dictionary:
 	# Absolute poses make pausing, large frames and skipping converge on one state.
@@ -109,12 +114,18 @@ static func staging_sample(time: float) -> Dictionary:
 	var aircraft: Array[Dictionary] = []
 	for index in range(2):
 		var touchdown: float = 13.4 if index == 0 else 10.8
-		var approach_end: float = 8.0 if index == 0 else 6.5
+		var approach_end: float = 11.0 if index == 0 else 6.5
 		var start: Vector3 = Vector3(-34,28,110) if index == 0 else Vector3(65,36,130)
 		var hover: Vector3 = Vector3(0,5.6,8.0)
 		var cruise: float = smoothstep(0.0, approach_end, t)
 		var descent: float = smoothstep(approach_end, touchdown, t)
 		var offset: Vector3 = start.lerp(hover, cruise) if t < approach_end else hover.lerp(Vector3.ZERO, descent)
+		if index == 0:
+			# Alpha slows along the south face so that its signals can be read,
+			# then crosses the parapet and settles on the pad.
+			offset = start.lerp(Vector3(-2,9,74), smoothstep(0.0, 7.4, t))
+			var inbound: float = smoothstep(7.4, 12.4, t)
+			offset = Vector3(offset.x * (1.0 - inbound), offset.y * (1.0 - smoothstep(7.4, touchdown, t)), offset.z * (1.0 - inbound))
 		var banking: float = sin(cruise * PI) * (1.0 - descent)
 		var rotation: Vector3 = Vector3(-0.075 * (1.0 - descent), 0.12 * banking * (-1.0 if index == 0 else 1.0), 0.06 * banking)
 		var door_open: float = smoothstep(touchdown + 0.4, touchdown + 2.6, t)

@@ -8,11 +8,13 @@ const STEEL := Color("9facb3")
 const TAPE := Color("f5ed9b")
 const SHELL := Color("e6e5d6")
 const SKIN := Color("bd8c70")
-const HAIR := Color("372722")
 const SALVAGE := Color("d95629")
 const SIDES := [-1.0,1.0]
 const STEPS := 16
+const HEAD := Vector3(0,1.555,-0.008)
+const NECK := Vector3(0,1.57,0.02)
 
+var _bare := SKIN
 var _cube := BoxMesh.new().get_mesh_arrays()
 var _round: Array
 var _vertices := PackedVector3Array()
@@ -32,13 +34,20 @@ func _init() -> void:
 	preload("res://scripts/surface_materials.gd").add_grain(_fabric, false)
 
 # One palette per outfit. No material or mesh allocations while animating.
-func build(cloth: Color, crew: bool) -> Dictionary:
+func build(cloth: Color, crew: bool, person := "") -> Dictionary:
+	_bare = Color(preload("res://scripts/figure_head.gd").LOOKS.get(person, {}).get("skin", "c1926f"))
 	_body(cloth,crew)
-	_face(crew)
 	if crew:
+		_visor_face()
 		_helmet()
 		_harness()
 	var parts := {"Body": _finish()}
+	if not crew:
+		var head := preload("res://scripts/figure_head.gd").new()
+		head.build(person, HEAD - NECK)
+		parts["Head"] = _skin_mesh(head)
+		head.close_lids(HEAD - NECK)
+		parts["Lids"] = _skin_mesh(head)
 	for side: float in SIDES:
 		var prefix := "Left" if side < 0 else "Right"
 		_leg(side, crew)
@@ -54,39 +63,50 @@ func _body(cloth: Color, crew: bool) -> void:
 		Vector4(1.05,0.20,0.143,0), Vector4(1.29,0.25,0.175,-0.01),
 		Vector4(1.40,0.269,0.156,0), Vector4(1.46,0.248,0.135,0),
 		Vector4(1.49,0.131,0.105,0), Vector4(1.50,0.09,0.085,0)])
-	_oval(SKIN,Vector3(0,1.525,0),Vector3(0.155,0.22,0.15))
-	_loft(cloth.darkened(0.36),[Vector4(1.47,0.14,0.13,0), Vector4(1.535,0.115,0.10,0)])
+	_oval(SKIN if crew else _bare.darkened(0.08),Vector3(0,1.525,0.012),Vector3(0.155,0.22,0.15) if crew else Vector3(0.116,0.24,0.124))
+	if crew:
+		_loft(cloth.darkened(0.36),[Vector4(1.47,0.14,0.13,0), Vector4(1.535,0.115,0.10,0)])
+	else:
+		_loft(cloth.darkened(0.22),[Vector4(1.462,0.142,0.122,0.004), Vector4(1.50,0.094,0.092,0.006), Vector4(1.538,0.070,0.076,0.010), Vector4(1.541,0.063,0.069,0.010)])
 	_loft(GRAPHITE,[Vector4(0.875,0.24,0.16,0),Vector4(0.948,0.234,0.16,0)])
 	_box(STEEL,Vector3(0,0.912,-0.162),Vector3(0.087,0.046,0.013))
 	if not crew:
-		for side: float in SIDES:
-			_box(cloth.lightened(0.20),Vector3(side*0.055,1.43,-0.142),Vector3(0.064,0.145,0.023),-side*0.53)
-		_box(cloth.darkened(0.26),Vector3(0.115,1.304,-0.166),Vector3(0.081,0.076,0.023))
-		_box(SHELL,Vector3(0.115,1.33,-0.18),Vector3(0.074,0.015,0.008))
+		# Placket, buttons and a flat chest pocket.
+		for i in 30:
+			var y := 0.977 + i * 0.016
+			var front := lerpf(0.143,0.185,clampf((y-1.05)/0.24,0.0,1.0)) - 0.029*clampf((y-1.29)/0.11,0.0,1.0) - 0.10*maxf(y-1.40,0.0)
+			_box(cloth.darkened(0.13),Vector3(0,y,-front+0.005),Vector3(0.034,0.018,0.016))
+			if i % 8 == 3:
+				_oval(SHELL,Vector3(0,y,-front-0.005),Vector3(0.012,0.012,0.006))
+		_box(cloth.darkened(0.14),Vector3(0.115,1.294,-0.166),Vector3(0.081,0.086,0.014))
+		_box(cloth.darkened(0.26),Vector3(0.115,1.330,-0.169),Vector3(0.083,0.022,0.010))
 
-func _face(crew: bool) -> void:
+# Bare heads have their own surface: skin and hair are smoother than cloth.
+func _skin_mesh(head: RefCounted) -> ArrayMesh:
+	var data := []
+	data.resize(Mesh.ARRAY_MAX)
+	data[Mesh.ARRAY_VERTEX] = head.vertices
+	data[Mesh.ARRAY_NORMAL] = head.normals
+	data[Mesh.ARRAY_COLOR] = head.colors
+	data[Mesh.ARRAY_INDEX] = head.indices
+	var mesh := ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, data)
+	var skin := StandardMaterial3D.new()
+	skin.vertex_color_use_as_albedo = true
+	skin.vertex_color_is_srgb = true
+	skin.roughness = 0.52
+	skin.metallic_specular = 0.38
+	mesh.surface_set_material(0, skin)
+	return mesh
+
+# The visor hides everything above the cheeks.
+func _visor_face() -> void:
 	_loft(SKIN,[
 		Vector4(1.54,0.052,0.071,-0.051),Vector4(1.58,0.089,0.106,-0.032),
-		Vector4(1.65,0.12,0.131,-0.013),Vector4(1.712,0.127,0.129,-0.013),
-		Vector4(1.78,0.124,0.125,-0.01),Vector4(1.831,0.099,0.1,0),
-		Vector4(1.86,0.047,0.061,0)])
+		Vector4(1.65,0.12,0.131,-0.013),Vector4(1.712,0.127,0.129,-0.013)])
 	_oval(SKIN,Vector3(0,1.664,-0.141),Vector3(0.041,0.068,0.045))
 	_oval(Color("8a5548"),Vector3(0,1.610,-0.136),Vector3(0.060,0.012,0.022))
 	_oval(Color("9b6454"),Vector3(0,1.600,-0.134),Vector3(0.050,0.013,0.022))
-	if crew:
-		return
-	for side: float in SIDES:
-		_oval(SKIN,Vector3(side*0.123,1.669,-0.005),Vector3(0.032,0.068,0.045))
-		# Socket, white, iris and upper lid: enough to carry a look in a close-up.
-		_oval(SKIN.darkened(0.16),Vector3(side*0.050,1.694,-0.122),Vector3(0.052,0.030,0.024))
-		_oval(Color("e4ded2"),Vector3(side*0.050,1.692,-0.128),Vector3(0.036,0.017,0.020))
-		_oval(Color("2c2520"),Vector3(side*0.049,1.692,-0.1355),Vector3(0.015,0.016,0.010))
-		_oval(SKIN.darkened(0.30),Vector3(side*0.050,1.701,-0.130),Vector3(0.042,0.008,0.022))
-		_box(HAIR,Vector3(side*0.051,1.718,-0.134),Vector3(0.041,0.01,0.009),side*0.13)
-		_oval(HAIR,Vector3(side*0.114,1.755,0.006),Vector3(0.049,0.138,0.141))
-	_oval(HAIR,Vector3(0,1.751,0.066),Vector3(0.255,0.24,0.183))
-	_oval(HAIR,Vector3(0,1.826,-0.013),Vector3(0.277,0.152,0.286))
-	_oval(HAIR,Vector3(0.032,1.80,-0.098),Vector3(0.20,0.09,0.128))
 
 func _helmet() -> void:
 	# A curved smoked visor, rim and reflective stripe wrap around the shell.
@@ -145,10 +165,17 @@ func _leg(side: float, crew: bool) -> void:
 func _arm(side: float, cloth: Color, crew: bool) -> void:
 	_loft(cloth, [Vector4(-0.601,0.064,0.071,-0.041),Vector4(-0.44,0.078,0.083,-0.012),
 		Vector4(-0.33,0.079,0.087,0.018),Vector4(-0.128,0.087,0.092,0),
-		Vector4(-0.016,0.093,0.108,0),Vector4(0.067,0.061,0.072,0)],Vector3(side*0.004,0,0))
+		Vector4(-0.030,0.089,0.102,0),Vector4(0.008,0.080,0.095,0),Vector4(0.034,0.063,0.078,0),Vector4(0.052,0.040,0.050,0),Vector4(0.060,0.014,0.018,0)],Vector3(side*0.004,0,0))
 	_loft(GRAPHITE if crew else cloth.darkened(0.36), [Vector4(-0.617,0.066,0.071,-0.041),Vector4(-0.56,0.072,0.078,-0.034)])
-	_oval(RUBBER if crew else SKIN,Vector3(0,-0.68,-0.055),Vector3(0.101,0.183,0.124))
-	_oval(RUBBER if crew else SKIN,Vector3(-side*0.038,-0.65,-0.09),Vector3(0.051,0.091,0.06))
+	# Palm, four relaxed fingers and a thumb.
+	var glove := RUBBER if crew else _bare
+	_oval(glove,Vector3(0,-0.655,-0.048),Vector3(0.054,0.112,0.098))
+	for finger in 4:
+		var row := finger - 1.5
+		var length: float = [0.080,0.092,0.087,0.070][finger]
+		_oval(glove,Vector3(-side*0.004,-0.718,-0.055+row*0.0225),Vector3(0.026,length*0.72,0.024))
+		_oval(glove.darkened(0.04),Vector3(-side*0.015,-0.718-length*0.42,-0.055+row*0.0215),Vector3(0.023,length*0.62,0.022))
+	_oval(glove,Vector3(-side*0.026,-0.662,-0.104),Vector3(0.029,0.082,0.032),side*0.32)
 	if crew:
 		_loft(TAPE,[Vector4(-0.273,0.089,0.096,0.014),Vector4(-0.215,0.091,0.102,0.01)])
 		_box(NAVY,Vector3(side*0.087,-0.102,0),Vector3(0.024,0.117,0.105))
@@ -191,8 +218,8 @@ func _loft(color: Color, profile: Array[Vector4], offset := Vector3.ZERO) -> voi
 func _box(color: Color, p: Vector3, size: Vector3, roll := 0.0) -> void:
 	_append(_cube,color,p,size,Basis(Vector3.BACK,roll))
 
-func _oval(color: Color, p: Vector3, size: Vector3) -> void:
-	_append(_round,color,p,size,Basis.IDENTITY)
+func _oval(color: Color, p: Vector3, size: Vector3, roll := 0.0) -> void:
+	_append(_round,color,p,size,Basis(Vector3.BACK,roll))
 
 func _append(source: Array, color: Color, p: Vector3, size: Vector3, basis: Basis) -> void:
 	var base := _vertices.size()

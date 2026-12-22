@@ -69,6 +69,7 @@ func _ready() -> void:
 	head.position.y = 1.62
 	add_child(head)
 	camera = Camera3D.new()
+	camera.add_to_group(&"player_eye")
 	camera.fov = field_of_view
 	camera.near = 0.07
 	camera.far = 4600

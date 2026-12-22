@@ -19,8 +19,14 @@ static func aircraft(w: Node3D, parent: Node3D, pos: Vector3, aircraft_name: Str
 	w._box(h,Vector3(0,0.85,1.55),Vector3(2.18,1.6,0.18),m["orange"])
 	_sphere(h,Vector3(0,0.99,-1.63),Vector3(1.13,0.88,1.13),m["window"]).name = "CockpitCanopy"
 	_beam(w,h,Vector3(0,0.35,-2.59),Vector3(0,1.58,-2.24),0.055,m["orange"])
-	_beam(w,h,Vector3(-0.91,0.72,-2.15),Vector3(-0.73,1.65,-1.91),0.06,m["orange"])
-	_beam(w,h,Vector3(0.91,0.72,-2.15),Vector3(0.73,1.65,-1.91),0.06,m["orange"])
+	_beam(w,h,Vector3(-0.80,0.10,-2.08),Vector3(-0.73,1.65,-1.91),0.030,m["orange"])
+	_beam(w,h,Vector3(0.80,0.10,-2.08),Vector3(0.73,1.65,-1.91),0.030,m["orange"])
+	# Instrument panel below the lens: the canopy frame stands on it.
+	var panel: MeshInstance3D = w._box(h,Vector3(0,0.24,-1.98),Vector3(1.30,0.16,0.34),m["black_metal"])
+	panel.rotation.x = 0.30
+	for x: float in [-0.52,-0.20,0.20,0.52]:
+		var screen: MeshInstance3D = w._box(panel,Vector3(x,0.084,0.01),Vector3(0.25,0.012,0.24),m["dark"])
+		w._box(screen,Vector3(0,0.008,-0.03),Vector3(0.19,0.004,0.13),m["screen"] if m.has("screen") else m["blue"])
 	for side in [-1.0,1.0]:
 		for z: float in [-0.67,1.45]:
 			w._box(h,Vector3(side*1.19,0.89,z),Vector3(0.09,1.6,0.08),m["metal"])
@@ -51,8 +57,13 @@ static func aircraft(w: Node3D, parent: Node3D, pos: Vector3, aircraft_name: Str
 			w._box(h,Vector3(side*0.7,0.35,z),Vector3(0.45,0.12,0.54),m["dark"])
 			w._box(h,Vector3(side*0.89,0.69,z),Vector3(0.12,0.7,0.53),m["blue"])
 			w._box(h,Vector3(side*0.81,0.72,z),Vector3(0.04,0.6,0.065),m["yellow"])
-		_sphere(h,Vector3(side*0.44,1.08,-1.47),Vector3(0.19,0.22,0.2),m["white"])
-		w._box(h,Vector3(side*0.44,0.70,-1.4),Vector3(0.38,0.45,0.31),m["blue"])
+		# Seated crew, sharing the rescue uniform meshes.
+		var pilot: Node3D = human(w,h,Vector3(side*0.44,-0.32,-1.42),m["blue"],true)
+		pilot.name = "PilotLeft" if side < 0 else "PilotRight"
+		pilot.scale = Vector3.ONE*0.8
+		for limb: String in ["Left","Right"]:
+			pilot.get_node(limb+"Leg").rotation.x = 1.25
+			pilot.get_node(limb+"Arm").rotation.x = 0.95
 		_sphere(h,Vector3(side*1.3,1.63,0.95),Vector3(0.07,0.07,0.09),m["lit_red"] if side < 0 else m["lit_green"])
 	# Twin power plants and tapered tail establish a recognisable rescue silhouette.
 	for side in [-1.0,1.0]:
@@ -93,7 +104,7 @@ static func aircraft(w: Node3D, parent: Node3D, pos: Vector3, aircraft_name: Str
 	w._light(h,Vector3(0,-0.4,-1.75),Color("d3e9e6"),1.6,10)
 	return {"helicopter":h,"rotor":rotor}
 
-static func human(w: Node3D, parent: Node3D, pos: Vector3, clothing: Material, helmet: bool) -> Node3D:
+static func human(w: Node3D, parent: Node3D, pos: Vector3, clothing: Material, helmet: bool, person := "") -> Node3D:
 	var p: Node3D = Node3D.new()
 	p.name = "RescueFigure" if helmet else "CivilianFigure"
 	parent.add_child(p)
@@ -101,12 +112,14 @@ static func human(w: Node3D, parent: Node3D, pos: Vector3, clothing: Material, h
 	p.set_meta("presentation_model","articulated_human_v05")
 	# Reuse one set of five meshes for every deployment of a given uniform.
 	var shade: Color = clothing.albedo_color
-	var key := "figure_" + ("rescue_" if helmet else "civilian_") + shade.to_html()
+	var key := "figure_" + ("rescue_" if helmet else "civilian_") + shade.to_html() + person
 	if not w.has_meta(key):
 		var builder := preload("res://scripts/figure_mesh.gd").new()
-		w.set_meta(key, builder.build(shade, helmet))
+		w.set_meta(key, builder.build(shade, helmet, person))
 	var parts: Dictionary = w.get_meta(key)
 	for part: String in parts:
+		if part in ["Head","Lids"]:
+			continue
 		var joint := MeshInstance3D.new()
 		joint.name = part
 		joint.mesh = parts[part]
@@ -115,9 +128,20 @@ static func human(w: Node3D, parent: Node3D, pos: Vector3, clothing: Material, h
 		if part.ends_with("Leg"):
 			joint.position = Vector3(side*0.145,0.88,0)
 		elif part.ends_with("Arm"):
-			joint.position = Vector3(side*0.29,1.41,0)
+			joint.position = Vector3(side*(0.29 if helmet else 0.268),1.41 if helmet else 1.395,0)
 			joint.rotation.z = side*0.09
 			joint.set_meta("rest_rotation",joint.rotation)
+	if not helmet:
+		var head := preload("res://scripts/figure_gaze.gd").new()
+		head.name = "Head"
+		head.mesh = parts["Head"]
+		head.position = preload("res://scripts/figure_mesh.gd").NECK
+		p.get_node("Body").add_child(head)
+		head.lids = MeshInstance3D.new()
+		head.lids.mesh = parts["Lids"]
+		head.lids.hide()
+		head.add_child(head.lids)
+		head.set_process(person != "")
 	return p
 
 static func roof_dressing(w: Node3D, roof: Node3D) -> void:

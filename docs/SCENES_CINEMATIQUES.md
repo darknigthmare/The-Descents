@@ -103,18 +103,32 @@ Les mouvements réduits donnent un plan fixe. Le mode animé ajoute un déplacem
 
 ### Déclenchement et durée
 
-Une nouvelle intervention commence par **28 secondes**, divisées en quatre plans de sept secondes. La reprise d’un point sûr ne rejoue pas cette arrivée. Le passage volontaire conduit au joueur sur le toit avec une mission prête à commencer ; il ne saute aucun sauvetage et ne déclenche pas l’incident. La pause suspend le directeur et les communications de cette séquence.
+Une nouvelle intervention commence par **28 secondes**, rythmées par quatre cartons de sept secondes. La reprise d’un point sûr ne rejoue pas cette arrivée. Le passage volontaire conduit au joueur sur le toit avec une mission prête à commencer ; il ne saute aucun sauvetage et ne déclenche pas l’incident. La pause suspend le directeur et les communications de cette séquence.
 
 La caméra accompagne désormais une arrivée animée des deux appareils. Leurs trajectoires, inclinaisons, portes coulissantes et déplacements des équipes sont calculés à partir du temps de la séquence. La cabine possède des volumes intérieurs, une ouverture latérale et des sièges de maquette. Les membres existants des équipes sortent et gagnent leurs postes ; les jambes et les bras prennent des poses de marche. Ce dispositif n’utilise ni capture de mouvement, ni animation faciale, ni personnage équipé d’un squelette de production. Les appareils, équipes et tours restent des représentations procédurales.
 
-| Plan | Image, objectif et champ de vision | Carton |
-| --- | --- | --- |
-| 1, 0–7 s | Vue large sur la mer, la ville et les appareils en approche ; faire comprendre l’isolement, 56° | ÎLE DE NACRE ; 04:17 / PREMIÈRE ROTATION DE SECOURS |
-| 2, 7–14 s | Rapprochement sur les deux toits pendant les posés successifs ; nommer la géographie, 53° | LES TOURS ORPHÉE ; AUBE / HESPÉRIE |
-| 3, 14–21 s | Vue des cabines ouvertes et du déploiement des équipes ; rendre leur relation spatiale concrète, 64° | DEUX ÉQUIPES ; ALPHA SUR AUBE / BRAVO SUR HESPÉRIE |
-| 4, 21–28 s | Arrivée vers le poste d’Aube et le point de prise en main ; cadrage dégagé de l’antenne, 62° vers 76° en mode animé | VOTRE LIGNE TIENT ; AUBE / POSTE DE COMMANDEMENT |
+L’arrivée est un plan-séquence à la première personne, depuis la place avant droite d’Alpha :
 
-En caméra animée, chaque plan interpole une position et un regard avec accélération et décélération progressives. Les mouvements réduits conservent des cadrages fixes ; le dernier plan reste une vue stable du poste avant la remise du contrôle. Les bandes et sous-titres sont identiques dans les deux modes. Le champ de vision choisi pour la caméra jouable, 77 degrés par défaut, reprend à l’issue de la transition. Les trois premiers plans conservent leur cadrage propre. Le dernier raccord mobile rejoint progressivement le champ de vision choisi ; en mouvements réduits, le plan fixe garde son cadrage avant le retour au joueur.
+| Temps | Image et action | Carton |
+| --- | --- | --- |
+| 0–7 s | Approche des façades sud ; le joueur tourne la tête et cherche les signaux, 66° | ÎLE DE NACRE ; 04:17 / PREMIÈRE ROTATION DE SECOURS |
+| 7–14 s | Passage au-dessus d’Aube puis posé ; le relevé s’arrête à 9,6 s | LES TOURS ORPHÉE ; AUBE / HESPÉRIE |
+| 14–21 s | Sortie par la porte tribord (15,8 à 17,2 s), Bravo visible sur Hespérie | DEUX ÉQUIPES ; ALPHA SUR AUBE / BRAVO SUR HESPÉRIE |
+| 21–28 s | Marche jusqu’au poste, raccord vers le champ de vision choisi | VOTRE LIGNE TIENT ; AUBE / POSTE DE COMMANDEMENT |
+
+### Relevé des signaux de détresse
+
+Quatre signaux sont posés sur les façades : une lampe au 30, un drap SOS au 28, une fusée rouge au 26 et une lueur fixe au 28 d’Hespérie. La souris ou les flèches tournent la tête. Garder un signal au centre pendant 0,6 s le relève. Seul un regard dirigé par le joueur compte : regarder la scène sans rien toucher ne relève rien.
+
+Varga résume les signaux relevés à la prise de contrôle. Les quatre donnent une fusée de plus. Le relevé est facultatif et ne modifie ni le parcours ni les rescapés. La pause fige le regard ; **Passer** conserve ce qui a déjà été vu. **Revoir l’introduction** ne donne rien et ne touche pas à la sauvegarde.
+
+En mouvements réduits, la caméra reste fixe devant les façades jusqu’à 14 s, puis au poste ; le joueur peut toujours tourner la tête. Aucun signal ne clignote dans ce mode ni quand les éclairs sont désactivés.
+
+![Relevé des signaux depuis la cabine](Nacre/intro/arrivee-signaux.webp)
+
+### Visages
+
+Les personnes nommées ont chacune un visage modelé (`figure_head.gd`). En jeu, elles suivent Alex du regard à moins de 7 m et clignent des yeux (`figure_gaze.gd`) ; les caméras de cinéma sont ignorées. Il n’y a pas d’animation des lèvres.
 
 ### Dépose et déplacements de la version 0.5
 

@@ -41,6 +41,9 @@ var radio_source: Label
 var radio_text: Label
 var skip_button: Button
 var progress: ProgressBar
+var lookout_text: Label
+var reticle: Control
+var reticle_fill: float = 0.0
 var _sequence: String = ""
 var _tracking: Dictionary = {}
 
@@ -111,6 +114,14 @@ func _ready() -> void:
 		bar.bg_color = part[1]
 		progress.add_theme_stylebox_override(part[0], bar)
 	add_child(progress)
+	lookout_text = _label(17, GOLD, BODY_FONT, 2)
+	lookout_text.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	add_child(lookout_text)
+	reticle = Control.new()
+	reticle.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	reticle.draw.connect(_draw_reticle)
+	add_child(reticle)
+	set_lookout("", 0.0, false)
 	resized.connect(_compose)
 	_compose()
 	hide()
@@ -152,6 +163,9 @@ func _compose() -> void:
 	radio_text.size = Vector2(column, 68)
 	skip_button.size = Vector2(330, 40)
 	skip_button.position = Vector2(size.x - 330.0 - 56.0, band * 0.5 - 20.0)
+	lookout_text.position = Vector2(72, band * 0.5 - 14.0)
+	lookout_text.size = Vector2(size.x - 480.0, 28)
+	reticle.position = size * 0.5
 	progress.position = Vector2(0, size.y - 2.0)
 	progress.size = Vector2(size.x, 2)
 	(grade.material as ShaderMaterial).set_shader_parameter("frame", size)
@@ -169,6 +183,7 @@ func set_frame(data: Dictionary, sequence: String) -> void:
 	show()
 	if sequence != _sequence:
 		stop_soundtrack()
+		set_lookout("", 0.0, false)
 		set_transmission("", "")
 	_sequence = sequence
 	var kind: String = data.get("card", "")
@@ -227,6 +242,18 @@ func set_frame(data: Dictionary, sequence: String) -> void:
 			_place(eyebrow, Vector2(-size.x * 0.14, middle.y - 44.0), wide, 15, 9, centre)
 			_place(title, Vector2(-size.x * 0.14, middle.y - 14.0), Vector2(size.x, 70), 36, lerpf(10.0, 15.0, settle), centre)
 	set_transmission("", "")
+
+func set_lookout(text: String, filled: float, aiming: bool) -> void:
+	lookout_text.text = text
+	reticle.visible = aiming
+	reticle_fill = clampf(filled, 0.0, 1.0)
+	reticle.queue_redraw()
+
+func _draw_reticle() -> void:
+	reticle.draw_arc(Vector2.ZERO, 19.0, 0.0, TAU, 40, Color(0.95, 0.94, 0.90, 0.55), 1.5, true)
+	reticle.draw_circle(Vector2.ZERO, 1.8, Color(0.95, 0.94, 0.90, 0.8))
+	if reticle_fill > 0.0:
+		reticle.draw_arc(Vector2.ZERO, 19.0, -PI * 0.5, -PI * 0.5 + TAU * reticle_fill, 40, GOLD, 4.0, true)
 
 func set_transmission(speaker: String, message: String) -> void:
 	radio_source.text = speaker

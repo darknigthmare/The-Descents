@@ -178,7 +178,7 @@ func _build_people() -> void:
 		add_child(body)
 		body.global_position = STARTS[id]
 		people[id] = body
-		var figure: Node3D = _world._human(body, Vector3.ZERO, _world.materials[{"jeanne": "cream", "marc": "green", "ines": "blue"}[id]], false)
+		var figure: Node3D = _world._human(body, Vector3.ZERO, _world.materials[{"jeanne": "cream", "marc": "green", "ines": "blue"}[id]], false, id)
 		figure.rotation.y = PI
 		figures[id] = figure
 		if id == "jeanne":

@@ -192,17 +192,14 @@ func _build_lockers() -> void:
 	_lamp(bay, Vector3(-0.8,3.4,1.6), Color("ffe2b9"), 2.1, 5.1)
 
 func _build_crew() -> void:
-	instructor = Presentation.human(world, station, Vector3(2.22,0,-1.63), world.materials["blue"], false)
+	instructor = Presentation.human(world, station, Vector3(2.22,0,-1.63), world.materials["blue"], false, "varga")
 	instructor.name = "Coordinatrice"
 	instructor.rotation.y = -0.78
-	# Varga wears her hair tied back.
-	for knot: Array in [[Vector3(0,1.70,0.118),Vector3(0.112,0.128,0.062)],[Vector3(0,1.665,0.196),Vector3(0.056,0.060,0.050)]]:
-		_oval(instructor,knot[0],knot[1],"dark")
 	technician = Presentation.human(world, station, Vector3(-5.10,0,2.63), world.materials["orange"], true)
 	technician.name = "SecouristeAlpha"
 	bag = _prop("trauma_bag",station,Vector3(-4.74,0.63,2.00))
 	# An operator listens at the maritime radio at the other end of the desk.
-	var operator: Node3D = Presentation.human(world, station, Vector3(-1.47,0,-1.65), world.materials["green"], false)
+	var operator: Node3D = Presentation.human(world, station, Vector3(-1.47,0,-1.65), world.materials["green"], false, "veilleur")
 	operator.rotation.y = 0.10
 	operator.get_node("LeftArm").rotation.x = 0.89
 

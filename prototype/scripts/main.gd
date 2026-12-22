@@ -10,6 +10,7 @@ const Save = preload("res://scripts/save_store.gd")
 const Incident = preload("res://scripts/collapse_director.gd")
 const Radio = preload("res://scripts/radio_director.gd")
 const Cinematics = preload("res://scripts/cinematic_director.gd")
+const Lookout = preload("res://scripts/arrival_lookout.gd")
 const Prologue = preload("res://scripts/nacre_prologue_director.gd")
 const PrologueSet = preload("res://scripts/nacre_prologue_set.gd")
 const Preferences = preload("res://scripts/preferences_store.gd")
@@ -104,6 +105,7 @@ var radio_quiet_time: float = 0.0
 var observation_hold: float = 0.0
 var arrival_playing: bool = false
 var arrival_time: float = 0.0
+var lookout: Node3D
 var prologue_time := 0.0
 var prologue_set: Node3D
 var replaying_deployment := false
@@ -279,7 +281,13 @@ func _render_cinematic() -> void:
 		_render_prologue()
 		return
 	var frame: Dictionary = cinematic.presentation()
-	_hold_camera(cinematic.camera_sample(reduced_motion,player.camera.global_position,-player.camera.global_basis.z,player.camera.fov), cinematic.elapsed, float(frame.sway))
+	var view := cinematic.camera_sample(reduced_motion,player.camera.global_position,-player.camera.global_basis.z,player.camera.fov)
+	if is_instance_valid(lookout):
+		view = lookout.aim(view)
+		lookout.present(cinematic.elapsed, reduced_motion or not flashes_enabled)
+		# Alex sits there until the walk begins.
+		world.helicopters[0].get_node("PilotRight").visible = reduced_motion or cinematic.elapsed > 17.0
+	_hold_camera(view, cinematic.elapsed, float(frame.sway))
 	if frame.look == "sun" and RenderingServer.get_current_rendering_method() != "gl_compatibility":
 		# The fair sky burns out in the desktop renderer: stop the lens down.
 		var lens := CameraAttributesPractical.new()
@@ -292,6 +300,8 @@ func _render_cinematic() -> void:
 	hud.cinematic.sample_soundtrack(cinematic.elapsed, sound_enabled)
 	if arrival_playing:
 		hud.cinematic.set_transmission(str(radio.current.get("speaker","")),str(radio.current.get("message","")))
+		if is_instance_valid(lookout):
+			hud.cinematic.set_lookout(lookout.prompt(cinematic.elapsed), lookout.held / lookout.HOLD, cinematic.elapsed < lookout.WINDOW)
 
 func _bind_inputs() -> void:
 	var keys: Dictionary = {
@@ -804,6 +814,16 @@ func _begin_roof_approach() -> void:
 	if not replaying_deployment:
 		_save_checkpoint(31)
 	cinematic.start("arrival")
+	lookout = Lookout.new()
+	world.add_child(lookout)
+	if not paused:
+		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+
+func _input(event: InputEvent) -> void:
+	# The cinematic overlay covers the screen, so the look is read before the GUI.
+	if event is InputEventMouseMotion and is_instance_valid(lookout) and arrival_playing and not paused:
+		var pace: float = player.sensitivity * menu_camera.fov / player.field_of_view
+		lookout.steer(-event.relative.x * pace, -event.relative.y * pace * (-1.0 if player.invert_y else 1.0))
 
 func _process_arrival(delta: float) -> void:
 	if is_instance_valid(prologue_set):
@@ -817,8 +837,11 @@ func _process_arrival(delta: float) -> void:
 	for cue: Dictionary in cinematic.advance(delta):
 		_say(str(cue["speaker"]),str(cue["message"]),float(cue["duration"]),true)
 	arrival_time = cinematic.elapsed
+	lookout.steer(-Input.get_axis("look_left", "look_right") * delta * 1.5, -Input.get_axis("look_up", "look_down") * delta * 1.2 * (-1.0 if player.invert_y else 1.0))
 	world.apply_arrival_staging(Cinematics.staging_sample(arrival_time))
 	_render_cinematic()
+	if not lookout.observe(menu_camera.global_position, -menu_camera.global_basis.z, arrival_time, delta).is_empty():
+		_play_effect("radio")
 	if not cinematic.active:
 		_finish_arrival()
 
@@ -832,6 +855,15 @@ func _finish_arrival() -> void:
 		_begin_roof_approach()
 	arrival_playing = false
 	cinematic.finish()
+	var observations: String = lookout.report()
+	if lookout.steered and arrival_time > 14.0:
+		# Control returns in the direction the player is already looking.
+		player.rotation.y = lookout.yaw
+		player.head.rotation.x = lookout.pitch
+	if lookout.spotted.size() == lookout.SIGNALS.size():
+		flares += 1
+	lookout.free()
+	world.helicopters[0].get_node("PilotRight").show()
 	# Skipping the approach reaches the same weather phase as watching it.
 	world.elapsed = Cinematics.ARRIVAL_DURATION
 	world.atmosphere.set_mission_offset(0.0)
@@ -842,6 +874,9 @@ func _finish_arrival() -> void:
 	player.active = not paused and not completed
 	player.camera.current = true
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE if paused else Input.MOUSE_MODE_CAPTURED
+	if not observations.is_empty():
+		_say("VARGA  /  POSTE D’AUBE", observations, 9.0, true)
+		_save_checkpoint(31)
 	_notify("AUBE  /  Équipe Alpha  ·  Secourez Ana au restaurant 30. Bravo se déploie sur Hespérie.")
 
 func _position_helicopters(mission_time: float) -> void:
@@ -2047,7 +2082,7 @@ func _resume() -> void:
 		hud.show_debrief(_dossier_snapshot())
 	elif arrival_playing:
 		_render_cinematic()
-	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE if completed or arrival_playing else Input.MOUSE_MODE_CAPTURED
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE if completed or is_instance_valid(prologue_set) else Input.MOUSE_MODE_CAPTURED
 
 func _return_to_menu() -> void:
 	if is_instance_valid(audio_horror):
