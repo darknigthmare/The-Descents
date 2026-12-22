@@ -6,184 +6,256 @@ signal skip_requested
 const TITLE_FONT = preload("res://assets/fonts/OpenSans-CondBold.ttf")
 const BODY_FONT = preload("res://assets/fonts/OpenSans-Regular.ttf")
 const LIGHT_FONT = preload("res://assets/fonts/OpenSans-Light.ttf")
-var veil: ColorRect
-var transition_veil: ColorRect
-var card: Control
+const GRADE = preload("res://shaders/cinematic_grade.gdshader")
+const SCOPE := 2.39
+# The lower band carries the subtitles, so it never gets thinner than two lines.
+const MIN_BAND := 104.0
+const GOLD := Color("d9b36a")
+const SOUNDTRACKS := {
+	"boot": "res://assets/audio/nacre_ouverture.ogg",
+	"prologue": "res://assets/audio/nacre_prologue_fr.ogg",
+	"arrival": "res://assets/audio/nacre_arrivee_fr.ogg"
+}
+const LOOKS := {
+	"neutral": {"exposure": 1.0, "contrast": 1.0, "saturation": 1.0, "shadows": Vector3.ZERO, "lights": Vector3.ONE, "wet": 0.0},
+	"sun": {"exposure": 0.94, "contrast": 1.22, "saturation": 1.10, "shadows": Vector3(0.0, 0.010, 0.018), "lights": Vector3(1.05, 1.0, 0.92), "wet": 0.0},
+	"night": {"exposure": 1.38, "contrast": 1.22, "saturation": 0.88, "shadows": Vector3(0.0, 0.010, 0.022), "lights": Vector3(1.06, 1.0, 0.94), "wet": 0.0},
+	"watch": {"exposure": 1.18, "contrast": 1.12, "saturation": 1.06, "shadows": Vector3(0.0, 0.012, 0.020), "lights": Vector3(1.08, 1.0, 0.90), "wet": 0.0},
+	"alarm": {"exposure": 1.16, "contrast": 1.18, "saturation": 1.10, "shadows": Vector3(0.010, 0.006, 0.014), "lights": Vector3(1.12, 0.98, 0.88), "wet": 0.0},
+	"storm": {"exposure": 1.12, "contrast": 1.24, "saturation": 0.92, "shadows": Vector3(0.0, 0.012, 0.022), "lights": Vector3(1.03, 1.0, 0.95), "wet": 0.0},
+	"spray": {"exposure": 1.12, "contrast": 1.24, "saturation": 0.92, "shadows": Vector3(0.0, 0.012, 0.022), "lights": Vector3(1.03, 1.0, 0.95), "wet": 0.75},
+	"dawn": {"exposure": 1.16, "contrast": 1.18, "saturation": 1.02, "shadows": Vector3(0.0, 0.010, 0.022), "lights": Vector3(1.10, 1.0, 0.88), "wet": 0.0}
+}
+var grade: ColorRect
+var fade: ColorRect
+var bands: Array[ColorRect] = []
 var crest: TextureRect
+var card: Control
+var rule: ColorRect
+var ground: TextureRect
 var eyebrow: Label
 var title: Label
 var subtitle: Label
-var prologue_caption_panel: ColorRect
-var prologue_audio: AudioStreamPlayer
+var soundtrack: AudioStreamPlayer
 var radio_source: Label
 var radio_text: Label
 var skip_button: Button
 var progress: ProgressBar
 var _sequence: String = ""
+var _tracking: Dictionary = {}
 
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_STOP
-	veil = ColorRect.new()
-	veil.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	veil.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var material: ShaderMaterial = ShaderMaterial.new()
-	material.shader = preload("res://shaders/cinematic_veil.gdshader")
-	veil.material = material
-	add_child(veil)
-	transition_veil = ColorRect.new()
-	transition_veil.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	transition_veil.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	transition_veil.color = Color(0.0, 0.0, 0.0, 0.0)
-	add_child(transition_veil)
-	for bottom: bool in [false,true]:
-		var bar: ColorRect = ColorRect.new()
-		bar.color = Color("05090c")
-		bar.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE if bottom else Control.PRESET_TOP_WIDE)
-		bar.offset_top = -76 if bottom else 0
-		bar.offset_bottom = 0 if bottom else 76
-		bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		add_child(bar)
+	grade = _plate(Color.WHITE)
+	var finish := ShaderMaterial.new()
+	finish.shader = GRADE
+	grade.material = finish
+	for i in 2:
+		bands.append(_plate(Color.BLACK))
+	fade = _plate(Color(0.0, 0.0, 0.0, 0.0))
 	card = Control.new()
 	card.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	card.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(card)
+	# A soft ground keeps place names legible over a busy picture.
+	ground = TextureRect.new()
+	var falloff := GradientTexture2D.new()
+	falloff.fill = GradientTexture2D.FILL_RADIAL
+	falloff.fill_from = Vector2(0.0, 1.0)
+	falloff.fill_to = Vector2(1.0, 1.0)
+	falloff.gradient = Gradient.new()
+	falloff.gradient.colors = PackedColorArray([Color(0.0, 0.01, 0.015, 0.82), Color(0.0, 0.01, 0.015, 0.0)])
+	ground.texture = falloff
+	ground.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	ground.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	card.add_child(ground)
 	crest = TextureRect.new()
 	crest.texture = preload("res://assets/ui/studio_mark.svg")
 	crest.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	crest.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	crest.position = Vector2(648,224)
-	crest.size = Vector2(144,144)
+	crest.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	card.add_child(crest)
-	eyebrow = _label(19,Color("c9a24a"),BODY_FONT)
-	title = _label(65,Color("e8e7de"),TITLE_FONT)
-	subtitle = _label(19,Color("adb9b9"),BODY_FONT)
-	card.add_child(eyebrow)
-	card.add_child(title)
-	card.add_child(subtitle)
-	prologue_caption_panel = ColorRect.new()
-	prologue_caption_panel.position = Vector2(205, 682)
-	prologue_caption_panel.size = Vector2(1030, 115)
-	prologue_caption_panel.color = Color(0.015, 0.036, 0.047, 0.86)
-	prologue_caption_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(prologue_caption_panel)
-	prologue_caption_panel.hide()
+	rule = ColorRect.new()
+	rule.color = GOLD
+	rule.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	card.add_child(rule)
+	eyebrow = _label(16, GOLD, BODY_FONT, 5)
+	title = _label(65, Color("f1efe6"), TITLE_FONT, 0)
+	subtitle = _label(18, Color("e6ebe8"), BODY_FONT, 2)
+	for label: Label in [eyebrow, title, subtitle]:
+		label.add_theme_color_override("font_shadow_color", Color(0.0, 0.02, 0.03, 0.30))
+		label.add_theme_constant_override("shadow_offset_y", 1)
+		label.add_theme_constant_override("shadow_outline_size", 5)
+		card.add_child(label)
 	visibility_changed.connect(_stop_audio_if_hidden)
-	radio_source = _label(15,Color("d2b582"),BODY_FONT)
-	radio_source.position = Vector2(290,690)
-	radio_source.size = Vector2(860,28)
+	radio_source = _label(13, GOLD, BODY_FONT, 3)
 	add_child(radio_source)
-	radio_text = _label(21,Color("e8e7de"),BODY_FONT)
-	radio_text.position = Vector2(230,724)
-	radio_text.size = Vector2(980,74)
+	radio_text = _label(24, Color("f4f3ee"), BODY_FONT, 0)
 	radio_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	radio_text.add_theme_constant_override("line_spacing", -4)
 	add_child(radio_text)
 	skip_button = Button.new()
-	skip_button.text = "PASSER  ·  E / ENTRÉE"
-	skip_button.position = Vector2(1110,838)
-	skip_button.size = Vector2(256,40)
 	skip_button.flat = true
-	skip_button.add_theme_font_override("font",BODY_FONT)
-	skip_button.add_theme_font_size_override("font_size",14)
-	skip_button.add_theme_color_override("font_color",Color("b7c0bd"))
+	skip_button.alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	skip_button.add_theme_font_override("font", BODY_FONT)
+	skip_button.add_theme_font_size_override("font_size", 14)
+	skip_button.add_theme_color_override("font_color", Color("aab4b2"))
 	skip_button.pressed.connect(func(): skip_requested.emit())
 	add_child(skip_button)
 	progress = ProgressBar.new()
-	progress.position = Vector2(80,855)
-	progress.size = Vector2(220,2)
 	progress.show_percentage = false
-	var background: StyleBoxFlat = StyleBoxFlat.new()
-	background.bg_color = Color("283a40")
-	progress.add_theme_stylebox_override("background",background)
-	var fill: StyleBoxFlat = StyleBoxFlat.new()
-	fill.bg_color = Color("b89a67")
-	progress.add_theme_stylebox_override("fill",fill)
+	progress.add_theme_font_size_override("font_size", 1)
+	for part: Array in [["background", Color("1b2529")], ["fill", GOLD]]:
+		var bar := StyleBoxFlat.new()
+		bar.bg_color = part[1]
+		progress.add_theme_stylebox_override(part[0], bar)
 	add_child(progress)
+	resized.connect(_compose)
+	_compose()
 	hide()
 
-func _label(font_size: int, color: Color, font: Font) -> Label:
-	var label: Label = Label.new()
+func _plate(color: Color) -> ColorRect:
+	var plate := ColorRect.new()
+	plate.color = color
+	plate.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	plate.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(plate)
+	return plate
+
+func _label(font_size: int, color: Color, font: Font, tracking: int) -> Label:
+	var label := Label.new()
+	var spaced := FontVariation.new()
+	spaced.base_font = font
+	spaced.spacing_glyph = tracking
+	_tracking[label] = spaced
 	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	label.add_theme_font_override("font",font)
-	label.add_theme_font_size_override("font_size",font_size)
-	label.add_theme_color_override("font_color",color)
+	label.add_theme_font_override("font", spaced)
+	label.add_theme_font_size_override("font_size", font_size)
+	label.add_theme_color_override("font_color", color)
 	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	return label
+
+func _band() -> float:
+	return maxf(MIN_BAND, (size.y - size.x / SCOPE) * 0.5)
+
+func _compose() -> void:
+	var band := _band()
+	for i in 2:
+		bands[i].set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE if i else Control.PRESET_TOP_WIDE)
+		bands[i].offset_top = -band if i else 0.0
+		bands[i].offset_bottom = 0.0 if i else band
+	var column := minf(size.x - 160.0, 1240.0)
+	radio_source.position = Vector2((size.x - column) * 0.5, size.y - band + 10.0)
+	radio_source.size = Vector2(column, 18)
+	radio_text.position = Vector2((size.x - column) * 0.5, size.y - band + 28.0)
+	radio_text.size = Vector2(column, 68)
+	skip_button.size = Vector2(330, 40)
+	skip_button.position = Vector2(size.x - 330.0 - 56.0, band * 0.5 - 20.0)
+	progress.position = Vector2(0, size.y - 2.0)
+	progress.size = Vector2(size.x, 2)
+	(grade.material as ShaderMaterial).set_shader_parameter("frame", size)
+
+func _place(label: Label, at: Vector2, area: Vector2, font_size: int, tracking: float, side: int) -> void:
+	label.position = at
+	label.size = area
+	label.horizontal_alignment = side as HorizontalAlignment
+	label.add_theme_font_size_override("font_size", font_size)
+	var spaced: FontVariation = _tracking[label]
+	if spaced.spacing_glyph != roundi(tracking):
+		spaced.spacing_glyph = roundi(tracking)
 
 func set_frame(data: Dictionary, sequence: String) -> void:
 	show()
 	if sequence != _sequence:
-		stop_prologue_audio()
+		stop_soundtrack()
 		set_transmission("", "")
 	_sequence = sequence
-	var kind: String = data.get("card","")
+	var kind: String = data.get("card", "")
 	var scenic: bool = sequence in ["arrival", "epilogue", "prologue"]
-	var epilogue: bool = sequence == "epilogue"
-	transition_veil.color.a = clampf(float(data.get("fade", 0.0)), 0.0, 1.0) if epilogue else 0.0
-	skip_button.text = "VOIR LE BILAN  ·  E / ENTRÉE" if epilogue else "PASSER  ·  E / ENTRÉE"
-	skip_button.position.x = 1060 if epilogue else 1110
-	skip_button.size.x = 306 if epilogue else 256
-	card.modulate.a = float(data.get("alpha",1.0))
+	var still: bool = data.get("still", false)
+	var finish := grade.material as ShaderMaterial
+	var look: Dictionary = LOOKS.get(data.get("look", "neutral"), LOOKS.neutral)
+	for key: String in look:
+		finish.set_shader_parameter(key, look[key])
+	if still:
+		finish.set_shader_parameter("wet", 0.0)
+	finish.set_shader_parameter("clock", 0.0 if still else fposmod(float(data.get("seconds", 0.0)), 600.0))
+	finish.set_shader_parameter("shade", float(data.get("shade", 0.0)))
+	fade.color.a = clampf(float(data.get("fade", 0.0)), 0.0, 1.0)
+	skip_button.text = "VOIR LE BILAN   E" if sequence == "epilogue" else "PASSER   E"
+	card.modulate.a = float(data.get("alpha", 1.0))
 	crest.visible = kind == "studio"
-	eyebrow.text = data.get("eyebrow","")
-	title.text = data.get("title","")
-	subtitle.text = data.get("subtitle","")
-	progress.value = float(data.get("progress",0)) * 100.0
-	(veil.material as ShaderMaterial).set_shader_parameter("shade",0.09 if scenic else 0.43 if kind == "title" else 0.76)
+	rule.visible = scenic and not str(data.get("title", "")).is_empty()
+	eyebrow.text = data.get("eyebrow", "")
+	title.text = data.get("title", "")
+	title.add_theme_constant_override("line_spacing", -38 if kind == "title" else 0)
+	ground.visible = kind != "studio" and not title.text.is_empty()
+	subtitle.text = data.get("subtitle", "")
+	progress.value = float(data.get("progress", 0)) * 100.0
+	var middle := size * 0.5
+	# Letters settle apart while a card is on screen.
+	var settle := 0.5 if still else clampf(float(data.get("settle", 1.0)), 0.0, 1.0)
 	if scenic:
-		eyebrow.position = Vector2(80,110)
-		eyebrow.size = Vector2(700,28)
-		title.position = Vector2(80,145)
-		title.size = Vector2(900,70)
-		subtitle.position = Vector2(82,214)
-		subtitle.size = Vector2(900,30)
-		title.add_theme_font_size_override("font_size",46)
-		title.add_theme_constant_override("line_spacing",0)
-		for label: Label in [eyebrow,title,subtitle]:
-			label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
-		if epilogue or sequence == "prologue":
+		var base := size.y - _band() - 116.0
+		var left := HORIZONTAL_ALIGNMENT_LEFT
+		ground.position = Vector2(0, size.y - _band() - 260.0)
+		ground.size = Vector2(820, 260)
+		rule.position = Vector2(72, base + 4.0)
+		rule.size = Vector2(2, 74)
+		_place(eyebrow, Vector2(92, base - 26.0), Vector2(900, 24), 14, 4, left)
+		_place(title, Vector2(92, base - 2.0), Vector2(1100, 50), 38, 7, left)
+		_place(subtitle, Vector2(93, base + 51.0), Vector2(1100, 28), 17, 2, left)
+		if sequence != "arrival":
 			set_transmission(str(data.get("speaker", "")), str(data.get("message", "")))
-	else:
-		eyebrow.position = Vector2(200,380 if kind == "studio" else 328)
-		eyebrow.size = Vector2(1040,36)
-		title.position = Vector2(140,416 if kind == "studio" else 280 if kind == "title" else 376)
-		title.size = Vector2(1160,260 if kind == "title" else 100)
-		title.add_theme_font_size_override("font_size",105 if kind == "title" else 66)
-		title.add_theme_constant_override("line_spacing",-16 if kind == "title" else 0)
-		subtitle.position = Vector2(160,570 if kind == "title" else 524)
-		subtitle.size = Vector2(1120,50)
-		for label: Label in [eyebrow,title,subtitle]:
-			label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		radio_source.text = ""
-		radio_text.text = ""
+		return
+	var wide := Vector2(size.x, 60)
+	ground.position = Vector2.ZERO
+	ground.size = Vector2(size.x * 0.86, size.y)
+	var centre := HORIZONTAL_ALIGNMENT_CENTER
+	match kind:
+		"studio":
+			crest.size = Vector2(132, 132)
+			crest.position = middle + Vector2(-66, -160)
+			_place(eyebrow, Vector2(0, middle.y - 2.0), wide, 17, 9, centre)
+			_place(title, Vector2(0, middle.y + 24.0), Vector2(size.x, 80), 50, lerpf(9.0, 15.0, settle), centre)
+			_place(subtitle, Vector2(0, middle.y + 100.0), wide, 14, 11, centre)
+		"title":
+			_place(title, Vector2(-size.x * 0.14, middle.y - 196.0), Vector2(size.x, 330), 138, lerpf(10.0, 26.0, settle), centre)
+			_place(subtitle, Vector2(-size.x * 0.14, middle.y + 148.0), wide, 19, 3, centre)
+		_:
+			_place(eyebrow, Vector2(-size.x * 0.14, middle.y - 44.0), wide, 15, 9, centre)
+			_place(title, Vector2(-size.x * 0.14, middle.y - 14.0), Vector2(size.x, 70), 36, lerpf(10.0, 15.0, settle), centre)
+	set_transmission("", "")
 
 func set_transmission(speaker: String, message: String) -> void:
 	radio_source.text = speaker
 	radio_text.text = message
-	prologue_caption_panel.visible = _sequence == "prologue" and not message.is_empty()
 
-func sample_prologue_audio(seconds: float, enabled: bool) -> void:
-	if not enabled or _sequence != "prologue" or not is_visible_in_tree():
-		stop_prologue_audio()
+func sample_soundtrack(seconds: float, enabled: bool) -> void:
+	if not enabled or not SOUNDTRACKS.has(_sequence) or not is_visible_in_tree():
+		stop_soundtrack()
 		return
 	if DisplayServer.get_name() == "headless":
 		return
-	if not is_instance_valid(prologue_audio):
-		prologue_audio = AudioStreamPlayer.new()
-		prologue_audio.stream = load("res://assets/audio/nacre_prologue_fr.ogg")
-		prologue_audio.playback_type = AudioServer.PLAYBACK_TYPE_STREAM
-		add_child(prologue_audio)
-	if seconds >= prologue_audio.stream.get_length():
-		stop_prologue_audio()
-	elif not prologue_audio.playing:
-		prologue_audio.play(maxf(0.0, seconds))
-	elif absf(prologue_audio.get_playback_position() - seconds) > 0.65:
-		prologue_audio.seek(seconds)
+	if not is_instance_valid(soundtrack):
+		soundtrack = AudioStreamPlayer.new()
+		soundtrack.playback_type = AudioServer.PLAYBACK_TYPE_STREAM
+		add_child(soundtrack)
+	var track: AudioStream = load(SOUNDTRACKS[_sequence])
+	if soundtrack.stream != track:
+		soundtrack.stream = track
+	if seconds >= track.get_length():
+		stop_soundtrack()
+	elif not soundtrack.playing:
+		soundtrack.play(maxf(0.0, seconds))
+	elif absf(soundtrack.get_playback_position() - seconds) > 0.65:
+		soundtrack.seek(seconds)
 
-func stop_prologue_audio() -> void:
-	if is_instance_valid(prologue_audio) and prologue_audio.playing:
-		prologue_audio.stop()
+func stop_soundtrack() -> void:
+	if is_instance_valid(soundtrack) and soundtrack.playing:
+		soundtrack.stop()
 
 func _stop_audio_if_hidden() -> void:
 	if not is_visible_in_tree():
-		stop_prologue_audio()
+		stop_soundtrack()

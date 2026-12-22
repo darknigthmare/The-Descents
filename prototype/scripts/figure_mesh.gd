@@ -71,12 +71,17 @@ func _face(crew: bool) -> void:
 		Vector4(1.78,0.124,0.125,-0.01),Vector4(1.831,0.099,0.1,0),
 		Vector4(1.86,0.047,0.061,0)])
 	_oval(SKIN,Vector3(0,1.664,-0.141),Vector3(0.041,0.068,0.045))
-	_box(Color("774c40"),Vector3(0,1.606,-0.145),Vector3(0.057,0.009,0.007))
+	_oval(Color("8a5548"),Vector3(0,1.610,-0.136),Vector3(0.060,0.012,0.022))
+	_oval(Color("9b6454"),Vector3(0,1.600,-0.134),Vector3(0.050,0.013,0.022))
 	if crew:
 		return
 	for side: float in SIDES:
 		_oval(SKIN,Vector3(side*0.123,1.669,-0.005),Vector3(0.032,0.068,0.045))
-		_oval(HAIR,Vector3(side*0.049,1.694,-0.134),Vector3(0.029,0.014,0.012))
+		# Socket, white, iris and upper lid: enough to carry a look in a close-up.
+		_oval(SKIN.darkened(0.16),Vector3(side*0.050,1.694,-0.122),Vector3(0.052,0.030,0.024))
+		_oval(Color("e4ded2"),Vector3(side*0.050,1.692,-0.128),Vector3(0.036,0.017,0.020))
+		_oval(Color("2c2520"),Vector3(side*0.049,1.692,-0.1355),Vector3(0.015,0.016,0.010))
+		_oval(SKIN.darkened(0.30),Vector3(side*0.050,1.701,-0.130),Vector3(0.042,0.008,0.022))
 		_box(HAIR,Vector3(side*0.051,1.718,-0.134),Vector3(0.041,0.01,0.009),side*0.13)
 		_oval(HAIR,Vector3(side*0.114,1.755,0.006),Vector3(0.049,0.138,0.141))
 	_oval(HAIR,Vector3(0,1.751,0.066),Vector3(0.255,0.24,0.183))

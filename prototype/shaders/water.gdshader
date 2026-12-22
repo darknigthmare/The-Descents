@@ -209,11 +209,12 @@ void fragment() {
 	if (prologue_sea && wave_progress > 0.0 && wave_progress < 1.0) {
 		// Expose the green face below the white lip; broken vertical streams keep the
 		// approaching wall legible against dark roofs and the horizontal wake.
-		float aerated = smoothstep(0.62, 0.95, breaker + (lace - 0.5) * 0.26 + (wind.z - 0.5) * 0.34);
+		// Only the falling lip is white; its back stays dark water under torn streaks.
+		float aerated = smoothstep(0.80, 1.02, breaker + (lace - 0.5) * 0.42 + (wind.z - 0.5) * 0.46) * mix(0.55, 1.0, clamp(front_face * 1.4, 0.0, 1.0));
 		float streak = smoothstep(0.50, 0.86, texture(swell, sea_xz * vec2(0.031, 0.006) + phase * vec2(0.0, -9.0)).a);
 		float rivulets = wake * smoothstep(0.38, 0.80, lace);
-		surface = mix(surface, vec3(0.055, 0.25, 0.245), front_face * 0.72);
-		foam = max(foam, clamp(aerated * 1.2 + rivulets * 0.62 + front_face * streak * 0.75, 0.0, 1.0));
+		surface = mix(surface, vec3(0.030, 0.165, 0.165), front_face * 0.72);
+		foam = max(foam, clamp(aerated * 1.15 + rivulets * 0.42 + front_face * streak * 0.62, 0.0, 1.0));
 	}
 	// Thin foam opens into bubbles before it disappears.
 	foam *= smoothstep(1.02 - foam, 1.42 - foam, lace + 0.22 * foam);

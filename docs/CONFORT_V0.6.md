@@ -49,7 +49,7 @@ Pendant l’épilogue introduit en 0.7 et conservé en 0.8, Échap suspend la s�
 
 Le bouton **Commandes** ouvre l’aide au-dessus des options. Après fermeture de l’aide, le joueur retrouve ses réglages.
 
-Le bouton **Rétablir les valeurs par défaut** restaure les huit valeurs du tableau, les applique immédiatement et les enregistre. Il ne réinitialise ni la mission, ni les observations, ni les ressources. Le choix initial favorise le confort : mouvements réduits activés, éclairs désactivés, inversion désactivée.
+Le bouton **Rétablir les valeurs par défaut** restaure les huit valeurs du tableau, les applique immédiatement et les enregistre. Il ne réinitialise ni la mission, ni les observations, ni les ressources. Le choix initial : mouvements réduits désactivés, éclairs désactivés, inversion désactivée.
 
 ## Lisibilité et navigation
 

@@ -189,7 +189,7 @@ func _test_live_controls() -> void:
 	mission.hud.show_comfort_settings()
 	menu._reset_settings()
 	_check(mission.preferences == Preferences.DEFAULTS and Preferences.load_settings(PREFS_PATH) == Preferences.DEFAULTS, "Reset did not persist the complete safe default set.")
-	_check(mission.player.camera.fov == 77.0 and is_equal_approx(mission.player.sensitivity, 0.0024) and not mission.player.invert_y and mission.player.reduced_motion, "Reset failed to apply the original gameplay camera controls.")
+	_check(mission.player.camera.fov == 77.0 and is_equal_approx(mission.player.sensitivity, 0.0024) and not mission.player.invert_y and not mission.player.reduced_motion, "Reset failed to apply the original gameplay camera controls.")
 	_check(is_equal_approx(AudioServer.get_bus_volume_db(0), 0.0) and not AudioServer.is_bus_mute(0), "Reset failed to restore master gain and audio enable independently.")
 	_check(FileAccess.get_file_as_string(SAVE_PATH) == checkpoint_bytes and mission.elapsed == elapsed_before and mission.paused, "Comfort changes/reset modified the safe checkpoint or mission timing.")
 	menu.close_modals()

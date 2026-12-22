@@ -56,7 +56,7 @@ L’accueil reçoit uniquement le résultat validé de `save_store.gd`. Le conte
 
 Les façades extérieures ajoutées en 0.4.0 sont des surfaces visuelles sans collision. Leur face arrière n’est pas rendue pour conserver la lecture depuis l’intérieur ; les panneaux endommagés suivent les groupes de façade du 29 et du 28. Les étiquettes 3D de gameplay utilisent une couche de visibilité exclue des caméras de présentation. Ce masque ne modifie ni les objets interactifs ni la caméra jouable.
 
-Les préférences `audio`, `reduced_motion`, `flashes` et `startup_intro` sont des booléens du fichier `user://preferences.cfg`. Le chargeur conserve des valeurs par défaut sûres en cas de champ incorrect. Leur écriture utilise un fichier temporaire puis un remplacement. Elles ne dépendent pas de la création d’une sauvegarde de mission. Les mouvements réduits et l’absence d’éclairs sont les réglages initiaux.
+Les préférences `audio`, `reduced_motion`, `flashes` et `startup_intro` sont des booléens du fichier `user://preferences.cfg`. Le chargeur conserve des valeurs par défaut sûres en cas de champ incorrect. Leur écriture utilise un fichier temporaire puis un remplacement. Elles ne dépendent pas de la création d’une sauvegarde de mission. L’absence d’éclairs est le réglage initial ; les mouvements réduits s’activent dans les options. Une préférence déjà enregistrée est conservée.
 
 Le son de présentation provient de boucles synthétiques originales générées par un outil du dépôt : thème de menu de 16 s, signature de 3,6 s et rotor de 8 s. Les textes de l’approche ne sont pas doublés par des voix enregistrées. Les ressources doivent être embarquées dans les exports et le basculement du son doit s’appliquer aux effets déjà actifs.
 

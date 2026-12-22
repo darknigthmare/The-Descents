@@ -40,15 +40,27 @@ La séquence dure **15 secondes**. Elle peut être passée dès son début par l
 | 5,6 à 8 s | un jeu de Darknigthmare | Attribution de l’œuvre, nom propre inchangé |
 | 8 à 15 s | THE TOWER DESCENT | Titre, « Chaque vie compte. Chaque étage vous éloigne du ciel. », révélation plus claire du décor |
 
-Les fondus de carton utilisent une fenêtre de 0,65 seconde. La scène 3D reste derrière une surimpression sombre, des bandes de cinéma et un voile graphique. L’interface utilise les fontes Open Sans embarquées, avec contraste clair sur fond sombre. L’emblème est un SVG ; il n’exige pas de texture générée à chaque lancement.
+Les fondus de carton utilisent une fenêtre de 0,65 seconde. Le studio paraît sur fond noir ; l’île se découvre ensuite derrière les crédits. L’image est étalonnée par `cinematic_grade.gdshader` entre des bandes au format 2,39:1. L’interface utilise les fontes Open Sans embarquées, avec contraste clair sur fond sombre. L’emblème est un SVG ; il n’exige pas de texture générée à chaque lancement.
 
 ### Caméra, son et interaction
 
-Le plan d’ensemble observe la mer et les tours avec un champ de vision de 53 degrés. En mode caméra animée, il avance lentement vers le site. Avec les mouvements réduits, activés par défaut, il conserve un point de vue fixe. Les textes et le fondu portent alors le rythme. Aucun balancement de la caméra de joueur n’est ajouté pour compenser l’immobilité.
+La caméra rase d’abord la mer (46 degrés), puis s’élève face aux tours pour le titre (52 degrés). Avec les mouvements réduits, il conserve un point de vue fixe. Les textes et le fondu portent alors le rythme. Aucun balancement de la caméra de joueur n’est ajouté pour compenser l’immobilité.
 
-Un motif original synthétique de 3,6 secondes fournit la signature de lancement. L’ambiance de menu prend ensuite le relais. Ce matériau est une composition procédurale reproductible, pas un enregistrement orchestral ni une musique licenciée présentée comme originale. La coupure de l’audio reste effective pendant l’introduction et après son passage.
+Une musique originale synthétique de 15 secondes suit les cartons. L’ambiance de menu prend ensuite le relais. Les trois bandes de l’introduction sont produites par `tools/build_intro_audio.py`. Ce matériau est une composition procédurale reproductible, pas un enregistrement orchestral ni une musique licenciée présentée comme originale. La coupure de l’audio reste effective pendant l’introduction et après son passage.
 
 Le contrôle de passage doit rester visible indépendamment de la phase du carton. Une longue image ou plusieurs pressions rapprochées ne doivent pas créer plusieurs menus ni lancer une intervention. Le directeur calcule le plan à partir du temps de séquence, ce qui permet une arrivée directe à l’état final. La sauvegarde de mission reste inchangée pendant ce parcours.
+
+### Finition commune à toute l’introduction
+
+- **Montage** : le prologue (68 s) compte 19 plans, décrits dans `ANGLES` de `nacre_prologue_director.gd`. Chaque plan indique son étalonnage et le mouvement de caméra portée.
+- **Image** : halo, traînée anamorphique, grain, vignettage et gouttes sur l’objectif quand la scène est mouillée. Un seul shader, sept étalonnages dans `cinematic_overlay.gd`.
+- **Son** : ouverture 15 s, prologue 68 s, arrivée 28 s. Le son suit la position de la séquence, y compris après une pause.
+- **Mouvements réduits** : cadres fixes, ni caméra portée ni gouttes ; la durée et les sous-titres ne changent pas.
+
+| Avant | Après |
+| --- | --- |
+| ![Varga, avant](Nacre/intro/avant-varga.webp) | ![Varga, après](Nacre/intro/apres-varga.webp) |
+| ![Vague, avant](Nacre/intro/avant-vague.webp) | ![Vague, après](Nacre/intro/apres-vague.webp) |
 
 ## 3 SC01 Accueil contextuel — livré
 
@@ -79,7 +91,7 @@ Nouvelle intervention ouvre un panneau consacré au déploiement. Le joueur y ch
 
 Le dossier présente la situation et le parcours des six étages. Avant l’effondrement, les deux tours sont décrites comme debout. Après un point sûr enregistrant l’impact, il indique la liaison coupée, le noyau praticable et l’absence de réponse de Bravo. Cette information doit toujours correspondre à la sauvegarde utilisée pour le décor.
 
-Les options sont accessibles avant une nouvelle partie. Elles comportent activation du son, volume général de 0 à 100 %, sensibilité de souris de ×0,25 à ×2,5, champ de vision jouable de 65 à 100 degrés, regard vertical inversé, réduction des mouvements, activation des éclairs lumineux et introduction au lancement. Le même panneau est accessible depuis la pause ; sa fermeture retourne à la pause sans reprendre automatiquement le jeu. Les valeurs par défaut sont audio actif, mouvements réduits actifs, éclairs désactivés et introduction active. Les sous-titres sont toujours affichés. Ces préférences sont enregistrées séparément de la mission et chargées avant le choix d’afficher le prologue.
+Les options sont accessibles avant une nouvelle partie. Elles comportent activation du son, volume général de 0 à 100 %, sensibilité de souris de ×0,25 à ×2,5, champ de vision jouable de 65 à 100 degrés, regard vertical inversé, réduction des mouvements, activation des éclairs lumineux et introduction au lancement. Le même panneau est accessible depuis la pause ; sa fermeture retourne à la pause sans reprendre automatiquement le jeu. Les valeurs par défaut sont audio actif, mouvements réduits désactivés, éclairs désactivés et introduction active. Les sous-titres sont toujours affichés. Ces préférences sont enregistrées séparément de la mission et chargées avant le choix d’afficher le prologue.
 
 ### Composition et comportement
 

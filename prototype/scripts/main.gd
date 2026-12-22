@@ -239,7 +239,6 @@ func _start_studio_intro() -> void:
 	hud.game.hide()
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	_render_cinematic()
-	_play_effect("intro_sting")
 
 func _finish_studio_intro() -> void:
 	boot_playing = false
@@ -261,6 +260,15 @@ func _apply_camera_sample(sample: Dictionary) -> void:
 	menu_camera.position = sample["position"]
 	menu_camera.fov = float(sample["fov"])
 	menu_camera.look_at(sample["target"])
+	menu_camera.attributes = null
+
+## A camera held by a person: slow drift, a little breath.
+func _hold_camera(sample: Dictionary, seconds: float, sway: float) -> void:
+	_apply_camera_sample(sample)
+	if not reduced_motion and sway > 0.0:
+		var t := seconds * TAU
+		var lean := Vector3(sin(t * 0.31) + 0.6 * sin(t * 0.83 + 1.7) + 0.25 * sin(t * 2.9), sin(t * 0.23 + 2.0) + 0.5 * sin(t * 0.71) + 0.22 * sin(t * 3.3 + 0.6), 0.7 * sin(t * 0.19 + 0.8))
+		menu_camera.rotation += lean * 0.0016 * sway * float(sample["fov"]) / 50.0
 
 func _show_sunny_island() -> void:
 	world.sample_prologue_coast(&"sunny")
@@ -270,11 +278,18 @@ func _render_cinematic() -> void:
 	if is_instance_valid(prologue_set):
 		_render_prologue()
 		return
-	_apply_camera_sample(cinematic.camera_sample(reduced_motion,player.camera.global_position,-player.camera.global_basis.z,player.camera.fov))
 	var frame: Dictionary = cinematic.presentation()
+	_hold_camera(cinematic.camera_sample(reduced_motion,player.camera.global_position,-player.camera.global_basis.z,player.camera.fov), cinematic.elapsed, float(frame.sway))
+	if frame.look == "sun" and RenderingServer.get_current_rendering_method() != "gl_compatibility":
+		# The fair sky burns out in the desktop renderer: stop the lens down.
+		var lens := CameraAttributesPractical.new()
+		lens.exposure_multiplier = 0.5
+		menu_camera.attributes = lens
+	frame.still = reduced_motion
 	if arrival_playing:
 		frame.progress = (Prologue.DURATION + arrival_time) / (Prologue.DURATION + Cinematics.ARRIVAL_DURATION)
 	hud.cinematic.set_frame(frame,cinematic.mode)
+	hud.cinematic.sample_soundtrack(cinematic.elapsed, sound_enabled)
 	if arrival_playing:
 		hud.cinematic.set_transmission(str(radio.current.get("speaker","")),str(radio.current.get("message","")))
 
@@ -756,7 +771,7 @@ func _process(delta: float) -> void:
 
 func _clear_prologue() -> void:
 	if is_instance_valid(prologue_set):
-		hud.cinematic.stop_prologue_audio()
+		hud.cinematic.stop_soundtrack()
 		prologue_set.finish()
 		prologue_set.free()
 		prologue_set = null
@@ -768,23 +783,19 @@ func _render_prologue() -> void:
 	if shot in ["approach_wave", "impact"]:
 		var travel: float = frame.wave
 		world.sample_prologue_coast(&"wave", travel)
-		var pan := 0.38 if reduced_motion else smoothstep(0.0, 1.0, float(frame.local))
-		var datum: float = world.Island.SEA_Y
-		if shot == "approach_wave":
-			camera_pose = {"position": Vector3(350, datum + 160, 180).lerp(Vector3(306, datum + 164, 134), pan),
-				"target": Vector3(-18, datum + 40, 125).lerp(Vector3(-25, datum + 44, 74), pan), "fov": 64.0}
-		else:
-			# A second camera on the same side of the harbour sees the face hit the quay.
-			camera_pose = {"position": Vector3(205, datum + 114, 58),
-				"target": Vector3(-10, datum + 34, 165).lerp(Vector3(-15, datum + 40, 118), pan), "fov": 66.0}
 	elif shot in ["briefing", "alert"]:
 		world.sample_prologue_coast(&"typhoon", frame.storm)
 	else:
 		world.sample_prologue_coast(&"aftermath")
-	_apply_camera_sample(camera_pose)
+	if shot not in ["approach_wave", "impact"]:
+		prologue_set.thicken_air(frame.angle)
+	if frame.angle in PrologueSet.COAST_ANGLES:
+		camera_pose = PrologueSet.coast_view(frame.angle, 0.5 if reduced_motion else float(frame.angle_local))
+	_hold_camera(camera_pose, prologue_time, frame.sway)
+	frame.still = reduced_motion
 	frame.progress = prologue_time / (Prologue.DURATION + Cinematics.ARRIVAL_DURATION)
 	hud.cinematic.set_frame(frame, "prologue")
-	hud.cinematic.sample_prologue_audio(prologue_time, sound_enabled)
+	hud.cinematic.sample_soundtrack(prologue_time, sound_enabled)
 
 func _begin_roof_approach() -> void:
 	_clear_prologue()
@@ -1994,7 +2005,7 @@ func _open_journal() -> void:
 
 func _pause(show_panel: bool = true) -> void:
 	if is_instance_valid(prologue_set):
-		hud.cinematic.stop_prologue_audio()
+		hud.cinematic.stop_soundtrack()
 	coastal_scope.close_scope()
 	hud.rescue_map.close()
 	paused = true
@@ -2069,7 +2080,7 @@ func _sync_radio(play_chirp: bool = false) -> void:
 		hud.set_radio(str(radio.current["speaker"]), str(radio.current["message"]))
 	else:
 		hud.radio_panel.hide()
-	if play_chirp and radio.is_busy() and sound_enabled and is_instance_valid(audio_radio):
+	if play_chirp and radio.is_busy() and sound_enabled and not arrival_playing and is_instance_valid(audio_radio):
 		audio_radio.play()
 
 func _setting_changed(setting: String, value: Variant) -> void:
@@ -2096,7 +2107,7 @@ func _setting_changed(setting: String, value: Variant) -> void:
 		audio_wind.play()
 		audio_wind.stream_paused = paused
 	if not sound_enabled:
-		hud.cinematic.stop_prologue_audio()
+		hud.cinematic.stop_soundtrack()
 		if is_instance_valid(audio_horror):
 			audio_horror.stop()
 		for channel: AudioStreamPlayer in [audio_wind,audio_radio,audio_effect,audio_score,audio_rotors]:
@@ -2160,15 +2171,14 @@ func _update_soundscape(delta: float) -> void:
 			var to_window := minf(minf(pos.x+36.0,12.0-pos.x),24.0-absf(pos.z))
 			exposure = lerpf(0.2,0.8,1.0-smoothstep(0.0,9.0,to_window))
 		var wind_target := lerpf(-27.0,-15.0,exposure) + 5.0 * float(world.atmosphere.wind_level())
-		if is_instance_valid(prologue_set):
+		if arrival_playing or boot_playing:
 			wind_target = -58.0 # The scored base, sea and cabin carry their own ambience.
-		elif not started and (boot_playing or menu_snapshot.is_empty()):
+		elif not started and menu_snapshot.is_empty():
 			wind_target = -35.0
 		audio_wind.volume_db = move_toward(audio_wind.volume_db,wind_target,delta*18.0)
-	var in_prologue := is_instance_valid(prologue_set)
-	var score_on: bool = sound_enabled and (not started or arrival_playing) and not in_prologue
-	var rotors_on: bool = sound_enabled and not in_prologue and (arrival_playing or (started and elapsed < 36.0 and incident.phase == "intact"))
-	for record: Array in [[audio_score,score_on,-23.0 if arrival_playing else -26.0],[audio_rotors,rotors_on,-29.0]]:
+	var score_on: bool = sound_enabled and not started and not boot_playing
+	var rotors_on: bool = sound_enabled and not arrival_playing and started and elapsed < 36.0 and incident.phase == "intact"
+	for record: Array in [[audio_score,score_on,-26.0],[audio_rotors,rotors_on,-29.0]]:
 		var channel: AudioStreamPlayer = record[0]
 		if not is_instance_valid(channel) or channel.stream == null:
 			continue

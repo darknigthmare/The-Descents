@@ -42,7 +42,7 @@ Le front du tsunami atteint **96 m au-dessus de la mer d’avant la catastrophe*
 
 Choisissez **Commencer l’intervention**, puis **Déployer Alpha**. Depuis la base, suivez le bulletin sur le typhon et l’alerte du centre de veille. La caméra rejoint la baie au passage de la vague, puis retrouve Alpha aux casiers et sur le tarmac. À bord, on entend le pilote et Varga. La caméra traverse la porte de la cabine et s’éloigne du fuselage pour laisser apparaître l’île inondée. La dépose vous donne les commandes sur le toit d’Aube.
 
-Le nouveau prologue dure **1 min 08 s** et la dépose **28 s**. **Échap** ouvre la pause. Le bouton **Passer** et la touche **E** mènent directement au jeu. Depuis le menu, **Revoir l’introduction** rejoue la séquence et ramène au menu en préservant la sauvegarde. Une reprise conserve le littoral inondé. Les dialogues français sont sous-titrés, y compris lorsque le son est coupé. [Crédits des voix](../../prototype/assets/audio/PROLOGUE-VOIX.txt)
+L’introduction s’ouvre sur le studio et le titre (15 s). Elle se regarde en 2,39:1, sous-titres dans la bande basse, et sa caméra bouge ; l’option **Mouvements réduits** fige les cadres. Le prologue, monté en 19 plans, dure **1 min 08 s** et la dépose **28 s**. **Échap** ouvre la pause. Le bouton **Passer** et la touche **E** mènent directement au jeu. Depuis le menu, **Revoir l’introduction** rejoue la séquence et ramène au menu en préservant la sauvegarde. Une reprise conserve le littoral inondé. Les dialogues français sont sous-titrés, y compris lorsque le son est coupé. [Crédits des voix](../../prototype/assets/audio/PROLOGUE-VOIX.txt)
 
 ## Du toit au premier secours
 

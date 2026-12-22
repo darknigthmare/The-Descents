@@ -48,39 +48,59 @@ static func _card_alpha(time: float, begin: float, end: float) -> float:
 
 func presentation() -> Dictionary:
 	if mode == "boot":
-		if elapsed < 3.6:
-			return {"card": "studio", "eyebrow": "DARKNIGTHMARE", "title": "KINGDOMS GAMES", "subtitle": "P R O D U C T I O N S", "alpha": _card_alpha(elapsed, 0.0, 3.6), "progress": elapsed / BOOT_DURATION}
-		if elapsed < 5.6:
-			return {"card": "presents", "eyebrow": "", "title": "présente", "subtitle": "", "alpha": _card_alpha(elapsed, 3.6, 5.6), "progress": elapsed / BOOT_DURATION}
-		if elapsed < 8.0:
-			return {"card": "author", "eyebrow": "UN JEU DE", "title": "Darknigthmare", "subtitle": "", "alpha": _card_alpha(elapsed, 5.6, 8.0), "progress": elapsed / BOOT_DURATION}
-		return {"card": "title", "eyebrow": "", "title": "THE TOWER\nDESCENT", "subtitle": "Chaque vie compte. Chaque étage vous éloigne du ciel.", "alpha": _card_alpha(elapsed, 8.0, BOOT_DURATION), "progress": elapsed / BOOT_DURATION}
+		return _boot_card()
 	var shot: int = mini(3, int(elapsed / 7.0))
 	var titles: Array[String] = ["ÎLE DE NACRE", "LES TOURS ORPHÉE", "DEUX ÉQUIPES", "VOTRE LIGNE TIENT"]
-	var subtitles: Array[String] = ["04:17  /  PREMIÈRE ROTATION DE SECOURS", "AUBE  /  HESPÉRIE", "ALPHA SUR AUBE  /  BRAVO SUR HESPÉRIE", "AUBE  /  POSTE DE COMMANDEMENT"]
-	return {"card": "arrival", "eyebrow": "OPÉRATION ORPHÉE", "title": titles[shot], "subtitle": subtitles[shot], "alpha": _card_alpha(elapsed, shot * 7.0, shot * 7.0 + 7.0), "progress": elapsed / ARRIVAL_DURATION, "shot": shot}
+	var subtitles: Array[String] = ["04:17  /  Première rotation de secours", "Aube  /  Hespérie", "Alpha sur Aube  /  Bravo sur Hespérie", "Aube  /  Poste de commandement"]
+	# Titles leave early so the picture and the radio finish the shot alone.
+	return {"card": "arrival", "eyebrow": "", "title": titles[shot], "subtitle": subtitles[shot],
+		"alpha": _card_alpha(elapsed, shot * 7.0 + 0.2, shot * 7.0 + 4.2), "progress": elapsed / ARRIVAL_DURATION, "shot": shot,
+		"look": "dawn", "sway": 0.8 * (1.0 - smoothstep(23.0, 27.0, elapsed)), "seconds": elapsed}
+
+## Studio on black, credits over the bright island, then the towers and the title.
+func _boot_card() -> Dictionary:
+	var row: Array = ["title", "", "THE TOWER\nDESCENT", "Chaque vie compte. Chaque étage vous éloigne du ciel.", 8.0, BOOT_DURATION]
+	if elapsed < 3.6:
+		row = ["studio", "DARKNIGTHMARE", "KINGDOMS GAMES", "PRODUCTIONS", 0.0, 3.6]
+	elif elapsed < 5.6:
+		row = ["presents", "", "présente", "", 3.6, 5.6]
+	elif elapsed < 8.0:
+		row = ["author", "UN JEU DE", "DARKNIGTHMARE", "", 5.6, 8.0]
+	var black := 1.0 - smoothstep(3.5, 4.9, elapsed)
+	var ending := smoothstep(BOOT_DURATION - 0.8, BOOT_DURATION, elapsed)
+	return {"card": row[0], "eyebrow": row[1], "title": row[2], "subtitle": row[3], "alpha": _card_alpha(elapsed, row[4], row[5]),
+		"settle": (elapsed - float(row[4])) / (float(row[5]) - float(row[4])), "progress": elapsed / BOOT_DURATION,
+		"shade": maxf(black, 0.08), "fade": ending, "look": "sun", "sway": 0.4, "seconds": elapsed}
 
 func camera_sample(reduced_motion: bool = false, landing: Vector3 = Vector3(7,43.85,7), facing: Vector3 = Vector3(-0.6816,0,-0.7317), gameplay_fov: float = 76.0) -> Dictionary:
 	if mode == "boot":
-		var t: float = 0.5 if reduced_motion else smoothstep(0.0, 1.0, elapsed / BOOT_DURATION)
-		return {"position": Vector3(-110,-35,740).lerp(Vector3(-70,-51,646), t), "target": Vector3(10,-214,-4), "fov": 53.0}
+		if reduced_motion:
+			return {"position": Vector3(-600,-240,810), "target": Vector3(-290,-262,-215), "fov": 52.0}
+		if elapsed < 8.0:
+			var skim := elapsed / 8.0
+			return {"position": Vector3(-900,-488,1010).lerp(Vector3(-600,-482,760), skim), "target": Vector3(-270,-338,-225), "fov": 46.0}
+		var rise := smoothstep(-0.35, 1.0, (elapsed - 8.0) / 7.0)
+		return {"position": Vector3(-520,-440,720).lerp(Vector3(-600,-240,810), rise), "target": Vector3(-290,-285,-215).lerp(Vector3(-290,-262,-215), rise), "fov": 52.0}
 	var shot: int = mini(3, int(elapsed / 7.0))
 	var local: float = clampf((elapsed - shot * 7.0) / 7.0, 0.0, 1.0)
-	var p: float = 0.5 if reduced_motion else smoothstep(0.0, 1.0, local)
+	var p: float = 0.5 if reduced_motion else local
 	match shot:
 		0:
-			return {"position": Vector3(128,85,736).lerp(Vector3(73,61,581), p), "target": Vector3(-3,-211,-7), "fov": 57.0}
+			if local < 0.5:
+				return {"position": Vector3(-300,-404,330).lerp(Vector3(-268,-380,322), p), "target": Vector3(-20,-350,0), "fov": 58.0}
+			return {"position": Vector3(-46,40,96).lerp(Vector3(-38,47,84), p), "target": Vector3(6,52,26), "fov": 52.0}
 		1:
-			return {"position": Vector3(80,62,54).lerp(Vector3(40,54,46), p), "target": Vector3(16,45,0), "fov": 53.0}
+			return {"position": Vector3(29,45.4,33).lerp(Vector3(25,46.4,31), p), "target": Vector3(-1,46.5,2), "fov": 48.0}
 		2:
-			return {"position": Vector3(34,53,30).lerp(Vector3(27,51,30), p), "target": Vector3(16,43,-5), "fov": 64.0}
+			return {"position": Vector3(9.5,44.0,-13.5).lerp(Vector3(8.6,44.3,-13.0), p), "target": Vector3(46,43.0,-2), "fov": 46.0}
 		_:
 			if reduced_motion:
 				return {"position": Vector3(6,48,16), "target": Vector3(5,43.7,0), "fov": 62.0}
+			var glide := smoothstep(0.0, 1.0, local)
 			# Only the final moving bridge matches the player’s chosen lens.
 			# Other shots and reduced-motion fixed framing keep their authored FOV.
 			var handoff_fov: float = clampf(gameplay_fov, 65.0, 100.0) if is_finite(gameplay_fov) else 76.0
-			return {"position": Vector3(6,49,18).lerp(landing, p), "target": Vector3(4,43.7,0).lerp(landing + facing * 10.0, p), "fov": lerpf(62.0, handoff_fov, p)}
+			return {"position": Vector3(6,49,18).lerp(landing, glide), "target": Vector3(4,43.7,0).lerp(landing + facing * 10.0, glide), "fov": lerpf(62.0, handoff_fov, glide)}
 
 static func staging_sample(time: float) -> Dictionary:
 	# Absolute poses make pausing, large frames and skipping converge on one state.
