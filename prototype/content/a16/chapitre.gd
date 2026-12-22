@@ -1,5 +1,6 @@
 extends Node3D
 signal return_requested
+signal level_requested(floor_number: int)
 signal comfort_changed(key: String, value: Variant)
 const Pointage = preload("res://content/a16/pointage.gd")
 const Preferences = preload("res://scripts/preferences_store.gd")
@@ -10,6 +11,10 @@ const MARKER_NAMES := {
 	"vestiaires_sud": "vestiaires sud"
 }
 var campaign_key := ""
+## What the campaign knows: read only, filled by the bridge.
+var campaign_record: Dictionary = {}
+var transferred := false
+var record: GDScript = Pointage
 var comfort: Dictionary = {}
 var checkpoint_path := ""
 var checkpoint: Dictionary = {}
@@ -45,18 +50,18 @@ func set_tsunami_damage(enabled: bool) -> void:
 		mission.visible = enabled
 
 func _ready() -> void:
-	checkpoint_path = Pointage.path_for(campaign_key)
-	checkpoint = Pointage.load_checkpoint(checkpoint_path)
+	checkpoint_path = record.path_for(campaign_key)
+	checkpoint = record.load_checkpoint(checkpoint_path)
 	if not embedded:
 		comfort = Preferences.load_settings()
 	comfort = Preferences.normalize(comfort)
-	architecture = Architecture.new()
+	architecture = _new_architecture()
 	architecture.set_tsunami_damage(_damaged)
 	architecture.weather_start = exterior_time
 	add_child(architecture)
 	player = Explorer.new()
 	add_child(player)
-	mission = Intervention.new()
+	mission = _new_mission()
 	mission.visible = _damaged
 	add_child(mission)
 	ui = Interface.new()
@@ -78,6 +83,14 @@ func _ready() -> void:
 	_audio(cue,preload("res://content/a16/sound/radio.wav"),-19.0)
 	_brief()
 
+func _new_architecture() -> Node3D:
+	return Architecture.new()
+
+func _new_mission() -> Node3D:
+	var intervention := Intervention.new()
+	intervention.transferred = transferred
+	return intervention
+
 func _audio(node:AudioStreamPlayer, stream:AudioStream, db:float) -> void:
 	node.stream=stream; node.volume_db=db; add_child(node)
 
@@ -93,6 +106,7 @@ func _brief() -> void:
 		ui.paragraph(_checkpoint_text(),Interface.MINT)
 		ui.button("Reprendre au dernier pointage","resume_save",true)
 		ui.button("Recommencer le palier","confirm_new")
+		if embedded and checkpoint.phase == "received": ui.button("Descendre au refuge médical du 15","level_15")
 	if embedded: ui.button("Retour au bilan du 17","return")
 
 func _checkpoint_text() -> String:
@@ -108,7 +122,7 @@ func _checkpoint_text() -> String:
 
 func _save_checkpoint() -> void:
 	var latest: Dictionary = mission.snapshot()
-	write_failed = Pointage.save_checkpoint(checkpoint_path,latest) != OK
+	write_failed = record.save_checkpoint(checkpoint_path,latest) != OK
 	if write_failed:
 		_notice("Pointage indisponible sur cet appareil.")
 	else:
@@ -193,7 +207,8 @@ func _report() -> void:
 	_menu_mode("report")
 	ui.panel("Bilan du palier","OPÉRATION ORPHÉE     /     COMPTE RENDU",420)
 	ui.paragraph(mission.report())
-	ui.button("Retour au bilan du 17" if embedded else "Terminer le chapitre","return",true)
+	if embedded: ui.button("Descendre au refuge médical du 15","level_15",true)
+	ui.button("Retour au bilan du 17" if embedded else "Terminer le chapitre","return",not embedded)
 	ui.button("Revenir sur le palier","play")
 
 func _action(chosen:String) -> void:
@@ -207,12 +222,15 @@ func _action(chosen:String) -> void:
 			_refresh()
 		"map": _plan()
 		"start":
-			mission.restore_checkpoint(Pointage.initial())
+			if "transferred" in mission: mission.transferred = false
+			mission.restore_checkpoint(record.initial())
 			_save_checkpoint()
 			_action("play")
 		"resume_save":
 			if mission.restore_checkpoint(checkpoint):
 				_action("play")
+		"level_15": level_requested.emit(15)
+		"level_16": level_requested.emit(16)
 		"confirm_new": _confirm_new()
 		"brief": _brief()
 		"settings": _settings()
@@ -242,7 +260,7 @@ func _physics_process(delta:float) -> void:
 	if not mission.is_traversing(): player.walk(delta)
 	mission.tick(delta)
 	if mode!="play": return
-	if player.position.y < -4: player.position=Explorer.ORIGIN; player.velocity=Vector3.ZERO
+	if player.position.y < -4: player.position=architecture.arrival; player.velocity=Vector3.ZERO
 	# Le ressac prend de la présence à l'approche de la façade ouverte.
 	var exposure := smoothstep(-4.0,18.0,player.position.x)
 	var wind := float(architecture.weather.wind_level()) if is_instance_valid(architecture.weather) else 0.5
@@ -253,7 +271,7 @@ func _physics_process(delta:float) -> void:
 			step_distance=0.0
 			if sound_enabled:
 				right_step = not right_step
-				var tiled := player.position.x >= -5.3 and player.position.x <= 9.0
+				var tiled: bool = architecture.is_tiled(player.position)
 				step_sound.pitch_scale = (1.24 if tiled else 0.91) + (0.035 if right_step else -0.035)
 				step_sound.play()
 	notice_time=maxf(0,notice_time-delta)

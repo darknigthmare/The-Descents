@@ -43,7 +43,7 @@ func _initialize() -> void:
 
 func _run() -> void:
 	_cleanup()
-	for resource: String in ["res://content/a16/chapitre.tscn", "res://content/a16/campaign_bridge.gd", "res://content/a16/pointage.gd", "res://scripts/floor_wing.gd"]:
+	for resource: String in ["res://content/a15/chapitre.gd", "res://scripts/retranche.gd", "res://scripts/aftershocks.gd", "res://content/a16/chapitre.tscn", "res://content/a16/campaign_bridge.gd", "res://content/a16/pointage.gd", "res://scripts/floor_wing.gd"]:
 		_check(ResourceLoader.exists(resource), "Missing Aube resource in mounted pack: " + resource)
 	for path: String in [
 		"res://scripts/coastal_scope.gd", "res://scripts/nacre_island.gd", "res://scripts/nacre_water_surface.gd",

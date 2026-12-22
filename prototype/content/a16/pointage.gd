@@ -54,31 +54,34 @@ static func normalize(value: Variant) -> Dictionary:
 	return {"chapter": "A16", "version": 1, "phase": value.phase, "marker": marker, "film_read": value.film_read, "passage": passage}
 
 static func load_checkpoint(path: String) -> Dictionary:
-	if not _owns_path(path) or not FileAccess.file_exists(path):
-		return {}
-	var file := FileAccess.open(path, FileAccess.READ)
-	if file == null:
-		return {}
-	var size := file.get_length()
-	if size <= 0 or size > MAX_BYTES:
-		file.close()
-		return {}
-	var bytes := file.get_buffer(size)
-	var read_error := file.get_error()
-	file.close()
-	if bytes.size() != size or read_error not in [OK, ERR_FILE_EOF]:
-		return {}
-	var parser := JSON.new()
-	if parser.parse(bytes.get_string_from_utf8()) != OK:
-		return {}
-	return normalize(parser.data)
+	return normalize(read_json(path)) if _owns_path(path) else {}
 
 static func save_checkpoint(path: String, snapshot: Dictionary) -> Error:
 	if not _owns_path(path):
 		return ERR_INVALID_PARAMETER
 	var checked := normalize(snapshot)
-	if checked.is_empty():
-		return ERR_INVALID_DATA
+	return ERR_INVALID_DATA if checked.is_empty() else write_json(path, checked)
+
+static func read_json(path: String) -> Variant:
+	if not FileAccess.file_exists(path):
+		return null
+	var file := FileAccess.open(path, FileAccess.READ)
+	if file == null:
+		return null
+	var size := file.get_length()
+	if size <= 0 or size > MAX_BYTES:
+		file.close()
+		return null
+	var bytes := file.get_buffer(size)
+	var read_error := file.get_error()
+	file.close()
+	if bytes.size() != size or read_error not in [OK, ERR_FILE_EOF]:
+		return null
+	var parser := JSON.new()
+	return parser.data if parser.parse(bytes.get_string_from_utf8()) == OK else null
+
+## Write beside the file, then swap: a failure keeps the previous checkpoint.
+static func write_json(path: String, checked: Dictionary) -> Error:
 	var bytes := JSON.stringify(checked).to_utf8_buffer()
 	var destination := ProjectSettings.globalize_path(path)
 	var temporary := "%s.tmp.%s.%s.%s" % [destination, OS.get_process_id(), OS.get_thread_caller_id(), Time.get_ticks_usec()]

@@ -26,6 +26,7 @@ const COLLAPSES := [[Vector2(-23.0, 0), Vector2(0.55, 0)], [Vector2(-5.6, -7.4),
 const PASSAGE := Vector2(1.55, 3.05)
 const PASSAGE_EDGES := [1.55, 3.05]
 var ruins: Node3D
+var arrival := Vector3(-13.0, 0.07, 16.0)
 const HALF_EXTENT := 24.0
 const DECK_Y := 5.8
 const HOLE := Rect2(9.0, -3.0, 15.0, 6.0)
@@ -239,6 +240,9 @@ func _environment() -> void:
 		light.light_energy = 1.15
 		light.light_color = Color("#ffdeb6") if p.x < -5.0 else Color("#c8e2dc")
 		add_child(light)
+
+func is_tiled(at: Vector3) -> bool:
+	return at.x >= -5.3 and at.x <= 9.0
 
 func _begin(zone: String) -> void:
 	_zone = zone

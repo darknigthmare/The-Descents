@@ -47,6 +47,8 @@ var _line_start := Vector3.ZERO
 var _line_end := Vector3.ZERO
 var _walk_phase := 0.0
 var _passage_open := false
+## Set once the medical refuge below has taken them in.
+var transferred := false
 var _clearing := 0.0
 
 func start(player: CharacterBody3D) -> void:
@@ -142,6 +144,9 @@ func restore_checkpoint(snapshot_data: Dictionary) -> bool:
 	_player.reset_physics_interpolation()
 	_client.reset_physics_interpolation()
 	_props.set_refuge_received(_rescue == Rescue.RECEIVED)
+	var gone := transferred and _rescue == Rescue.RECEIVED
+	_props.set_present(not gone, not gone)
+	_client.collision_layer = 0 if gone else 2
 	_props.pose(0.0, false, _rescue == Rescue.WAITING)
 	return true
 
@@ -211,6 +216,8 @@ func objective() -> String:
 
 func report() -> String:
 	var rescue_text := "Rémi Lacoste · arrivé à pied au point de repli." if _rescue == Rescue.RECEIVED else "Rémi Lacoste · réception au point de repli en attente."
+	if transferred and _rescue == Rescue.RECEIVED:
+		rescue_text = "Rémi Lacoste et Maëlle · descendus au refuge médical du 15."
 	var film_text := "A16 · caméra 04 · 04 h 12. Une silhouette traverse une fenêtre éclairée d’Hespérie. Identité inconnue." if _film_read else "A16 · caméra 04 · enregistrement non consulté."
 	return rescue_text + "\n\n" + film_text
 
@@ -258,7 +265,7 @@ func _talk_to_client() -> void:
 func _target() -> String:
 	if not is_instance_valid(_player) or not is_instance_valid(_client) or _on_line:
 		return ""
-	if _in_reach(COACH, 1.80) and (_rescue == Rescue.RECEIVED or _horizontal_distance(_player.global_position, COACH) + 0.08 < _horizontal_distance(_player.global_position, _client.global_position)):
+	if not (transferred and _rescue == Rescue.RECEIVED) and _in_reach(COACH, 1.80) and (_rescue == Rescue.RECEIVED or _horizontal_distance(_player.global_position, COACH) + 0.08 < _horizontal_distance(_player.global_position, _client.global_position)):
 		return "coach"
 	if _rescue != Rescue.RECEIVED and _in_reach(_client.global_position, 2.45):
 		return "client"

@@ -166,15 +166,15 @@ func panel(title:String, section:String, preferred_height:=525.0) -> void:
 	_label(content,title,38,TEXT,true)
 	_resize()
 
-func map_panel(client: Vector3, from_pause: bool = false) -> void:
-	panel("Plan du palier","TOUR AUBE     /     %s" % Dimensions.wayfinding_label(16).to_upper(),638)
-	map_view = preload("res://content/a16/plan.gd").new()
+func map_panel(client: Vector3, from_pause := false, level := 16, drawing: GDScript = preload("res://content/a16/plan.gd"), legend := ["R  Point de repli     S  Secours     C  Caméra", "Le pointillé vert contourne les effondrements par les deux vestiaires. Le câble orange traverse la brèche côté mer."]) -> void:
+	panel("Plan du palier","TOUR AUBE     /     %s" % Dimensions.wayfinding_label(level).to_upper(),638)
+	map_view = drawing.new()
 	content.add_child(map_view)
 	map_view.mouse_filter=Control.MOUSE_FILTER_IGNORE
 	map_view.take_survey(architecture,explorer,client)
 	_resize()
-	paragraph("R  Point de repli     S  Secours     C  Caméra",MINT)
-	paragraph("Le pointillé vert contourne les effondrements par les deux vestiaires. Le câble orange traverse la brèche côté mer.")
+	paragraph(legend[0],MINT)
+	paragraph(legend[1])
 	button("Retour à la pause" if from_pause else "Reprendre","close_map",true)
 
 func playing() -> void:

@@ -3,6 +3,9 @@ extends CanvasLayer
 ## mission, report, scroll position and selected controls stay in memory.
 
 const CHAPTER_PATH := "res://content/a16/chapitre.tscn"
+const Store = preload("res://scripts/save_store.gd")
+const REFUGE = preload("res://content/a15/chapitre.gd")
+const REFUGE_RECORD = preload("res://content/a15/pointage.gd")
 const BUTTON_NAME := &"DescendreAu16"
 const OVERLAY_NAME := &"ChapitreSportsA16"
 
@@ -70,13 +73,51 @@ static func _open(hud: CanvasLayer, button: Button) -> void:
 	overlay.campaign = hud.get_parent()
 	overlay.return_button = button
 	overlay.chapter = instance
-	instance.set("embedded", true)
-	instance.set("exterior_time", float(overlay.campaign.world.atmosphere.snapshot().get("weather_time",96.0)))
-	var host := overlay.campaign
-	instance.set("campaign_key", "%s|%s" % [host.get("save_path"),host.get("current_seed")])
-	instance.set("comfort", host.get("preferences").duplicate(true))
-	instance.connect("comfort_changed",host._setting_changed)
+	overlay._equip(instance)
 	window.add_child(overlay)
+
+func _equip(instance: Node) -> void:
+	instance.embedded = true
+	instance.exterior_time = float(campaign.world.atmosphere.snapshot().get("weather_time",96.0))
+	instance.campaign_key = "%s|%s" % [campaign.save_path, campaign.current_seed]
+	instance.comfort = campaign.preferences.duplicate(true)
+	instance.transferred = FileAccess.file_exists(REFUGE_RECORD.path_for(instance.campaign_key))
+	instance.campaign_record = {"rescued": campaign.rescued.duplicate(), "clues": campaign.clues.duplicate(), "supplies_used": campaign.supplies_used.duplicate(),
+		"duo": campaign.continuation.escort_state, "commerce": campaign.commerce.snapshot().people, "residential": campaign.residential.snapshot().people}
+	instance.comfort_changed.connect(campaign._setting_changed)
+	instance.return_requested.connect(_on_return)
+	instance.level_requested.connect(_change_level, CONNECT_DEFERRED)
+	if instance is REFUGE:
+		instance.resupply = _resupply
+
+## Both floors share this viewport. The one being left is freed first.
+func _change_level(floor_number: int) -> void:
+	if closing:
+		return
+	_keep_weather()
+	chapter.free()
+	chapter = REFUGE.new() if floor_number == 15 else (load(CHAPTER_PATH) as PackedScene).instantiate()
+	_equip(chapter)
+	view.add_child(chapter)
+
+## Rest and standard kit, written back to the campaign it belongs to. Its world
+## is suspended here, so the record of the 17 is amended rather than taken again.
+func _resupply() -> bool:
+	var saved: Dictionary = Store.load_data(campaign.save_path)
+	if saved.is_empty() or saved.seed != campaign.current_seed or not saved.completed:
+		return false
+	var rest := {"health": 100.0, "oxygen": 100.0, "stress": minf(campaign.stress, 8.0), "anchors": maxi(campaign.anchors, 4), "flares": maxi(campaign.flares, 3)}
+	saved.merge(rest, true)
+	if Store.save_data(saved, campaign.save_path) != OK:
+		return false
+	for key: String in rest:
+		campaign.set(key, rest[key])
+	return true
+
+func _keep_weather() -> void:
+	if is_instance_valid(campaign) and is_instance_valid(chapter.architecture.weather):
+		var coast_time := float(chapter.architecture.weather.snapshot().weather_time)
+		campaign.world.atmosphere.set_mission_offset(maxf(0.0,coast_time-campaign.world.elapsed))
 
 func _ready() -> void:
 	previous_mode = campaign.process_mode
@@ -97,7 +138,6 @@ func _ready() -> void:
 	view.audio_listener_enable_3d = true
 	container.add_child(view)
 	container.grab_focus()
-	chapter.connect("return_requested", _on_return)
 	# If the host is closed by another system, release this secondary viewport.
 	campaign.tree_exiting.connect(_on_host_exit, CONNECT_ONE_SHOT)
 	view.add_child(chapter)
@@ -118,9 +158,7 @@ func _close() -> void:
 	# Free the chapter before restoring focus and the mouse. Its _exit_tree or
 	# current camera must not be able to override the restored state.
 	if is_instance_valid(chapter):
-		if is_instance_valid(campaign) and is_instance_valid(chapter.architecture.weather):
-			var coast_time := float(chapter.architecture.weather.snapshot().weather_time)
-			campaign.world.atmosphere.set_mission_offset(maxf(0.0,coast_time-campaign.world.elapsed))
+		_keep_weather()
 		chapter.free()
 	if is_instance_valid(campaign) and campaign.is_inside_tree():
 		campaign.tree_exiting.disconnect(_on_host_exit)
