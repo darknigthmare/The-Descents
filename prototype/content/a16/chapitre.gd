@@ -6,7 +6,7 @@ const Preferences = preload("res://scripts/preferences_store.gd")
 const MARKER_NAMES := {
 	"repli": "point de repli sud", "ancrage_nord": "ancrage nord",
 	"ancrage_sud": "ancrage sud", "camera": "caméra 04", "client": "auprès de Rémi",
-	"vestiaires_nord": "vestiaires nord", "vestiaires_centre": "couloir des vestiaires",
+	"vestiaires_nord": "vestiaires nord", "vestiaires_centre": "passage entre les vestiaires",
 	"vestiaires_sud": "vestiaires sud"
 }
 var campaign_key := ""
@@ -85,7 +85,7 @@ func _brief() -> void:
 	_menu_mode("brief")
 	ui.panel("Sports et loisirs","OPÉRATION ORPHÉE     /     AUBE • A16")
 	ui.paragraph("À l’autre bout du terrain, la monitrice veille sur un client. Le point de repli est au sud, à l’abri de la façade.")
-	ui.paragraph("Passe par les vestiaires pour l’accompagner. Seul, tu peux franchir la brèche de la coursive par le câble. Près des vestiaires nord, une caméra a gardé un enregistrement.",Interface.MINT)
+	ui.paragraph("Le plafond a coupé la salle en deux. Dégage la cloison entre les vestiaires pour l’accompagner. Seul, tu peux franchir la brèche de la coursive par le câble. Près des vestiaires nord, une caméra a gardé un enregistrement.",Interface.MINT)
 	if checkpoint.is_empty():
 		_controls()
 		ui.button("Entrer dans la salle","start",true)

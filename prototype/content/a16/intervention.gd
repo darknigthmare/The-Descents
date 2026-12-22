@@ -14,10 +14,17 @@ const COACH := Vector3(11.0, 0.0, -15.4)
 const CLIENT_START := Vector3(12.0, 0.0, -13.0)
 const REFUGE := Vector3(-13.0, 0.0, 16.0)
 const CAMERA_STATION := Vector3(-6.0, 0.0, -12.0)
+## Round the collapses: court, north changing room, hole in the partition,
+## south changing room, court again.
 const WALK_ROUTE := [
-	Vector3(-3.0, 0.0, -13.0), Vector3(-3.0, 0.0, 0.0),
-	Vector3(-3.0, 0.0, 16.0), Vector3(-12.45, 0.0, 16.95)
+	Vector3(-6.7, 0.0, -13.0), Vector3(-6.7, 0.0, -3.2), Vector3(-2.6, 0.0, -4.25),
+	Vector3(2.3, 0.0, -4.25), Vector3(2.3, 0.0, 4.25), Vector3(-2.6, 0.0, 4.25),
+	Vector3(-6.7, 0.0, 3.2), Vector3(-6.7, 0.0, 16.0), Vector3(-12.45, 0.0, 16.95)
 ]
+## Next waypoint for each entry of Pointage.ESCORT_MARKERS.
+const STOPS := [0, 3, 5, 6]
+const PASSAGE := Vector3(2.3, 0.0, 0.0)
+const CLEARING_TIME := 3.5
 const GUIDING_DISTANCE := 5.8
 const WALK_SPEED := 1.75
 const CROSSING_TIME := 6.0
@@ -39,6 +46,8 @@ var _line_source := Vector3.ZERO
 var _line_start := Vector3.ZERO
 var _line_end := Vector3.ZERO
 var _walk_phase := 0.0
+var _passage_open := false
+var _clearing := 0.0
 
 func start(player: CharacterBody3D) -> void:
 	_player = player
@@ -62,16 +71,25 @@ func start(player: CharacterBody3D) -> void:
 	_props.name = "InterventionEquipment"
 	add_child(_props)
 	_props.build(_client, REFUGE, SOUTH_ANCHOR, NORTH_ANCHOR, COACH)
+	_props.build_passage(PASSAGE)
+	visibility_changed.connect(_apply_passage)
+	_apply_passage()
+
+func _apply_passage() -> void:
+	_props.set_passage(_passage_open, visible)
 
 func snapshot() -> Dictionary:
 	var state := Pointage.initial()
 	state.film_read = _film_read
+	state.passage = _passage_open
 	match _rescue:
 		Rescue.WAITING:
 			state.marker = _search_marker
 		Rescue.WALKING, Rescue.RESTING:
 			state.phase = "escort"
-			state.marker = Pointage.ESCORT_MARKERS[_waypoint]
+			for i in STOPS.size():
+				if _waypoint >= STOPS[i]:
+					state.marker = Pointage.ESCORT_MARKERS[i]
 		Rescue.RECEIVED:
 			state.phase = "received"
 	return state
@@ -81,6 +99,9 @@ func restore_checkpoint(snapshot_data: Dictionary) -> bool:
 	if state.is_empty() or not is_instance_valid(_player) or not is_instance_valid(_client):
 		return false
 	_film_read = state.film_read
+	_passage_open = state.passage
+	_clearing = 0.0
+	_apply_passage()
 	_search_marker = "repli"
 	_waypoint = 0
 	_lost_contact = false
@@ -104,7 +125,7 @@ func restore_checkpoint(snapshot_data: Dictionary) -> bool:
 		"escort":
 			# On reprend côte à côte, à la dernière étape réellement atteinte.
 			_rescue = Rescue.RESTING
-			_waypoint = Pointage.ESCORT_MARKERS.find(state.marker)
+			_waypoint = STOPS[Pointage.ESCORT_MARKERS.find(state.marker)]
 			if _waypoint > 0:
 				remi = WALK_ROUTE[_waypoint - 1]
 			alex = remi + Vector3(0.0, 0.0, 1.25)
@@ -129,7 +150,23 @@ func tick(delta: float) -> void:
 		return
 	if _on_line:
 		_advance_crossing(delta)
+	if _clearing > 0.0:
+		_advance_clearing(delta)
 	_advance_client(delta)
+
+## The lockers come away as long as Alex stays at the hole.
+func _advance_clearing(delta: float) -> void:
+	if _target() != "passage":
+		_clearing = 0.0
+		return
+	_clearing += delta
+	if _clearing < CLEARING_TIME:
+		return
+	_clearing = 0.0
+	_passage_open = true
+	_apply_passage()
+	checkpoint_reached.emit()
+	notice.emit("Casiers écartés. On passe d’un vestiaire à l’autre à pied.")
 
 func client_position() -> Vector3:
 	return _client.global_position if is_instance_valid(_client) else CLIENT_START
@@ -144,6 +181,7 @@ func prompt() -> String:
 				Rescue.WAITING: return "Parler au client"
 				Rescue.WALKING: return "Demander au client d’attendre"
 				Rescue.RESTING: return "Reprendre l’escorte"
+		"passage": return "Écarter les casiers · %d %%" % roundi(_clearing / CLEARING_TIME * 100.0) if _clearing > 0.0 else "Écarter les casiers tombés"
 		"coach": return "Écouter la monitrice"
 		"camera": return "Revoir l’enregistrement" if _film_read else "Lire l’enregistrement"
 		"refuge":
@@ -160,7 +198,10 @@ func objective() -> String:
 	if _on_line:
 		return "Retour à l’ancrage de départ." if _returning else "Transfert sur la ligne de façade."
 	match _rescue:
-		Rescue.WAITING: return "Rejoindre Rémi et la monitrice au nord-est, après les vestiaires."
+		Rescue.WAITING:
+			if not _passage_open:
+				return "Le plancher est coupé en deux. Dégager la cloison entre les vestiaires, ou passer seul par le câble."
+			return "Rejoindre Rémi et la monitrice au nord-est, par les deux vestiaires."
 		Rescue.WALKING:
 			if _lost_contact:
 				return "Le client attend. Revenez à moins de six mètres de lui."
@@ -176,6 +217,7 @@ func report() -> String:
 func interact() -> void:
 	match _target():
 		"client": _talk_to_client()
+		"passage": _clearing = maxf(_clearing, 0.001)
 		"coach":
 			notice.emit("MAËLLE · MONITRICE\n« Je garde la salle fermée. Les portes marquées VESTIAIRES ramènent au repli. Rémi peut faire tout le trajet à pied. »")
 		"camera":
@@ -191,13 +233,16 @@ func interact() -> void:
 			if _rescue == Rescue.RECEIVED:
 				completed.emit()
 			else:
-				notice.emit("POINTAGE DU REPLI\nClient attendu au nord de la salle. Le chemin par les vestiaires conduit jusqu’ici à pied.")
+				notice.emit("POINTAGE DU REPLI\nClient attendu au nord de la salle. La salle est coupée par les gravats. On la traverse à pied par les deux vestiaires, une fois les casiers écartés.")
 		"south": _request_crossing(SOUTH_ANCHOR, NORTH_ANCHOR)
 		"north": _request_crossing(NORTH_ANCHOR, SOUTH_ANCHOR)
 
 func _talk_to_client() -> void:
 	match _rescue:
 		Rescue.WAITING:
+			if not _passage_open:
+				notice.emit("RÉMI LACOSTE\n« Le câble, je ne peux pas. Il y a un trou entre les vestiaires, mais des casiers sont tombés dedans. »")
+				return
 			_rescue = Rescue.WALKING
 			_client.velocity = Vector3.ZERO
 			checkpoint_reached.emit()
@@ -217,6 +262,9 @@ func _target() -> String:
 		return "coach"
 	if _rescue != Rescue.RECEIVED and _in_reach(_client.global_position, 2.45):
 		return "client"
+	var near_side := PASSAGE + Vector3.BACK * (0.75 if _player.global_position.z > 0.0 else -0.75)
+	if not _passage_open and visible and _in_reach(near_side, 1.7):
+		return "passage"
 	if _in_reach(CAMERA_STATION, 2.0):
 		return "camera"
 	if _in_reach(REFUGE, 2.3):
@@ -270,7 +318,8 @@ func _advance_client(delta: float) -> void:
 		return
 	if _waypoint < WALK_ROUTE.size() - 1:
 		_waypoint += 1
-		checkpoint_reached.emit()
+		if _waypoint in STOPS:
+			checkpoint_reached.emit()
 		return
 	if not _in_reach(REFUGE, 2.3):
 		return

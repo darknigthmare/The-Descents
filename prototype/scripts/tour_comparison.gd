@@ -31,7 +31,7 @@ const VIEWS := [
 	["A19", "La bibliothèque", Vector3(-4.6, -28.31, 1.1), Vector3(-8.6, -28.19, -5.7)],
 	["A18", "Le salon du duplex", Vector3(3.7, -34.38, 5.0), Vector3(7.9, -34.3, 8.6)],
 	["A17", "Le relais", Vector3(4.0, -40.4, -4.9), Vector3(8.4, -39.4, -8.6)],
-	["A16", "Le mur d’escalade", Vector3(-9.3, 1.64, 1.1), Vector3(-15, 1.6, 6.65)],
+	["A16", "Le mur d’escalade", Vector3(-9.3, 1.64, 2.4), Vector3(-15, 1.6, 7.6)],
 	["A16", "La coursive", Vector3(14.8, 2.4, 8.5), Vector3(15, 0, -0.6)],
 	["NACRE", "Les façades du port", Vector3(26, -455, 98), Vector3(-19, -462, 16)],
 ]

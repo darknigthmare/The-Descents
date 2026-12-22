@@ -174,7 +174,7 @@ func map_panel(client: Vector3, from_pause: bool = false) -> void:
 	map_view.take_survey(architecture,explorer,client)
 	_resize()
 	paragraph("R  Point de repli     S  Secours     C  Caméra",MINT)
-	paragraph("Le pointillé vert suit le détour des vestiaires. Le câble orange traverse la brèche côté mer.")
+	paragraph("Le pointillé vert contourne les effondrements par les deux vestiaires. Le câble orange traverse la brèche côté mer.")
 	button("Retour à la pause" if from_pause else "Reprendre","close_map",true)
 
 func playing() -> void:

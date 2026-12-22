@@ -11,6 +11,8 @@ var _body: Node3D
 var _arms: Array[Node3D] = []
 var _legs: Array[Node3D] = []
 var _refuge_light: MeshInstance3D
+var _blocker: StaticBody3D
+var _cleared: Node3D
 
 func build(client: CharacterBody3D, refuge: Vector3, south: Vector3, north: Vector3, coach: Vector3) -> void:
 	_build_client(client)
@@ -34,6 +36,36 @@ func build(client: CharacterBody3D, refuge: Vector3, south: Vector3, north: Vect
 	for side: float in [-1.0, 1.0]:
 		_box(self, refuge + Vector3(side * 1.6, 0.014, 0.0), Vector3(0.055, 0.018, 2.8), BEACON, 0.15)
 		_box(self, refuge + Vector3(0.0, 0.014, side * 1.4), Vector3(3.2, 0.018, 0.055), BEACON, 0.15)
+
+## Two lockers jammed in the hole. Cleared, they lean against the partition.
+func build_passage(at: Vector3) -> void:
+	_blocker = StaticBody3D.new()
+	_blocker.position = at
+	add_child(_blocker)
+	var collider := CollisionShape3D.new()
+	collider.shape = BoxShape3D.new()
+	collider.shape.size = Vector3(1.5, 2.2, 0.75)
+	collider.position.y = 1.1
+	_blocker.add_child(collider)
+	for pose: Array in [[Vector3(-0.12, 0.72, 0.05), Vector3(0.12, 0.2, 0.95)], [Vector3(0.2, 1.42, -0.08), Vector3(-0.15, -0.3, -1.15)], [Vector3(0.05, 0.34, -0.15), Vector3(0.3, 0.1, 1.5)]]:
+		_locker(_blocker, pose[0], pose[1], 1.75)
+	_cleared = Node3D.new()
+	_cleared.position = at
+	add_child(_cleared)
+	_locker(_cleared, Vector3(1.22, 0.93, 0.36), Vector3(-0.14, 0, 0.04), 1.85)
+	_locker(_cleared, Vector3(1.24, 0.93, -0.36), Vector3(0.14, 0, -0.05), 1.85)
+
+func _locker(parent: Node3D, at: Vector3, turn: Vector3, tall: float) -> void:
+	var locker := _joint(parent, at)
+	locker.rotation = turn
+	_box(locker, Vector3.ZERO, Vector3(0.62, tall, 0.44), Color("#236365"))
+	_box(locker, Vector3(0, 0, 0.235), Vector3(0.56, tall - 0.12, 0.035), Color("#3a6e88"))
+	_box(locker, Vector3(0.2, 0.05, 0.265), Vector3(0.045, 0.17, 0.05), Color("#e8a34b"))
+
+func set_passage(open: bool, active: bool) -> void:
+	_blocker.collision_layer = 1 if active and not open else 0
+	_blocker.visible = not open
+	_cleared.visible = open
 
 func _build_anchor(landing: Vector3) -> void:
 	var support := Node3D.new()

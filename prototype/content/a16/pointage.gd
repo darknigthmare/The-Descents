@@ -22,10 +22,14 @@ static func _owns_path(path: String) -> bool:
 	return digest.length() == 64 and digest.is_valid_hex_number(false)
 
 static func initial() -> Dictionary:
-	return {"chapter": "A16", "version": 1, "phase": "search", "marker": "repli", "film_read": false}
+	return {"chapter": "A16", "version": 1, "phase": "search", "marker": "repli", "film_read": false, "passage": false}
 
 static func normalize(value: Variant) -> Dictionary:
-	if not value is Dictionary or value.size() != 5:
+	# Older files have no "passage". Their escorts had already crossed the floor.
+	if not value is Dictionary or value.size() != (6 if value.has("passage") else 5):
+		return {}
+	var passage: Variant = value.get("passage", value.get("phase") != "search")
+	if typeof(passage) != TYPE_BOOL or (not passage and value.get("phase") != "search"):
 		return {}
 	var version: Variant = value.get("version")
 	if typeof(version) not in [TYPE_INT, TYPE_FLOAT] or version != 1:
@@ -47,7 +51,7 @@ static func normalize(value: Variant) -> Dictionary:
 				return {}
 		_:
 			return {}
-	return {"chapter": "A16", "version": 1, "phase": value.phase, "marker": marker, "film_read": value.film_read}
+	return {"chapter": "A16", "version": 1, "phase": value.phase, "marker": marker, "film_read": value.film_read, "passage": passage}
 
 static func load_checkpoint(path: String) -> Dictionary:
 	if not _owns_path(path) or not FileAccess.file_exists(path):

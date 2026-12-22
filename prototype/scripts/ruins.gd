@@ -7,7 +7,7 @@ const Routes = preload("res://scripts/route_catalog.gd")
 const Kit = preload("res://scripts/damage_kit.gd")
 const Batches = preload("res://scripts/fixture_batches.gd")
 
-const HEIGHT := 5.4
+var height := 5.4
 const THICKNESS := 1.0
 const CRAWL := Vector2(1.5, 1.22) # Clear width and height, body 0.68 × 1.10 m.
 const GATE := Vector2(1.6, 2.25)
@@ -130,8 +130,35 @@ static func passage(cut: Array) -> Dictionary:
 func build(world: Node3D) -> void:
 	name = "Ruins"
 	_world = world
+	_prepare(world.surface_library)
+	_finishes["tape"] = world.materials["yellow"]
+	_finishes["stick"] = world.materials["lit_green"]
+	for number: int in CUTS:
+		if world.floor_heights.has(number):
+			_floor(number)
+	for route: Dictionary in Routes.all_routes(world.continuation_enabled, world.commerce_enabled, world.residential_enabled):
+		if CHOKES.has(route.id):
+			_shaft(route)
+	for wing: Node in world.find_children("AileOuest", "Node3D", true, false):
+		for panel: Node in wing.get_children():
+			if panel.has_meta("breach"):
+				_panels.append(panel)
+	_apply()
+
+## The same collapses for a chapter that owns its floor: plain cuts, local origin.
+func wall_off(library: RefCounted, cuts: Array, seed_value: int, ceiling: float) -> void:
+	name = "Ruins"
+	height = ceiling
+	_prepare(library)
+	_rng.seed = 77003 + seed_value
+	var site := _root(self, "Effondrements", global_position.y)
+	for cut: Array in cuts:
+		_mass(site, cut[0], cut[1], 0.0, THICKNESS)
+	_flush(site)
+	_apply()
+
+func _prepare(library: RefCounted) -> void:
 	_finishes = Kit.palette()
-	var library = world.surface_library
 	for entry: Array in [["concrete", "a9a49b"], ["core", "8b857b"], ["plaster", "c3b8a4"]]:
 		var stone := ShaderMaterial.new()
 		stone.shader = preload("res://shaders/rubble.gdshader")
@@ -147,22 +174,9 @@ func build(world: Node3D) -> void:
 	rust.roughness = 0.85
 	_finishes["rust"] = rust
 	_finishes["wood"] = library.get_surface("smoked_oak", Color("a88468"))
-	_finishes["tape"] = world.materials["yellow"]
-	_finishes["stick"] = world.materials["lit_green"]
 	if _chunk_mesh.is_empty():
 		for i in 5:
 			_chunk_mesh.append(_chunk(911 + i))
-	for number: int in CUTS:
-		if world.floor_heights.has(number):
-			_floor(number)
-	for route: Dictionary in Routes.all_routes(world.continuation_enabled, world.commerce_enabled, world.residential_enabled):
-		if CHOKES.has(route.id):
-			_shaft(route)
-	for wing: Node in world.find_children("AileOuest", "Node3D", true, false):
-		for panel: Node in wing.get_children():
-			if panel.has_meta("breach"):
-				_panels.append(panel)
-	_apply()
 
 func dynamic_roots() -> Array:
 	return _roots + _panels
@@ -334,7 +348,7 @@ func _mass(site: Dictionary, from: Vector2, to: Vector2, base: float, thick: flo
 	var along := (to - from) / length
 	var across := Vector2(absf(along.y), absf(along.x))
 	var middle := (from + to) * 0.5
-	var size := Vector3(absf(along.x) * length + across.x * thick, HEIGHT - base, absf(along.y) * length + across.y * thick)
+	var size := Vector3(absf(along.x) * length + across.x * thick, height - base, absf(along.y) * length + across.y * thick)
 	_collide(site.body, Vector3(middle.x, base + size.y * 0.5, middle.y), size)
 	var yaw := atan2(-along.y, along.x)
 	var frame := Basis(Vector3.UP, yaw)
@@ -344,12 +358,12 @@ func _mass(site: Dictionary, from: Vector2, to: Vector2, base: float, thick: flo
 	var columns := maxi(1, roundi(length / 1.55))
 	var shelf := 0.44
 	for column in columns:
-		for row in ceili((HEIGHT - base) / shelf):
+		for row in ceili((height - base) / shelf):
 			for side: float in [-1.0, 1.0]:
 				if _rng.randf() < 0.07 and row > 1:
 					continue
 				var y := base + (row + 0.42) * shelf
-				var reach := lerpf(0.30, 0.10, y / HEIGHT) if base == 0.0 else 0.10
+				var reach := lerpf(0.30, 0.10, y / height) if base == 0.0 else 0.10
 				var local := Vector3((column + 0.5 + (0.5 if row % 2 else 0.0) * side + _rng.randf_range(-0.2, 0.2)) * length / columns, y, side * thick * 0.25 + side * _rng.randf_range(-0.08, 0.6) * reach)
 				var extent := Vector3(minf(_rng.randf_range(1.0, 2.1), length), _rng.randf_range(0.20, 0.36), thick * _rng.randf_range(0.55, 0.85))
 				local.x = clampf(local.x, extent.x * 0.47, maxf(length - extent.x * 0.47, extent.x * 0.47))
@@ -375,7 +389,7 @@ func _mass(site: Dictionary, from: Vector2, to: Vector2, base: float, thick: flo
 		var width := minf(length / slabs * 0.94, 2.5)
 		var low := maxf(base + 0.12, 0.1)
 		var foot := origin + frame * Vector3(x, low, side * (thick * 0.5 + 0.02))
-		var head := origin + frame * Vector3(x + _rng.randf_range(-0.4, 0.4), HEIGHT - 0.1, -side * thick * 0.42)
+		var head := origin + frame * Vector3(x + _rng.randf_range(-0.4, 0.4), height - 0.1, -side * thick * 0.42)
 		var axis := (head - foot).normalized()
 		var normal := (frame.x).cross(axis).normalized()
 		var pose := Basis(axis.cross(normal), axis, normal) * Basis(Vector3.UP, _rng.randf_range(-0.05, 0.05))
