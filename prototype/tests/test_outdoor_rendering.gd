@@ -69,6 +69,11 @@ func _run() -> void:
 		var outer: Vector3 = (wall.mesh as BoxMesh).size
 		if inner.x > outer.x or inner.y > outer.y or inner.z > outer.z or world.twin_tower.is_ancestor_of(node):
 			failures.append("Occluder outside a fixed solid: " + str(world.get_path_to(node)))
+	var endless := 0
+	for batch: MultiMeshInstance3D in world.find_children("*", "MultiMeshInstance3D", true, false):
+		if world.get_path_to(batch).get_name(0).begins_with("Floor") and batch.visibility_range_end == 0.0:
+			endless += 1
+	_check(endless == 0, "Furniture batches are still drawn from the approach flight: %d." % endless)
 	_check(ranged > 3000, "Interior details have no distance budget.")
 	_check(occluders > 60, "Storeys do not hide each other.")
 	print("ranged=%d occluders=%d" % [ranged, occluders])

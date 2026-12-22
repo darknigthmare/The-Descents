@@ -14,6 +14,11 @@ const OCCLUDER_SPAN := 4.0
 static func apply(world: Node3D) -> Dictionary:
 	var result := {"ranged": 0, "occluders": 0}
 	for node: GeometryInstance3D in world.find_children("*", "GeometryInstance3D", true, false):
+		# Room furniture is batched: no piece of it reads through the glazing from afar.
+		if node is MultiMeshInstance3D and world.get_path_to(node).get_name(0).begins_with("Floor") and node.visibility_range_end == 0.0:
+			node.visibility_range_end = NEAREST_CUTOFF
+			node.visibility_range_end_margin = 4.0
+			result.ranged += 1
 		if node is MeshInstance3D and node.mesh != null:
 			var branch := world.get_path_to(node).get_name(0)
 			var indoors := branch.begins_with("Floor") or branch == &"TraversalNetwork"
