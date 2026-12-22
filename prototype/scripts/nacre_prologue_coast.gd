@@ -71,7 +71,7 @@ func set_phase(next: StringName, amount: float, reduced: bool) -> void:
 		var sunny := phase == SUNNY
 		_world.atmosphere.set_fair_weather(sunny)
 		_light.light_color = Color("fff0cd") if sunny else _storm_light_colour
-		_light.light_specular = 1.0 if sunny else 0.12
+		_light.light_specular = 0.5 if sunny else 0.02
 		_light.rotation = Basis.looking_at(-_world.atmosphere.FAIR_SUN, Vector3.UP).get_euler() if sunny else _storm_light_rotation
 		_water.set_shader_parameter("sunlit", sunny)
 		_water.set_shader_parameter("prologue_sea", phase != AFTERMATH)

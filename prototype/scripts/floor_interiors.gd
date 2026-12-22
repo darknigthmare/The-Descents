@@ -245,9 +245,9 @@ func _zone(kind: String, r: Rect2) -> void:
 		"cots":
 			for p in _grid(r, Vector2(2.9, 2.2)):
 				_wing._block(p + Vector3.UP * 0.24, Vector3(2.0, 0.36, 0.95), "metal", true)
-				_wing._block(p + Vector3.UP * 0.47, Vector3(1.95, 0.12, 0.9), "cream")
-				_wing._block(p + Vector3(0.3, 0.54, 0), Vector3(1.3, 0.05, 0.94), "blue")
-				_wing._block(p + Vector3(-0.75, 0.57, 0), Vector3(0.38, 0.12, 0.7), "white")
+				_wing._soft(p + Vector3.UP * 0.47, Vector3(1.95, 0.12, 0.9), "cream")
+				_wing._soft(p + Vector3(0.3, 0.54, 0), Vector3(1.3, 0.05, 0.94), "blue")
+				_wing._soft(p + Vector3(-0.75, 0.57, 0), Vector3(0.38, 0.12, 0.7), "white")
 				_wing._block(p + Vector3(-1.2, 0.85, 0), Vector3(0.05, 1.7, 1.5), _seat, true)
 		"bedroom":
 			_rug(r, "carpet")
@@ -284,8 +284,8 @@ func _zone(kind: String, r: Rect2) -> void:
 		"loungers":
 			for p in _grid(r, Vector2(2.9, 1.9)):
 				_wing._block(p + Vector3.UP * 0.2, Vector3(1.9, 0.4, 0.8), "wood", true)
-				_wing._block(p + Vector3(0.2, 0.44, 0), Vector3(1.4, 0.1, 0.76), "cream")
-				_wing._fixtures.box("cream", p + Vector3(-0.72, 0.62, 0), Vector3(0.68, 0.1, 0.76), Basis(Vector3.BACK, -0.6))
+				_wing._soft(p + Vector3(0.2, 0.44, 0), Vector3(1.4, 0.1, 0.76), "cream")
+				_wing._fixtures.soft("cream", p + Vector3(-0.72, 0.62, 0), Vector3(0.68, 0.1, 0.76), Basis(Vector3.BACK, -0.6))
 		"cabins":
 			for p in _grid(r, Vector2(3.5, 6.0)):
 				var front := r.end.y - 0.4 if p.z > c.z or r.size.y < 12.0 else p.z + 2.4
@@ -354,8 +354,8 @@ func _desk(p: Vector3) -> void:
 	_wing._block(p + Vector3(-0.46, 0.95, 0), Vector3(0.06, 0.75, 2.0), _seat)
 	for z: float in [-0.42, 0.42]:
 		_wing._block(p + Vector3(-0.2, 1.08, z), Vector3(0.05, 0.42, 0.7), "screen")
-	_wing._block(p + Vector3(0.95, 0.42, 0), Vector3(0.55, 0.12, 0.58), "dark", true)
-	_wing._block(p + Vector3(1.2, 0.82, 0), Vector3(0.09, 0.7, 0.55), _seat)
+	_wing._soft(p + Vector3(0.95, 0.42, 0), Vector3(0.55, 0.12, 0.58), "dark", true)
+	_wing._soft(p + Vector3(1.2, 0.82, 0), Vector3(0.09, 0.7, 0.55), _seat)
 	_wing._fixtures.drum("metal", p + Vector3(0.95, 0.2, 0), 0.1, 0.4)
 
 func _shelving(r: Rect2, height: float, finish: String, goods: Array) -> void:
@@ -406,11 +406,11 @@ func _lounge(r: Rect2) -> void:
 	var reach := minf(r.size.y * 0.5 - 0.55, 2.1)
 	var width := minf(r.size.x - 0.6, 3.6)
 	for side: float in [-1.0, 1.0]:
-		_wing._block(c + Vector3(0, 0.3, side * reach), Vector3(width, 0.44, 0.95), _seat, true)
-		_wing._block(c + Vector3(0, 0.72, side * (reach + 0.36)), Vector3(width, 0.62, 0.24), _seat)
+		_wing._soft(c + Vector3(0, 0.3, side * reach), Vector3(width, 0.44, 0.95), _seat, true)
+		_wing._soft(c + Vector3(0, 0.72, side * (reach + 0.36)), Vector3(width, 0.62, 0.24), _seat)
 		for x: float in [-1.0, 1.0]:
 			_wing._block(c + Vector3(x * (width * 0.5 - 0.1), 0.45, side * reach), Vector3(0.2, 0.62, 0.95), "wood")
-			_wing._block(c + Vector3(x * width * 0.24, 0.57, side * (reach - 0.05)), Vector3(width * 0.4, 0.13, 0.75), "cream")
+			_wing._soft(c + Vector3(x * width * 0.24, 0.57, side * (reach - 0.05)), Vector3(width * 0.4, 0.13, 0.75), "cream")
 	if reach > 1.4:
 		_wing._block(c + Vector3.UP * 0.36, Vector3(1.7, 0.08, 0.85), "wood", true)
 		_wing._block(c + Vector3.UP * 0.17, Vector3(1.1, 0.34, 0.5), "gold")
@@ -427,8 +427,10 @@ func _council(r: Rect2, c: Vector3) -> void:
 	for i in 8:
 		for side: float in [-1.0, 1.0]:
 			var p := c + Vector3(-3.5 + i, 0, side * 1.6)
-			_wing._block(p + Vector3.UP * 0.44, Vector3(0.6, 0.12, 0.6), "dark", true)
-			_wing._block(p + Vector3(0, 0.85, side * 0.3), Vector3(0.58, 0.75, 0.09), _seat)
+			_wing._fixtures.drum("metal", p + Vector3.UP * 0.21, 0.08, 0.4)
+			_wing._fixtures.drum("metal", p + Vector3.UP * 0.02, 0.5, 0.04)
+			_wing._soft(p + Vector3.UP * 0.44, Vector3(0.6, 0.12, 0.6), "dark", true)
+			_wing._soft(p + Vector3(0, 0.85, side * 0.3), Vector3(0.58, 0.75, 0.09), _seat)
 			_wing._block(p + Vector3(0, 0.83, -side * 0.78), Vector3(0.3, 0.012, 0.22), "white")
 	_wing._block(c + Vector3.UP * 3.3, Vector3(7.4, 0.08, 0.5), "lit_amber")
 	_wing._block(Vector3(c.x, 1.9, r.position.y + 0.12), Vector3(5.0, 2.4, 0.12), "screen")
@@ -449,8 +451,8 @@ func _audience(r: Rect2, c: Vector3) -> void:
 				_solid(Vector3(c.x + side * 2.85, 0.45, z), Vector3(4.3, 0.9, 0.62))
 				for i in 6:
 					var x := c.x + side * (1.05 + i * 0.72)
-					_wing._block(Vector3(x, 0.42, z), Vector3(0.58, 0.14, 0.55), _seat)
-					_wing._block(Vector3(x, 0.75, z + 0.27), Vector3(0.58, 0.66, 0.1), _seat)
+					_wing._soft(Vector3(x, 0.42, z), Vector3(0.58, 0.14, 0.55), _seat)
+					_wing._soft(Vector3(x, 0.75, z + 0.27), Vector3(0.58, 0.66, 0.1), _seat)
 					_wing._block(Vector3(x, 0.18, z), Vector3(0.08, 0.36, 0.5), "metal")
 		z += 1.15
 

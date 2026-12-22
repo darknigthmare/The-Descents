@@ -90,6 +90,19 @@ func _run() -> void:
 	fittings._ground(Transform3D(Basis.from_scale(Vector3(2, 0.1, 1)), Vector3(3, 5.0, 4)), contacts)
 	fittings._ground(Transform3D(Basis.from_scale(Vector3(2, 0.02, 1)), Vector3(3, 0.01, 4)), contacts)
 	_check(contacts.size() == 1 and is_equal_approx(contacts[0].origin.y, 0.034) and is_equal_approx(contacts[0].basis.x.length(), 2.9), "Ceilings or rugs cast contact shadows, or furniture does not.")
+	var cushion: ArrayMesh = fittings._rounded_cube(0.09)
+	var points: PackedVector3Array = cushion.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+	var facing: PackedVector3Array = cushion.surface_get_arrays(0)[Mesh.ARRAY_NORMAL]
+	var inward := 0
+	for i in points.size():
+		inward += int(points[i].dot(facing[i]) <= 0.0)
+	_check(cushion.get_aabb().is_equal_approx(AABB(Vector3.ONE * -0.5, Vector3.ONE)) and inward == 0, "Upholstery no longer fills its collision box or is inside out.")
+	# Plain finishes keep their colour within ten percent.
+	var wear: Image = (world.materials.cream as StandardMaterial3D).albedo_texture.get_image()
+	var darkest := 1.0
+	for i in 256:
+		darkest = minf(darkest, wear.get_pixel(i, (i * 37) % 256).r)
+	_check(darkest > 0.89, "Wear repaints the plain finishes: %.2f." % darkest)
 	# Level of detail: conservative distances, and occluders inside solid boxes.
 	var ranged := 0
 	var occluders := 0

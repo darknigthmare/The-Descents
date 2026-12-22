@@ -77,6 +77,16 @@ Sur ordinateur (Forward+), les vagues déforment aussi ce que l’on voit sous l
 - `contact_shadow.gdshader` assombrit le sol au pied des meubles, avec un seul lot par pièce.
 - Les 12 matières du jeu sont importées avec leurs mipmaps. Sans elles, elles scintillaient au loin.
 
+## Mobilier et matières unies
+
+| Avant | Après |
+| --- | --- |
+| ![Canapés en blocs](mobilier/avant-r_29.2.webp) | ![Canapés aux coussins arrondis](mobilier/apres-r_29.2.webp) |
+| ![Lit anguleux](mobilier/avant-r_29.2.b.webp) | ![Literie arrondie](mobilier/apres-r_29.2.b.webp) |
+
+- `fixture_batches.gd` fournit `soft()`, un bloc aux arêtes arrondies pour les assises et la literie. Les collisions ne changent pas.
+- `surface_materials.gd` ajoute un grain et une usure légers aux peintures, tissus et enduits unis, sans assombrir la teinte de plus de 10 %.
+
 ## Façades et bibliothèques
 
 | Avant | Après |

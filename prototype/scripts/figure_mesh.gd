@@ -23,12 +23,13 @@ var _fabric := StandardMaterial3D.new()
 
 func _init() -> void:
 	var sphere := SphereMesh.new()
-	sphere.radial_segments = 10
-	sphere.rings = 5
+	sphere.radial_segments = 18
+	sphere.rings = 9
 	_round = sphere.get_mesh_arrays()
 	_fabric.vertex_color_use_as_albedo = true
 	_fabric.vertex_color_is_srgb = true
 	_fabric.roughness = 0.67
+	preload("res://scripts/surface_materials.gd").add_grain(_fabric, false)
 
 # One palette per outfit. No material or mesh allocations while animating.
 func build(cloth: Color, crew: bool) -> Dictionary:

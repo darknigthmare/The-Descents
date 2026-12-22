@@ -157,6 +157,8 @@ func _palette() -> void:
 			mat.emission_enabled = true
 			mat.emission = Color(colours[key])
 			mat.emission_energy_multiplier = 0.85 if key == "way" else 1.2
+		elif mat.metallic == 0.0:
+			preload("res://scripts/surface_materials.gd").add_grain(mat)
 		_materials[key] = mat
 	_materials["parquet"] = _covering(PARQUET, Vector2(1.6, 3.2), 0.53)
 	_materials["tile"] = _covering(FAIENCE, Vector2(1.2, 1.2), 0.65)
@@ -166,8 +168,8 @@ func _palette() -> void:
 	var ball := SphereMesh.new()
 	ball.radius = 0.5
 	ball.height = 1.0
-	ball.radial_segments = 8
-	ball.rings = 4
+	ball.radial_segments = 18
+	ball.rings = 9
 	_meshes["ball"] = ball
 	_meshes["volume"] = _climbing_volume()
 

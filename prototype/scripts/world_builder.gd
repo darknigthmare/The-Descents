@@ -355,6 +355,8 @@ func _mat(color: Color, roughness: float = 0.8, metallic: float = 0.0, emission:
 		material.emission_enabled = true
 		material.emission = color
 		material.emission_energy_multiplier = emission
+	elif metallic < 0.3:
+		surface_library.add_grain(material)
 	return material
 
 func _build_environment() -> void:
@@ -388,7 +390,7 @@ func _build_environment() -> void:
 	moon.light_color = Color("b9c8d5")
 	moon.light_energy = 0.60
 	# Light scattered by the storm leaves a broad sheen, never a sharp sun disc.
-	moon.light_specular = 0.12
+	moon.light_specular = 0.02
 	moon.shadow_enabled = true
 	moon.directional_shadow_max_distance = 80.0
 	add_child(moon)
@@ -1499,8 +1501,8 @@ func _sphere(parent: Node3D, pos: Vector3, scale_value: Vector3, material: Mater
 	var mesh: SphereMesh = SphereMesh.new()
 	mesh.radius = 1.0
 	mesh.height = 2.0
-	mesh.radial_segments = 12
-	mesh.rings = 6
+	mesh.radial_segments = 24
+	mesh.rings = 12
 	node.mesh = mesh
 	node.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
 	node.material_override = surface_library.local_variant(material) if CinematicLighting.branch_is_dynamic(parent) else material

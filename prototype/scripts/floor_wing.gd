@@ -166,12 +166,12 @@ func _hotel_suite(z: float, index: int) -> void:
 	_block(Vector3(-37.1, 0.008, z), Vector3(6.2, 0.016, 5.8), "stone")
 	for bank: float in [-1.0, 1.0]:
 		_block(Vector3(-37.1, 0.21, z + bank * 2.27), Vector3(3.74, 0.42, 1.06), "wood", true)
-		_block(Vector3(-37.1, 0.72, z + bank * 2.69), Vector3(3.74, 0.66, 0.23), accent)
+		_soft(Vector3(-37.1, 0.72, z + bank * 2.69), Vector3(3.74, 0.66, 0.23), accent)
 		for x in [-38.23, -37.1, -35.97]:
-			_block(Vector3(x, 0.49, z + bank * 2.15), Vector3(1.11, 0.17, 0.85), "cream")
-			_fixtures.box("cream", Vector3(x, 0.84, z + bank * 2.42), Vector3(1.105, 0.62, 0.25), Basis(Vector3.RIGHT, bank * 0.17))
+			_soft(Vector3(x, 0.49, z + bank * 2.15), Vector3(1.11, 0.17, 0.85), "cream")
+			_fixtures.soft("cream", Vector3(x, 0.84, z + bank * 2.42), Vector3(1.105, 0.62, 0.25), Basis(Vector3.RIGHT, bank * 0.17))
 		for x in [-38.89, -35.31]:
-			_block(Vector3(x, 0.59, z + bank * 2.25), Vector3(0.17, 0.39, 1.05), accent)
+			_soft(Vector3(x, 0.59, z + bank * 2.25), Vector3(0.17, 0.39, 1.05), accent)
 		_block(Vector3(-37.1, 0.2, z + bank * 0.35), Vector3(2.08, 0.39, 0.08), "gold")
 	_block(Vector3(-37.1, 0.44, z), Vector3(2.44, 0.1, 1.18), "wood", true)
 	# Traces of the guests who left during the typhoon.
@@ -213,9 +213,9 @@ func _hotel_suite(z: float, index: int) -> void:
 func _suite_bed(pos: Vector3, accent: String) -> void:
 	_block(pos, Vector3(5.9, 0.035, 5.95), "wood")
 	_block(pos + Vector3(0, 0.26, 0), Vector3(2.3, 0.5, 2.14), "dark", true)
-	_block(pos + Vector3(0, 0.61, 0), Vector3(2.38, 0.25, 2.24), "white")
-	_block(pos + Vector3(0.46, 0.77, 0), Vector3(1.57, 0.16, 2.32), "cream")
-	_block(pos + Vector3(0.86, 0.85, 0), Vector3(0.53, 0.09, 2.39), accent)
+	_soft(pos + Vector3(0, 0.61, 0), Vector3(2.38, 0.25, 2.24), "white")
+	_soft(pos + Vector3(0.46, 0.77, 0), Vector3(1.57, 0.16, 2.32), "cream")
+	_soft(pos + Vector3(0.86, 0.85, 0), Vector3(0.53, 0.09, 2.39), accent)
 	_block(pos + Vector3(-1.38, 1.03, 0), Vector3(0.25, 2.06, 4.86), "wood", true)
 	# Stepped sunburst, with the highest point in the centre of the headboard.
 	for i in range(-4, 5):
@@ -223,8 +223,8 @@ func _suite_bed(pos: Vector3, accent: String) -> void:
 		_block(pos + Vector3(-1.39, 1.0 + h * 0.5, i * 0.31), Vector3(0.33, h, 0.3), "gold")
 		_block(pos + Vector3(-1.22, 1.0 + h * 0.5, i * 0.31), Vector3(0.05, h - 0.09, 0.26), accent)
 	for side: float in [-1.0, 1.0]:
-		_fixtures.box("white", pos + Vector3(-0.93, 1.01, side * 0.54), Vector3(0.2, 0.65, 0.97), Basis(Vector3.BACK, 0.35))
-		_fixtures.box("cream", pos + Vector3(-0.66, 0.91, side * 0.43), Vector3(0.23, 0.45, 0.7), Basis(Vector3.BACK, 0.5))
+		_fixtures.soft("white", pos + Vector3(-0.93, 1.01, side * 0.54), Vector3(0.2, 0.65, 0.97), Basis(Vector3.BACK, 0.35))
+		_fixtures.soft("cream", pos + Vector3(-0.66, 0.91, side * 0.43), Vector3(0.23, 0.45, 0.7), Basis(Vector3.BACK, 0.5))
 		_block(pos + Vector3(-0.82, 0.29, side * 1.83), Vector3(0.73, 0.58, 0.82), "wood", true)
 		_block(pos + Vector3(-0.82, 0.61, side * 1.83), Vector3(0.82, 0.08, 0.92), "stone")
 		_block(pos + Vector3(-1.21, 1.41, side * 1.83), Vector3(0.15, 1.08, 0.29), "gold")
@@ -258,9 +258,9 @@ func _downlight(pos: Vector3, tint: Color) -> void:
 
 func _bed(pos: Vector3) -> void:
 	_block(pos + Vector3(0, 0.32, 0), Vector3(3.76, 0.64, 2.34), "wood", true)
-	_block(pos + Vector3(0, 0.72, 0), Vector3(3.7, 0.22, 2.28), "cream")
-	_block(pos + Vector3(-1.31, 0.90, 0), Vector3(0.68, 0.17, 1.98), "white")
-	_block(pos + Vector3(0.93, 0.86, 0), Vector3(1.31, 0.1, 2.3), "blue")
+	_soft(pos + Vector3(0, 0.72, 0), Vector3(3.7, 0.22, 2.28), "cream")
+	_soft(pos + Vector3(-1.31, 0.90, 0), Vector3(0.68, 0.17, 1.98), "white")
+	_soft(pos + Vector3(0.93, 0.86, 0), Vector3(1.31, 0.1, 2.3), "blue")
 
 func _table(pos: Vector3, finish: String) -> void:
 	_block(pos + Vector3(0, 0.78, 0), Vector3(3.3, 0.16, 1.52), finish, true)
@@ -275,13 +275,18 @@ func _table(pos: Vector3, finish: String) -> void:
 # Cushion, back and two sled sides; the back is on the +Z side before the turn.
 func _chair(pos: Vector3, turn: float, cushion: String, frame: String) -> void:
 	var axes := Basis(Vector3.UP, turn)
-	_fixtures.box(cushion, pos + Vector3.UP * 0.46, Vector3(0.50, 0.09, 0.48), axes)
-	_fixtures.box(cushion, pos + axes * Vector3(0, 0.80, 0.235), Vector3(0.44, 0.40, 0.06), axes * Basis(Vector3.RIGHT, 0.10))
+	_fixtures.soft(cushion, pos + Vector3.UP * 0.46, Vector3(0.50, 0.09, 0.48), axes)
+	_fixtures.soft(cushion, pos + axes * Vector3(0, 0.80, 0.235), Vector3(0.44, 0.40, 0.06), axes * Basis(Vector3.RIGHT, 0.10))
 	for side: float in [-1.0, 1.0]:
 		var x := side * 0.26
 		_fixtures.box(frame, pos + axes * Vector3(x, 0.50, 0.23), Vector3(0.045, 1.0, 0.05), axes)
 		_fixtures.box(frame, pos + axes * Vector3(x, 0.21, -0.21), Vector3(0.045, 0.42, 0.05), axes)
 		_fixtures.box(frame, pos + axes * Vector3(x, 0.40, 0.0), Vector3(0.04, 0.05, 0.46), axes)
+
+func _soft(pos: Vector3, size: Vector3, finish: String, solid := false) -> void:
+	_fixtures.soft(finish, pos, size)
+	if solid:
+		_collider(pos, size)
 
 func _block(pos: Vector3, size: Vector3, finish: String, solid := false) -> void:
 	_fixtures.box(finish, pos, size)
