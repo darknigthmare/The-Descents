@@ -8,7 +8,7 @@ Depuis le menu, appuyez sur **V**. Parcourez les **22 vues** avec **←** et **�
 | --- | --- |
 | ![Bar du Belvédère, éclairé et dressé](docs/Nacre/deux-etats/avant-03.webp) | ![Enseigne de travers, câbles arrachés, table renversée et gravats dans le restaurant](docs/Nacre/deux-etats/apres-03.webp) |
 
-La mission se déroule dans les pièces endommagées, du toit A31 jusqu’au palier sportif A16. Observez le nombre de couverts au Belvédère. Dans la galerie des suites, regardez où s’arrêtent les pas mouillés.
+La mission se déroule dans les pièces endommagées, du toit A31 jusqu’au palier sportif A16, puis au refuge médical A15. Observez le nombre de couverts au Belvédère. Dans la galerie des suites, regardez où s’arrêtent les pas mouillés.
 
 [Consulter les 22 paires de vues et réutiliser les deux états dans Godot](docs/Nacre/DEUX_ETATS.md) · [Guide du jeu](docs/Nacre/JOUER.md)
 
@@ -67,6 +67,12 @@ Après la dépose d’Alpha sur Aube, gagnez le belvédère au sud du toit. Sa r
 ## Île de Nacre · édition 3
 
 Depuis l’hélicoptère, le toit et les étages, la campagne présente la même île en trois dimensions, ses quartiers inondés et les deux tours. Les jumelles donnent le relèvement des repères côtiers. Les conditions de mer et de visibilité évoluent pendant l’intervention. [Démarrage](docs/Nacre/JOUER.md) · [Décor et météo](docs/Nacre/DECOR_ET_METEO.md) · [Essais de cette édition](docs/Nacre/ESSAIS.md) · [Téléchargements Nacre 3](https://github.com/darknigthmare/The-Descents/releases/tag/nacre-3)
+
+## En développement · La tour qui bouge encore
+
+![Le magasinier du 21 tient sa réserve](docs/Nacre/tour-effondree/magasinier-21.webp)
+
+Des répliques referment des boyaux derrière vous. Au 21, un homme garde sa réserve : parlez-lui, contournez-le ou repoussez-le. Le 16 est coupé en deux et se traverse par les vestiaires. Le 15 abrite un refuge médical. [Effondrements et détours](docs/EFFONDREMENTS_ET_DETOURS.md)
 
 ## Édition Aube A16.2
 

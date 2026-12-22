@@ -14,6 +14,18 @@ Tour intacte, chaque étage se traverse en ligne droite. Après la vague, des da
 
 Une personne portée ou accompagnée dispose toujours d’une route debout, une fois les barricades voulues ouvertes.
 
+## Les répliques
+
+La tour bouge encore. Une secousse survient toutes les 50 à 85 secondes sur les étages coupés : grondement, poussière au plafond, tension en légère hausse. Les refuges A25 et A20 et le jardin A27 restent calmes.
+
+Quatre boyaux sont fissurés : A28, A26, A19 et A18. Une fois Alex ressorti de l’autre côté, le boyau craque pendant au moins 2,4 s puis tombe. Il attend toujours qu’Alex soit à plus de 2,2 m. À moins de 3,4 m, un éclat coûte 8 points de santé sans jamais tuer. Faire demi-tour dans le boyau ne déclenche rien.
+
+La même secousse libère la barricade à sens unique de l’étage : elle s’ouvre alors des deux côtés. Il reste donc toujours une issue, et la sauvegarde retient le boyau fermé.
+
+## A16 coupé en deux
+
+Le plafond est tombé au milieu du terrain et dans le couloir des vestiaires. Le seul passage au sol est un trou dans la cloison entre les deux vestiaires, bouché par des casiers qu’Alex écarte en 3,5 s. Rémi ne part qu’une fois ce trou ouvert. L’escorte marche 72 m. Alex, seul, peut toujours traverser par le câble de la coursive.
+
 ## Longueur de la traversée
 
 Plus court chemin mesuré entre l’arrivée et le départ suivant, barricades à sens unique fermées tant que leur bon côté n’est pas atteint.
@@ -38,11 +50,11 @@ A27 et les deux refuges sont des respirations volontaires. A17 est coupé lui au
 
 ## Modifier le tracé
 
-Les tables `CUTS`, `BREACHES` et `CHOKES` de `prototype/scripts/ruins.gd` alimentent à la fois le décor, les collisions, le plan et les tests. Après une modification :
+Les tables `CUTS`, `BREACHES`, `CHOKES` et `FALLS` de `prototype/scripts/ruins.gd` alimentent à la fois le décor, les collisions, le plan et les tests. Après une modification :
 
 ```sh
 godot --headless --path prototype --fixed-fps 60 --script res://tests/test_ruin_routes.gd
 godot --headless --path prototype --fixed-fps 60 --script res://tests/test_ruin_progress.gd
 ```
 
-Le premier inonde chaque étage avec les capsules debout et accroupie et vérifie que tout objectif reste accessible. Le second joue les puits, le boyau, la hache et la reprise avec le vrai contrôleur.
+Le premier inonde chaque étage avec les capsules debout et accroupie et vérifie que tout objectif reste accessible, boyaux ouverts puis tombés. Le second joue les puits, le boyau, la hache, l’effondrement annoncé et la reprise avec le vrai contrôleur. Pour A16, les tables `COLLAPSES` et `PASSAGE` sont dans `content/a16/architecture.gd`, vérifiées par `test_a16_geometry_routes.gd`.

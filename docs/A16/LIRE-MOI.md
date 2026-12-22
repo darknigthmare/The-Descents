@@ -14,7 +14,7 @@
 
 Les niveaux A30 à A17 et le toit s’inscrivent dans une emprise de 48 × 48 m. Le noyau abrite toujours la circulation verticale. Depuis le restaurant du 30, marcher vers l’ouest mène à la grande salle du Belvédère. Aux suites du 29, suivre la galerie ouest puis lire les numéros sur les portes. Les autres étages ont leurs propres usages, du centre de congrès aux appartements et aux locaux techniques.
 
-Après la fin de l’intervention résidentielle et la vérification du relais 17, le bilan donne accès à **Descendre au 16**. Une ancienne sauvegarde valide au bilan du 17 ouvre aussi cet accès. Au 16, Rémi et Maëlle se trouvent au nord-est. Le câble de façade est praticable en solitaire. Pour accompagner Rémi au repli sud, entrer dans les vestiaires et suivre le couloir. Si Rémi s’arrête après une reprise, parler avec lui pour repartir.
+Après la fin de l’intervention résidentielle et la vérification du relais 17, le bilan donne accès à **Descendre au 16**. Une ancienne sauvegarde valide au bilan du 17 ouvre aussi cet accès. Au 16, Rémi et Maëlle se trouvent au nord-est. Le câble de façade est praticable en solitaire. La salle est coupée en deux par les gravats : écarter les casiers tombés dans la cloison entre les deux vestiaires, puis accompagner Rémi par ce trou jusqu’au repli sud. Une fois Rémi reçu, le bilan propose **Descendre au refuge médical du 15**. Si Rémi s’arrête après une reprise, parler avec lui pour repartir.
 
 ## Commandes du chapitre A16
 

@@ -15,7 +15,7 @@ Le [supplément A22–A20](CONTINUATION_A22_A20_V0.12.md) étend le secours jusq
 | Présence intégrée | Comportement limité au prototype | Ce qui reste une spécification |
 | --- | --- | --- |
 | Routine E01 au 23, depuis v0.10 | Apparition facultative sans attaque ni poursuite | Développements de campagne et fonction d’enquête générale de la fiche E01 |
-| Retranché au 22, v0.12 | Occupant fixe réagissant à la proximité et à la lampe ; dialogue d’apaisement facultatif, à distance et lampe abaissée | Première confrontation E11 au **21**, attaques, poursuite, santé de confrontation, désarmement et états avancés |
+| Retranché au 22, v0.12 | Occupant fixe réagissant à la proximité et à la lampe ; dialogue d’apaisement facultatif, à distance et lampe abaissée | La confrontation complète se joue au **21**, voir la fiche E11 |
 | Forme distante des cuisines au 21, v0.12 | Manifestation visuelle sans attaque, destinée à prolonger le doute | Identité démontrée, ennemi corporel et explication infernale |
 
 Le Retranché du **22** adapte localement le thème d’E11 sans déplacer le canon de campagne de sa fiche au **21**. Il ne compte pas parmi les trois personnes à recevoir au refuge 20, et son apaisement ne conditionne pas leur bilan. Sa réaction peut augmenter la pression ressentie par Alex ; aucune statistique d’attaque de la fiche E11 n’est active dans cette scène. Les règles réellement utilisées viennent de [commerce_director.gd](../prototype/scripts/commerce_director.gd) et [commerce_presentation.gd](../prototype/scripts/commerce_presentation.gd).
@@ -43,7 +43,7 @@ Les points de vie de combat ne sont pas un champ obligatoire pour une présence 
 | E08 | Contremaître | Comprendre puis modifier une ronde | Campagne |
 | E09 | Chambre qui écoute | Maintenir des repères dans un espace réactif | Campagne |
 | E10 | Chœur bas | Rompre les liaisons du seuil | Campagne |
-| E11 | Retranché | Désamorcer ou contourner une violence humaine territoriale | Campagne, humain |
+| E11 | Retranché | Désamorcer ou contourner une violence humaine territoriale | Jouable au 21, humain |
 | E12 | Débusqueur | Lire les angles et rompre une poursuite humaine limitée | Campagne, humain |
 | E13 | Fidèle du protocole | Isoler une menace humaine liée aux essais | Campagne, humain |
 | E14 | Pénitent des chaînes | Lire une attaque matérielle et exploiter ses attaches | Campagne, Enfer |
@@ -192,15 +192,17 @@ La mise en scène n’atteste pas un exorcisme lorsqu’une fusée masque la for
 
 ## E11 Le Retranché — humain
 
-**Statut v0.12.** La fiche suivante reste la confrontation de campagne proposée au **21**. Le dialogue facultatif du prototype au **22**, décrit en tête de ce document et dans le [supplément A22–A20](CONTINUATION_A22_A20_V0.12.md), n’active ni ses dommages, ni sa poursuite, ni sa santé de confrontation.
+**Statut : jouable.** Un magasinier garde la réserve du **21**, sur le chemin de la descente. `scripts/retranche.gd` applique les valeurs ci-dessous. Quatre façons de passer : parler (à moins de 6,5 m, lampe baissée, E maintenu 3 s, ou 1,5 s avec le registre du 22), le repousser trois fois pendant son geste annoncé, longer l’allée latérale hors de sa vue, ou descendre par le rappel. Il ne s’approche qu’en deçà de 4,5 m, ou si la lampe l’éblouit 2,5 s. Il n’attaque jamais pendant un travail, un portage ou une escorte. L’issue est sauvegardée et figure au registre du 15. Restent à produire : la porte qu’il barricade lui-même et l’objet personnel à lui rapporter.
+
+**Rencontre du 22, v0.12.** Le dialogue facultatif du prototype au **22**, décrit en tête de ce document et dans le [supplément A22–A20](CONTINUATION_A22_A20_V0.12.md), n’active ni ses dommages, ni sa poursuite, ni sa santé de confrontation.
 
 **Rôle et silhouette.** Un occupant réel s’est approprié une réserve et considère toute approche comme une intrusion. Il barricade, écoute et menace avant d’agir. Sa tenue reste celle d’un salarié ou d’un résident ; ses mouvements ont un poids et une fatigue. Il n’est ni une apparition, ni le représentant de toute personne en détresse.
 
-**Valeurs proposées.** Santé de confrontation 90 ; marche 0,8 m/s, engagement 2,4 m/s ; vision 9 m dans 100°, écoute locale 7 m ; avertissement initial 2 s, préparation d’un geste 1,4 s ; portée 1,3 m, dommage 10, récupération 3,5 s ; poursuite maximale 7 m hors de sa réserve. Un impact défensif crée 1,8 s de recul ; aucune combinaison n’exige une mise à mort.
+**Valeurs appliquées.** Santé de confrontation 90 ; marche 0,8 m/s, engagement 2,4 m/s ; vision 9 m dans 100°, écoute locale 7 m ; avertissement initial 2 s, préparation d’un geste 1,4 s ; portée 1,3 m, dommage 10, récupération 3,5 s ; poursuite maximale 7 m hors de sa réserve. Un impact défensif crée 1,8 s de recul ; aucune combinaison n’exige une mise à mort.
 
 **États et contrejeu.** Guet, sommation, approche, geste annoncé, recul, retour à la barricade, contact possible. Alex peut parler depuis une distance sûre, laisser un accès, montrer un objet associé à la personne ou contourner par le service. Une porte opaque bloque réellement la vue. La réussite peut être un passage sécurisé ou une aide acceptée ; désarmer ne vaut pas réception médicale.
 
-**Placement et reprise.** Première rencontre proposée à A21, après observation depuis une séparation. Un seul acteur, aucune victime portée dans le premier apprentissage, issue vers A20 conservée. Son territoire, sa relation et la barricade sont persistants ; la reprise donne au moins 5 s d’observation sans attaque immédiate.
+**Placement et reprise.** Première rencontre à A21, après observation depuis une séparation. Un seul acteur, aucune victime portée dans le premier apprentissage, issue vers A20 conservée. Son territoire, sa relation et la barricade sont persistants ; la reprise donne au moins 5 s d’observation sans attaque immédiate.
 
 ## E12 Le Débusqueur — humain
 

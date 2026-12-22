@@ -38,13 +38,13 @@ Les variantes présentées dans les entrées détaillées doivent être produite
 | A24 | 24 | Centre de congrès | Traversée et groupe isolé | Continuation 0.10 |
 | A23 | 23 | Exposition d’art et d’histoire | Enquête sur l’île | Continuation 0.10 |
 | A22 | 22 | Galerie de boutiques | Mina, volet et rencontre humaine distante | Prototype v0.12 ; variantes et faux appel à produire |
-| A21 | 21 | Cuisines et cantine | Isolation, couverture et escorte de Théo | Prototype v0.12 ; combat E11 à produire |
+| A21 | 21 | Cuisines et cantine | Isolation, couverture, escorte de Théo et magasinier retranché | Prototype jouable, confrontation E11 comprise |
 | A20 | 20 | Logistique hôtelière | Sofia, trois réceptions et relais | Prototype v0.12 ; dialogues de campagne à produire |
 | A19 | 19 | Résidences hautes | Sauvetage et liens familiaux | Campagne conçue |
 | A18 | 18 | Résidences basses | Traversée verticale intérieure | Campagne conçue |
 | A17 | 17 | Télécommunications | Réparation de relais et vérification | Campagne conçue |
-| A16 | 16 | Sports et loisirs | Franchissement et paysage | Campagne conçue |
-| A15 | 15 | Centre médical | Refuge certifié et choix d’itinéraire | Campagne conçue |
+| A16 | 16 | Sports et loisirs | Franchissement et paysage | Prototype jouable, coupé en deux après la vague |
+| A15 | 15 | Centre médical | Refuge certifié et choix d’itinéraire | Prototype jouable |
 | A14 | 14 | Espaces de travail partagés | Désorientation vérifiable | Campagne conçue |
 | A13 | 13 | Étage condamné | Première contradiction spatiale forte | Campagne conçue |
 | A12 | 12 | Diagnostic et domotique | Comprendre les réseaux du bâtiment | Campagne conçue |
@@ -251,7 +251,7 @@ La 0.7 fait suivre l’activation du relais d’un épilogue de quinze secondes 
 
 ### A21 Cuisines et cantine
 
-**Intégration 0.12.** Théo Lenoir attend dans l’office. Le coffret isole le réchauffeur, puis la couverture contient son foyer. La consigne de maintenance peut être relevée à l’ouest ; une forme distante facultative reste inexpliquée. L’escalier nord rejoint le 22 et celui du sud mène au 20. L’eau dynamique, la porte coincée et le combat E11 ne sont pas intégrés.
+**Intégration 0.12.** Théo Lenoir attend dans l’office. Le coffret isole le réchauffeur, puis la couverture contient son foyer. La consigne de maintenance peut être relevée à l’ouest ; une forme distante facultative reste inexpliquée. L’escalier nord rejoint le 22 et celui du sud mène au 20. L’eau dynamique et la porte coincée ne sont pas intégrées. La réserve de l’aile ouest est tenue par le magasinier retranché (fiche E11).
 
 **Fonction et image.** Cuisines centrales, plonge, chambre froide et cantine du personnel. Le contraste avec la galerie montre les coulisses du luxe. Des plateaux ont été utilisés pour caler une porte.
 
@@ -317,6 +317,8 @@ La 0.7 fait suivre l’activation du relais d’un épilogue de quinze secondes 
 
 ### A16 Sports et loisirs
 
+**Intégration.** Chapitre `content/a16`. Rémi traverse à pied par les deux vestiaires une fois les casiers écartés ; Alex peut aussi passer seul par le câble. La variante de couloir intact n’existe qu’avant la vague.
+
 **Fonction et image.** Salle de sport, mur d’escalade intérieur, terrains et vestiaires. La façade détruite transforme une salle de course en balcon ouvert sur la ville noyée.
 
 **Traversée et danger.** Une traversée latérale offre un moment de verticalité ample après le local réseau. Des câbles et supports conçus pour le bâtiment fournissent les points de jeu autorisés ; les prises sportives ne sont pas automatiquement des ancrages de secours.
@@ -328,6 +330,8 @@ La 0.7 fait suivre l’activation du relais d’un épilogue de quinze secondes 
 **Invariant.** Le point d’arrivée reste visible avant le franchissement. La pression de temps ne commence pas pendant que le joueur découvre les commandes. Un détour accessible accompagne la personne à secourir.
 
 ### A15 Refuge médical
+
+**Intégration.** Chapitre `content/a15`, ouvert depuis le bilan du 16 une fois Rémi reçu. Salomé Vidal tient le tri, la réserve rend santé, air et matériel de départ à la campagne, le registre liste les arrivées réelles et l’issue du 21. Le choix entre accès direct et détour de service est gardé ; le 14 n’est pas construit. Les demandes secondaires restent à écrire.
 
 **Fonction et image.** Infirmerie et cabinet de consultation de l’hôtel. Une petite équipe a isolé des pièces stables pour accueillir les personnes remontées des niveaux bas.
 

@@ -27,7 +27,9 @@ func _ready() -> void:
 	kit.crack(Vector3(4.4, 0.012, 7.9), Vector3(1.2, 0.012, 5.2), 0.03)
 	kit.stain(Vector3(3.6, 0.013, 6.9), Vector2(2.0, 1.6), "ash")
 	kit.scatter(Vector3(4.1, 0.0, 7.4), Vector2(0.7, 0.6), 14)
-	kit.flush(self)
+	_debris.name = "DegatsA15"
+	add_child(_debris)
+	kit.flush(_debris)
 
 func set_tsunami_damage(enabled: bool) -> void:
 	_damaged = enabled
