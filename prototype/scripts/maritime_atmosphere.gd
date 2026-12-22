@@ -100,6 +100,10 @@ func build(world: Node3D) -> void:
 	var island: Node = world.get_node_or_null("NacreSubmergedCity")
 	if is_instance_valid(island):
 		_surfaces.append_array(island.weather_surfaces())
+		if is_instance_valid(water_material):
+			water_material.set_shader_parameter("harbour", island.harbour_chart)
+			water_material.set_shader_parameter("harbour_area", Island.harbour_area())
+		_share("chart_origin", island.global_position)
 	_share("weather_field", WEATHER_FIELD)
 	initialized = true
 	set_fair_weather(false)

@@ -37,7 +37,9 @@ float cloud_density(vec3 p, float cover, bool fine, float folds) {
 	float profile = smoothstep(0.0, 0.07, h) * (1.0 - smoothstep(crown * 0.45, crown, h));
 	float d = cover * profile - (1.0 - shape) * 0.62;
 	if (fine && d > -0.05) {
-		d -= (1.0 - textureLod(cloud_noise, q * 0.0052, 0.0).r) * 0.21 * (1.0 - 0.5 * cover);
+		// Two sizes of rounded billows erode the edges in every direction.
+		float puff = textureLod(cloud_noise, q * 0.0037, 0.0).r * 0.64 + textureLod(cloud_noise, q.zxy * 0.0113, 0.0).r * 0.36;
+		d -= (1.0 - puff) * 0.30 * (1.0 - 0.45 * cover);
 	}
 	// Long strides use a slightly larger cloud, so thin edges are not skipped.
 	return clamp((d + (fine ? 0.0 : 0.05)) * 2.6, 0.0, 1.0);

@@ -3,6 +3,7 @@ extends SceneTree
 ## budget must never hide something the player can read or reach.
 const World = preload("res://scripts/world_builder.gd")
 const Generator = preload("res://scripts/floor_generator.gd")
+const Island = preload("res://scripts/nacre_island.gd")
 const Budget = preload("res://scripts/detail_budget.gd")
 var checks := 0
 var failures: Array[String] = []
@@ -54,6 +55,24 @@ func _run() -> void:
 	world.sample_prologue_coast(&"aftermath")
 	_check(not weather.fair_deck.visible and weather.visible and world.roof_surface.get_shader_parameter("wetness") > 0.0, "The storm sky is not restored.")
 	_check(weather.water_material.get_shader_parameter("haze_tint") == weather.air.fog_light_color, "The storm sea keeps the summer haze.")
+	# The sea reads its depth, wash and reflections from the same survey as the island.
+	var water: ShaderMaterial = weather.water_material
+	var area: Vector4 = water.get_shader_parameter("harbour_area")
+	var chart: Image = island.harbour_chart.get_image()
+	var texel := Vector2(area.z / chart.get_width(), area.w / chart.get_height())
+	var worst := 0.0
+	for place: Vector2 in [Vector2(-155, -80), Vector2(-60, 75), Vector2(0, 130), Vector2(170, 25), Vector2(-300, -225)]:
+		var cell := Vector2i(((place - Vector2(area.x, area.y)) / texel).floor())
+		var centre := Vector2(area.x, area.y) + (Vector2(cell) + Vector2.ONE * 0.5) * texel
+		worst = maxf(worst, absf(chart.get_pixelv(cell).r - Island.ground_height(centre)))
+	_check(worst < 0.3, "The sea bed differs from the relief by %.2f m." % worst)
+	var quay := Vector2i(((Vector2(-48, 34) - Vector2(area.x, area.y)) / texel).floor())
+	_check(chart.get_pixelv(quay).g > 0.0 and chart.get_pixelv(quay).g < 6.0, "Foam does not find the foot of the tower.")
+	_check(chart.get_pixel(0, 0).g == Island.WALL_REACH, "Open water is marked as a wall.")
+	var tops: PackedVector3Array = water.get_shader_parameter("tower_centre")
+	var halves: PackedVector3Array = water.get_shader_parameter("tower_half")
+	_check(tops.size() == 12 and is_equal_approx(tops[5].y + halves[5].y, Island.Dimensions.ROOF_Y), "The reflected towers do not match the survey.")
+	_check(water.render_priority > weather.cloud_material.render_priority and water.render_priority < 0, "The transparent sea is drawn in front of rain or behind the clouds.")
 	# Level of detail: conservative distances, and occluders inside solid boxes.
 	var ranged := 0
 	var occluders := 0

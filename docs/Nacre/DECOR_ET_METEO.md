@@ -45,6 +45,24 @@ Les deux vues ci-dessous montrent le passage du front depuis le même point fixe
 
 [Vue pendant l’accalmie](meteo-accalmie.png) · [Vue au plus fort du grain](meteo-grain.png)
 
+## La mer
+
+| Avant | Après |
+| --- | --- |
+| ![Rivage nu et eau opaque](mer/avant-shore_sunny.webp) | ![Hauts-fonds turquoise, sable humide et liseré d’écume](mer/apres-shore_sunny.webp) |
+| ![Mer uniforme sous le soleil](mer/avant-open_sunny.webp) | ![Houle et traînée de soleil](mer/apres-open_sunny.webp) |
+
+![Le tsunami devant les tours, crête d’écume et face striée](mer/vague.webp)
+
+`water.gdshader` fonctionne de la même façon sur ordinateur et dans le navigateur. Il ne copie ni l’écran ni la profondeur.
+
+- **Fond et rivage** : `nacre_island.gd` dessine une carte de 119 × 85 points avec l’altitude du fond et la distance aux murs. L’eau en tire sa transparence, sa couleur, le ressac sur les plages et l’écume au pied des immeubles noyés.
+- **Houle** : `houle_nacre.png` contient les pentes, les crêtes et la dentelle d’écume. `python3 tools/generate_water_field.py` la reconstruit à l’identique. Les couches glissent d’un nombre entier de motifs par cycle, donc la boucle se referme sans saut.
+- **Tours** : leur reflet est calculé à partir du relevé de `tower_dimensions.gd`. Il ne disparaît pas au bord de l’écran. Hespérie y garde sa silhouette droite, même après son inclinaison.
+- **Lumière** : la surface s’éclaircit au passage du soleil dans les crêtes, et les reflets lointains s’élargissent au lieu de scintiller.
+
+L’eau ne déforme pas encore ce que l’on voit au travers.
+
 ## Un même ciel pour les nuages, les ombres et la pluie
 
 ![Avant : le port sous un ciel presque plat](ciel-volumetrique/avant-sunny.webp)
@@ -53,6 +71,8 @@ Les deux vues ci-dessous montrent le passage du front depuis le même point fixe
 `nacre_clouds.gdshaderinc` décrit la couverture nuageuse. Le ciel la parcourt en volume. La mer, le relief et les bâtiments de l’île la relisent pour recevoir leurs ombres. Le front avance depuis le large, assombrit la lumière du jour d’un tiers au plus et mouille les surfaces, qui sèchent pendant l’éclaircie. Sur le toit d’Aube, les flaques reçoivent des impacts de pluie. Les éclairs, s’ils sont activés, illuminent l’intérieur des nuages. Tout dépend de l’horloge de mission : la pause, la reprise et les mouvements réduits s’appliquent aussi au ciel.
 
 Dans les options, **Nuages volumétriques** permet de revenir au ciel peint si l’image ralentit.
+
+La carte de couverture est lue en version adoucie, car ses petits détails créaient des stries verticales dans les nuages. Un bruit 3D sculpte leurs volutes.
 
 ## Niveaux de détail
 

@@ -13,8 +13,10 @@ float cloud_front_distance(vec2 xz, float approach) {
 // Coverage from 0 to 1. A fair-weather sky has no approaching storm bank.
 float cloud_cover(sampler2D field, vec2 xz, vec2 drift, float approach, bool fair) {
 	vec2 uv = xz * vec2(0.00017, 0.00023) + drift;
-	float broad = textureLod(field, uv, 0.0).r;
-	float billow = textureLod(field, uv * vec2(2.3, 2.7) + vec2(0.28, 0.31), 0.0).g;
+	// Smooth mips: this map is extruded through the slab, so its grain would show
+	// as vertical streaks. The 3D noise carries the small shapes.
+	float broad = textureLod(field, uv, 3.0).r;
+	float billow = textureLod(field, uv * vec2(2.3, 2.7) + vec2(0.28, 0.31), 4.0).g;
 	float amount = 0.68 * broad + 0.32 * billow;
 	if (fair) {
 		return smoothstep(0.50, 0.68, amount);

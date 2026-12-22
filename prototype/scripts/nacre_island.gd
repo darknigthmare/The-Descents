@@ -8,6 +8,7 @@ const ORDINARY_TIDE_OFFSET := -9.0
 const TERRAIN_SHADER = preload("res://shaders/nacre_stone.gdshader")
 const RESORT_SHADER = preload("res://shaders/nacre_resort.gdshader")
 const GRID_STEP := 5.0
+const WALL_REACH := 12.0
 const GRID_X := 118
 const GRID_Z := 84
 const GRID_ORIGIN := Vector2(-305.0, -230.0)
@@ -43,6 +44,11 @@ var _stone: ShaderMaterial
 var _windows: ShaderMaterial
 var _built := false
 var _landmarks: Node3D
+## Bed height and distance to the nearest wall, in metres, on the relief grid.
+var harbour_chart: ImageTexture
+var _bed := PackedFloat32Array()
+# Walls standing in the water as [centre, size, yaw].
+var _walls: Array[Array] = []
 # Plots, streets and monuments as (x, z, radius), kept clear by the planting.
 var _occupied: Array[Vector3] = []
 var building_count := 0
@@ -126,6 +132,7 @@ func build() -> void:
 	_line_shore()
 	_flush_streets()
 	_flush()
+	_draw_harbour_chart()
 
 func _stone_colour(p: Vector2, elevation: float, normal: Vector3) -> Color:
 	var height := elevation - SEA_Y
@@ -152,6 +159,7 @@ func _terrain_mesh() -> ArrayMesh:
 			var dz := ground_height(p + Vector2(0,1)) - ground_height(p-Vector2(0,1))
 			var n := Vector3(-dx,2.0,-dz).normalized()
 			verts.append(Vector3(p.x,h,p.y))
+			_bed.append(h)
 			normals.append(n)
 			colours.append(_stone_colour(p,h,n).srgb_to_linear())
 			if col < GRID_X and row < GRID_Z:
@@ -168,6 +176,37 @@ func _terrain_mesh() -> ArrayMesh:
 	var mesh := ArrayMesh.new()
 	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,arrays)
 	return mesh
+
+func _draw_harbour_chart() -> void:
+	for pad: Rect2 in [Dimensions.AUBE_GROUND,Dimensions.HESPERIE_GROUND]:
+		_walls.append([pad.get_center(),pad.size,0.0])
+	var columns := GRID_X+1
+	var texels := PackedFloat32Array()
+	texels.resize(_bed.size()*2)
+	for i in _bed.size():
+		texels[i*2] = _bed[i]
+		texels[i*2+1] = WALL_REACH
+	for wall: Array in _walls:
+		var centre: Vector2 = wall[0]
+		var half: Vector2 = wall[1]*0.5
+		var reach := half.length()+WALL_REACH
+		var first := ((centre-Vector2.ONE*reach-GRID_ORIGIN)/GRID_STEP).ceil().max(Vector2.ZERO)
+		var last := ((centre+Vector2.ONE*reach-GRID_ORIGIN)/GRID_STEP).floor().min(Vector2(GRID_X,GRID_Z))
+		for row in range(int(first.y),int(last.y)+1):
+			for col in range(int(first.x),int(last.x)+1):
+				var local := (GRID_ORIGIN+Vector2(col,row)*GRID_STEP-centre).rotated(float(wall[2])).abs()-half
+				var gap := local.max(Vector2.ZERO).length()+minf(maxf(local.x,local.y),0.0)
+				var i := (row*columns+col)*2+1
+				texels[i] = minf(texels[i],gap)
+	_bed.clear()
+	var chart := Image.create_from_data(columns,GRID_Z+1,false,Image.FORMAT_RGF,texels.to_byte_array())
+	chart.convert(Image.FORMAT_RGH)
+	harbour_chart = ImageTexture.create_from_image(chart)
+
+## Chart rectangle covered from texel edge to texel edge.
+static func harbour_area() -> Vector4:
+	var origin := GRID_ORIGIN-Vector2.ONE*GRID_STEP*0.5
+	return Vector4(origin.x,origin.y,(GRID_X+1)*GRID_STEP,(GRID_Z+1)*GRID_STEP)
 
 func _put(group: String, pos: Vector3, size: Vector3, colour: Color, turn: Basis = Basis.IDENTITY) -> void:
 	if not _transforms.has(group):
@@ -291,6 +330,7 @@ func _resort_districts() -> void:
 func _resort_house(p: Vector2, yaw: float, span: Vector2, floors: int, variant: int) -> void:
 	building_count += 1
 	_occupied.append(Vector3(p.x, p.y, span.length() * 0.5 + 2.0))
+	_walls.append([p,span+Vector2(3.7,3.0),yaw])
 	var relief := ground_height(p)
 	var street := maxf(SEA_Y-2.4,relief)
 	var base := minf(minf(street - 5.0, SEA_Y - 3.0), relief - 1.2)
@@ -619,7 +659,7 @@ func _build_west_cape() -> void:
 			_block(_at(p,ground+0.25),Vector3(5.9,1.3,0.7),LIMESTONE,heading)
 			for vine in 3:
 				var foot := p+Vector2((vine-1)*1.8,2.0)
-				_put("Rochers",_at(foot,ground_height(foot)+0.7),Vector3(1.5,1.5,1.5),FOLIAGE.lightened(0.07*vine))
+				_put("Feuillages",_at(foot,ground_height(foot)+0.7),Vector3(1.5,1.5,1.5),FOLIAGE.lightened(0.07*vine))
 			vegetation_count += 1
 
 func _build_heights() -> void:
@@ -681,9 +721,9 @@ func _plant_groves() -> void:
 			var base := _at(p,ground)
 			_beam(base-Vector3.UP,base+Vector3.UP*height,0.30,TIMBER)
 			var tint := FOLIAGE.lightened(0.08).darkened(0.05*((row+column)%4))
-			_put("Rochers",base+Vector3.UP*(height+0.4),Vector3(height*1.25,height*0.72,height*1.2),tint,Basis(Vector3.UP,row+column*0.7))
+			_put("Feuillages",base+Vector3.UP*(height+0.4),Vector3(height*1.25,height*0.72,height*1.2),tint,Basis(Vector3.UP,row+column*0.7))
 			if (row+column)%3==0:
-				_put("Rochers",base+Vector3(height*0.42,height*0.78,height*0.25),Vector3(height*0.8,height*0.5,height*0.8),tint.lightened(0.05))
+				_put("Feuillages",base+Vector3(height*0.42,height*0.78,height*0.25),Vector3(height*0.8,height*0.5,height*0.8),tint.lightened(0.05))
 			vegetation_count += 1
 
 func _line_shore() -> void:
@@ -773,19 +813,55 @@ func _plant_headland() -> void:
 		var width := 3.2+fmod(i*0.89,4.0)
 		var base := _at(p,ground)
 		_beam(base-Vector3.UP,base+Vector3.UP*width,0.36,TIMBER)
-		_put("Rochers",base+Vector3.UP*width,Vector3(width*1.4,width*0.85,width*1.5),FOLIAGE.darkened(0.12+(i%4)*0.035),Basis(Vector3.UP,float(i)))
+		_put("Feuillages",base+Vector3.UP*width,Vector3(width*1.4,width*0.85,width*1.5),FOLIAGE.darkened(0.12+(i%4)*0.035),Basis(Vector3.UP,float(i)))
 		vegetation_count+=1
 
 func _leaf() -> ArrayMesh:
+	# A frond bends under its weight and carries separate leaflets on both sides.
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var a := Vector3.ZERO
-	var b := Vector3(-0.24,0.35,-0.39)
-	var c := Vector3(0.24,0.35,-0.39)
-	var d := Vector3(0.015,-0.40,-1.0)
-	for v: Vector3 in [a,c,b,b,c,d]:
-		st.add_vertex(v)
+	for i in 8:
+		var t := i/8.0
+		var a := _frond_spine(t)
+		var b := _frond_spine(t+0.10)
+		var reach := 0.10+0.42*sin(PI*(0.12+t*0.80))
+		for side: float in [-1.0,1.0]:
+			var tip := _frond_spine(t+0.21)+Vector3(side*reach,-0.11,0)
+			for v: Vector3 in ([a,tip,b] if side<0.0 else [a,b,tip]):
+				st.set_color(Color(1.05,1.18,0.80)*(0.95+0.55*t))
+				st.add_vertex(v)
 	st.generate_normals()
+	return st.commit()
+
+func _frond_spine(t: float) -> Vector3:
+	return Vector3(0,0.42*sin(t*2.1)-0.62*t*t,-t)
+
+func _crown() -> ArrayMesh:
+	# Foliage grows in rounded masses, with shade kept in the folds and below.
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var rows := 7
+	var columns := 12
+	for row in rows+1:
+		for col in columns+1:
+			var ring := row*PI/rows
+			var angle := (col%columns)*TAU/columns
+			var ray := Vector3(sin(ring)*cos(angle),cos(ring),sin(ring)*sin(angle))
+			var lobe := 0.0
+			for k in 13:
+				var level := 1.0-2.0*(k+0.5)/13.0
+				var bud := Vector3(sqrt(1.0-level*level)*cos(k*2.4),level,sqrt(1.0-level*level)*sin(k*2.4))
+				lobe = maxf(lobe,exp((ray.dot(bud)-1.0)*9.0)*(0.82+0.18*sin(k*4.7)))
+			var point := ray*(0.33+0.20*lobe)
+			point.y = maxf(point.y,-0.27+0.05*sin(angle*3.0))
+			st.set_color(Color(1.02,1.18,0.74)*((0.34+0.80*lobe)*lerpf(0.55,1.12,smoothstep(-0.30,0.42,point.y))))
+			st.set_normal((ray+point.normalized()*0.4+Vector3.UP*0.15).normalized())
+			st.add_vertex(point)
+	for row in rows:
+		for col in columns:
+			var a := row*(columns+1)+col
+			for i: int in [a,a+columns+1,a+1,a+1,a+columns+1,a+columns+2]:
+				st.add_index(i)
 	return st.commit()
 
 func _hull() -> ArrayMesh:
@@ -838,7 +914,7 @@ func _flush() -> void:
 	basalt.radial_segments=5
 	basalt.rings=0
 	var meshes := {"Basalte":basalt,"Maconnerie":box,"Facades":box,"Colonnes":pillar,"Clochers":cone,
-		"Coupoles":globe,"Rochers":rock,"Toits":roof,"Palmes":_leaf(),"Coques":_hull(),"Balises":pillar}
+		"Coupoles":globe,"Rochers":rock,"Feuillages":_crown(),"Toits":roof,"Palmes":_leaf(),"Coques":_hull(),"Balises":pillar}
 	var masonry := StandardMaterial3D.new()
 	masonry.vertex_color_use_as_albedo=true
 	masonry.roughness=0.78
@@ -867,7 +943,11 @@ func _flush() -> void:
 		holder.multimesh=multi
 		holder.gi_mode=GeometryInstance3D.GI_MODE_DISABLED
 		holder.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		holder.material_override=_windows if group=="Facades" else (beacon if group=="Balises" else masonry)
+		match group:
+			"Facades": holder.material_override=_windows
+			"Balises": holder.material_override=beacon
+			"Basalte", "Rochers": holder.material_override=_stone
+			_: holder.material_override=masonry
 		_landmarks.add_child(holder)
 		for part: Dictionary in _tide_parts:
 			if part.group == group:

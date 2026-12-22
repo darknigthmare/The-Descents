@@ -48,7 +48,7 @@ func _run() -> void:
 	for path: String in [
 		"res://scripts/coastal_scope.gd", "res://scripts/nacre_island.gd", "res://scripts/nacre_water_surface.gd",
 		"res://scripts/coastal_signals.gd", "res://scripts/tower_exterior.gd",
-		"res://assets/weather/ciel_nacre.webp", "res://assets/weather/champ_maritime.png",
+		"res://assets/weather/ciel_nacre.webp", "res://assets/weather/champ_maritime.png", "res://assets/weather/houle_nacre.png",
 		"res://shaders/nacre_cloud_deck.gdshader", "res://shaders/nacre_resort.gdshader",
 		"res://shaders/nacre_stone.gdshader", "res://shaders/hotel_glass.gdshader"
 	]:

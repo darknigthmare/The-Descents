@@ -12,6 +12,12 @@ La mission se déroule dans les pièces endommagées, du toit A31 jusqu’au pal
 
 [Consulter les 22 paires de vues et réutiliser les deux états dans Godot](docs/Nacre/DEUX_ETATS.md) · [Guide du jeu](docs/Nacre/JOUER.md)
 
+## En développement · La mer de Nacre
+
+![Hauts-fonds, plage et chapelle du cap ouest](docs/Nacre/mer/apres-shore_sunny.webp)
+
+La mer a un fond, une houle et un ressac. Les tours s’y reflètent et l’écume marque le pied des immeubles noyés. Le relief, les arbres et les nuages gagnent aussi en matière. [Comment la mer est construite](docs/Nacre/DECOR_ET_METEO.md#la-mer).
+
 ## En développement · L’île reliée et les étages habités
 
 ![L’île de Nacre vue de l’ouest](docs/Nacre/niveaux/apres-survol.webp)

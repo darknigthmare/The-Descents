@@ -41,7 +41,7 @@ func _run() -> void:
 		var p := vertices[i]
 		_check(is_equal_approx(p.y,Island.ground_height(Vector2(p.x,p.z))) and normals[i].y>0.0,
 			"Grounded silhouette and normals at vertex "+str(i))
-	_check(landmarks.get_child_count()==11,"All repeated district geometry batches into eleven material/mesh groups.")
+	_check(landmarks.get_child_count()==12,"All repeated district geometry batches into twelve material/mesh groups.")
 	for batch: MultiMeshInstance3D in landmarks.get_children():
 		_check(batch.multimesh.instance_count>0 and batch.gi_mode==GeometryInstance3D.GI_MODE_DISABLED,
 			"Offshore batch stays populated without enlarging the playable GI volume: "+str(batch.name))
