@@ -1,5 +1,6 @@
 extends Node3D
 ## Aube's west wing. Coordinates are in metres, and match the existing rescue core.
+const Ruins = preload("res://scripts/ruins.gd")
 const Dimensions = preload("res://scripts/tower_dimensions.gd")
 const FOOTPRINT := Dimensions.AUBE_CROWN
 const WEST := FOOTPRINT.position.x
@@ -59,7 +60,7 @@ func _rooms(floor_number: int) -> void:
 			_block(Vector3(ROOM_FRONT + 0.24, 1.94, sconce_z), Vector3(0.16, 0.84, 0.16), "lit_amber")
 		_block(Vector3(ROOM_FRONT, 4.0, z), Vector3(0.18, 3.0, DOOR), wall, true)
 		if i > 0:
-			_block(Vector3((WEST + ROOM_FRONT) * 0.5, 2.7, z - length * 0.5), Vector3(ROOM_FRONT - WEST, 5.4, 0.18), wall, true)
+			_partition(floor_number, z - length * 0.5, wall)
 		_sign(ROOM_FRONT, z, rooms[i], 2.81, 2.95)
 		_block(Vector3(ROOM_FRONT, 0.013, z), Vector3(0.42, 0.026, DOOR), "gold")
 		if floor_number == 29:
@@ -74,6 +75,21 @@ func _rooms(floor_number: int) -> void:
 		# One batch per room: it is culled alone and keeps its own nearby lights.
 		_fixtures.flush(self, _world.materials, true)
 	_gallery(floor_number, wall, trim)
+
+# The wave knocks through a few partitions: that piece is a separate panel.
+func _partition(floor_number: int, z: float, wall: String) -> void:
+	var from := WEST
+	for hole: Vector2 in Ruins.BREACHES.get(floor_number, []):
+		if not is_equal_approx(hole.y, z):
+			continue
+		var half: float = Ruins.BREACH.x * 0.5
+		var top: float = Ruins.BREACH.y
+		_block(Vector3((from + hole.x - half) * 0.5, 2.7, z), Vector3(hole.x - half - from, 5.4, 0.18), wall, true)
+		_block(Vector3(hole.x, (top + 5.4) * 0.5, z), Vector3(half * 2.0, 5.4 - top, 0.18), wall, true)
+		var panel: MeshInstance3D = _world._box(self, Vector3(hole.x, top * 0.5, z), Vector3(half * 2.0, top, 0.18), _world.materials[wall], true)
+		panel.set_meta("breach", true)
+		from = hole.x + half
+	_block(Vector3((from + ROOM_FRONT) * 0.5, 2.7, z), Vector3(ROOM_FRONT - from, 5.4, 0.18), wall, true)
 
 # Internal windows show the activity from the gallery. The wall stays solid.
 func _front(z: float, width: float, wall: String, trim: String, glazed: bool) -> void:

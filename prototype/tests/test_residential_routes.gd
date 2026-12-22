@@ -49,6 +49,8 @@ func _run() -> void:
 	world = World.new()
 	root.add_child(world)
 	var data: Dictionary = world.build(271104, Generator.generate(271104), true, true, true)
+	# Walks back with evacuees happen once the crew has reopened the short cuts.
+	world.ruins.sync(world.ruins.gates.keys())
 	world.set_process(false)
 	world.set_continuation_state({"phase": "complete", "escort_state": "received"})
 	visual = world.residential_visuals

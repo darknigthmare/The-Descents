@@ -473,6 +473,7 @@ Le PDF canonique préparé est lié par [manifeste](.review/v0.9/canonical-docum
 | [Confort v0.6](docs/CONFORT_V0.6.md) | Réglages, migration, pause, focus et valeurs |
 | [Dossier et épilogue v0.7](docs/DOSSIER_ET_EPILOGUE_V0.7.md) | Quatre onglets, faits de mission, bilan, trois plans, reprise et relecture |
 | [Progression de l’horreur v0.8](docs/PROGRESSION_HORREUR_V0.8.md) | Doute, persistance, humains dangereux, expériences, brèche et traversée de l’Enfer |
+| [Effondrements et détours](docs/EFFONDREMENTS_ET_DETOURS.md) | Tour intacte et tour effondrée, détours mesurés, boyaux, barricades, puits encombrés et réglage du tracé |
 | [Traversée et rappel v0.9](docs/TRAVERSEE_ET_RAPPEL_V0.9.md) | Six liaisons, escaliers physiques, descendeur, endurance, collisions, sauvegardes, props et critères de recette |
 
 Les fonctions programmées et les cibles de campagne sont distinguées. Les retrouvailles et l’accompagnement d’Alma, la chute dans l’ancien bassin enfoui, l’intérieur d’Hespérie, les humains hostiles, les laboratoires profonds, les cavernes, le bunker, le seuil 666, l’Enfer, les fins et Mountain Hole ne sont pas jouables dans cette tranche.

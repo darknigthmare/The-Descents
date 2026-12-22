@@ -49,6 +49,8 @@ func _run() -> void:
 	world = World.new()
 	root.add_child(world)
 	var data: Dictionary = world.build(271104, Generator.generate(271104), true, true)
+	# Walks back with evacuees happen once the crew has reopened the short cuts.
+	world.ruins.sync(world.ruins.gates.keys())
 	world.set_process(false)
 	world.set_continuation_state({"phase": "complete", "escort_state": "received"})
 	visual = world.commerce_visuals
@@ -119,6 +121,9 @@ func _test_optional_rope() -> void:
 		var rope: Vector3 = route["rope_" + endpoint]
 		_check(not player.test_move(Transform3D(Basis.IDENTITY, start), rope - start), "The optional rope's %s entry is obstructed." % endpoint)
 		_check(not player.test_move(Transform3D(Basis.IDENTITY, rope), start - rope), "The optional rope's %s exit is obstructed." % endpoint)
+	# The building itself; the collapse has its own suite in test_ruin_routes.
+	world.ruins.set_damage(false)
+	await physics_frame
 	for sway: float in [-0.65, 0.0, 0.65]:
 		_check(not player.test_move(Transform3D(Basis.IDENTITY, route["rope_top"] + Vector3(0, 0, sway)), route["rope_bottom"] - route["rope_top"]), "R22_21 has an obstructed span at sway %.2f." % sway)
 	player.position = route["top_entry"]

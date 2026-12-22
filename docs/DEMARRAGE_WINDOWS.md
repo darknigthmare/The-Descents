@@ -85,7 +85,9 @@ Les touches physiques **1, 2, 3 et 4** de la rangée supérieure (ou du pavé nu
 | 3 · Halligan | Armoire médicale dans la partie ouest du refuge 25 | Jusqu’à vingt points d’état physique récupérés |
 | 4 · Coupe-boulon | Projecteur enchaîné dans le foyer du congrès 24 | Projecteur de secours activé |
 
-Ces travaux sont facultatifs et chaque résultat n’est attribué qu’une fois. Un point sûr conserve les travaux achevés et les charges utilisées. Une reprise remet les outils au repos, sans rétablir un foyer déjà éteint. L’extincteur agit sur ce foyer identifié ; les fumées structurelles et les autres dangers du plateau conservent leur comportement. Le matériel se range pendant un portage, un treuillage, un rappel ou une secousse. Le dossier **J → Situation** récapitule les travaux et la réserve.
+La hache ouvre aussi les barricades au ruban jaune, dont certaines sont nécessaires pour descendre ([Effondrements et détours](EFFONDREMENTS_ET_DETOURS.md)).
+
+Les quatre travaux du tableau sont facultatifs et chaque résultat n’est attribué qu’une fois. Un point sûr conserve les travaux achevés et les charges utilisées. Une reprise remet les outils au repos, sans rétablir un foyer déjà éteint. L’extincteur agit sur ce foyer identifié ; les fumées structurelles et les autres dangers du plateau conservent leur comportement. Le matériel se range pendant un portage, un treuillage, un rappel ou une secousse. Le dossier **J → Situation** récapitule les travaux et la réserve.
 
 ## Examiner les lieux
 

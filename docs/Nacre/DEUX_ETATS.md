@@ -10,6 +10,8 @@ Le prologue montre la côte avant l’arrivée du typhon. La vague culmine à 96
 
 Les 39 pièces de l’aile ouest entre A29 et A17 gardent leur emplacement. Dans le restaurant, l’éclairage résiduel indique le chemin des soins. Dans la galerie A29, les empreintes s’écartent du trajet de secours. La visite montre les lieux vides. Les manifestations liées au regard et les opérations de secours se déroulent en campagne.
 
+Avant la vague, chaque étage se traverse en ligne droite. Après, des dalles effondrées coupent douze étages et imposent des détours : voir [Effondrements et détours](../EFFONDREMENTS_ET_DETOURS.md).
+
 ## Les 22 cadrages de la visite
 
 Ces captures viennent de la vue 3D de Godot 4.7.2 en mode Compatibilité, en 1 440 × 900. Chaque paire utilise la même caméra. Les deux vues d’A16 emploient l’architecture autonome de ce chapitre.

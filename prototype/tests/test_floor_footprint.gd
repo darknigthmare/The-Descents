@@ -25,6 +25,8 @@ func _run() -> void:
 	world = World.new()
 	root.add_child(world)
 	world.build(47, Generator.generate(47), true, true, true)
+	# The building itself; the collapse has its own suite in test_ruin_routes.
+	world.ruins.set_damage(false)
 	world.set_process(false)
 	await physics_frame
 	await physics_frame

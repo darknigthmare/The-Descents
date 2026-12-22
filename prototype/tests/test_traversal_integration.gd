@@ -31,6 +31,8 @@ func _run() -> void:
 	await process_frame
 	mission._start_new(271104)
 	mission._finish_arrival()
+	# Straight belay model; the choked shafts are driven in test_ruin_progress.
+	mission.world.ruins.set_damage(false)
 	_check(Store.load_data(SAVE).get("floor", 0) == 31, "A fresh intervention could not save its supported rooftop before the first physics frame.")
 	_disable_ticks()
 	await physics_frame

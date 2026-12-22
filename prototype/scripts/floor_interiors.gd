@@ -4,6 +4,7 @@ extends RefCounted
 ## A pair furnishes both sides of the entrance axis; a single name fills the
 ## band and is walked around. Coordinates are local to FloorWing, in metres.
 
+const Furniture = preload("res://scripts/core_furniture.gd")
 const FOYER := Vector2(-33.8, -28.8)
 const MAIN := Vector2(-46.8, -36.5)
 const BAY := Vector2(-58.4, -50.0)
@@ -229,8 +230,7 @@ func _zone(kind: String, r: Rect2) -> void:
 				for i in roundi(span / 0.6):
 					var height := 1.0 + 0.55 * absf(sin(i * 2.1 + p.x))
 					var at := p + Vector3((i + 0.5) * 0.6 - span * 0.5, height, 0.14 * sin(i * 3.0))
-					_wing._block(at - Vector3.UP * (height - 0.6) * 0.5, Vector3(0.05, height - 0.6, 0.05), "wood")
-					_wing._fixtures.globe("green", at, 0.62 + 0.14 * (i % 3))
+					Furniture.leaves(_wing._fixtures, Vector3(at.x, 0.6, at.z), height * 1.1, i)
 		"plinths":
 			for p in _grid(r, Vector2(3.0, 3.0)):
 				var i := absi(roundi(p.x + p.z * 3.0))

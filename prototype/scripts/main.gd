@@ -1,5 +1,6 @@
 extends Node3D
 
+const BLOCKED_SIDE := "L’éboulement s’appuie de ce côté · Contournez pour l’ouvrir par l’autre face"
 const Dimensions = preload("res://scripts/tower_dimensions.gd")
 const Generator = preload("res://scripts/floor_generator.gd")
 const World = preload("res://scripts/world_builder.gd")
@@ -398,6 +399,7 @@ func _build_world(seed_value: int) -> void:
 	player.position = world_data.get("roof_spawn", Vector3(7,42.2,7))
 	player.rotation.y = 0.75
 	player.apply_comfort(preferences)
+	world.ruins.sync(equipment.completed)
 	equipment_visuals = EquipmentPresentation.new()
 	world.add_child(equipment_visuals)
 	world_data["interactables"].append_array(equipment_visuals.build(world, player.camera, continuation.phase != "dormant"))
@@ -441,6 +443,7 @@ func _start_new(seed_value: int, replay_only: bool = false) -> void:
 	_clear_prologue()
 	replaying_deployment = replay_only
 	equipment.reset()
+	world.ruins.sync([])
 	# A new attempt does not erase the previous checkpoint until a new one is valid.
 	continuation.reset()
 	commerce.reset()
@@ -1117,8 +1120,8 @@ func _find_nearest() -> void:
 			return
 	# A held, still-visible operation owns its prompt until completion or cancellation.
 	# An adjacent supply crate must not replace the tool's instruction/progress.
-	if _can_use_equipment() and incident.phase == "aftermath" and is_instance_valid(equipment_visuals):
-		var active_worksite: Node3D = equipment_visuals.targets.get(equipment.active_id)
+	if _can_use_equipment() and is_instance_valid(equipment_visuals):
+		var active_worksite: Node3D = _worksite(equipment.active_id)
 		if is_instance_valid(active_worksite) and _equipment_target_visible(active_worksite):
 			nearest = active_worksite
 			return
@@ -1618,7 +1621,7 @@ func _update_hud() -> void:
 		if not str(rope_state.get("transfer", "")).is_empty():
 			rope_exit = "Transfert assuré vers le puits" if str(rope_state["transfer"]) in ["attach", "cancel_exit"] else "Retour assuré sur le palier"
 		if bool(rope_state.get("obstructed", false)):
-			rope_exit = "E  Annuler le transfert et revenir assuré" if bool(rope_state.get("can_cancel_transfer", false)) else "Passage encombré · Maintien de la longe"
+			rope_exit = "E  Annuler le transfert et revenir assuré" if bool(rope_state.get("can_cancel_transfer", false)) else "Dalle en travers du puits · Balancez-vous avec Q ou D pour la contourner"
 		hud.prompt_label.text = "S  Descendre  •  Z/W  Remonter  •  Q/D  Équilibrer\nCtrl  Précis  •  Maj  Rapide  •  Espace  Verrou  •  X  Ancrage\n" + rope_exit
 	elif not stair_route.is_empty():
 		hud.prompt_label.text = "Escalier %d ↔ %d · ZQSD / WASD pour progresser\nCette volée ne dessert que ces deux étages" % [int(stair_route["upper"]), int(stair_route["lower"])]
@@ -1665,7 +1668,7 @@ func _update_hud() -> void:
 		elif kind == "commerce_finish":
 			hud.prompt_label.text = "E · Transmettre le bilan du refuge 20"
 		elif kind == "equipment":
-			hud.prompt_label.text = equipment.prompt(_key(nearest))
+			hud.prompt_label.text = equipment.prompt(_key(nearest)) if world.ruins.can_reach(_key(nearest), player.global_position) else BLOCKED_SIDE
 		elif kind == "inspect":
 			hud.prompt_label.text = "E  Examiner · " + str(nearest.get_meta("title", "Objet d’intervention"))
 		elif kind == "observation":
@@ -2242,6 +2245,15 @@ func _exit_tree() -> void:
 func _can_use_equipment() -> bool:
 	return _can_inspect() and player.is_at_landing() and not epilogue_playing and not boot_playing
 
+func _worksite(id: String) -> Node3D:
+	if world.ruins.gates.has(id):
+		return world.ruins.gates[id].node
+	return equipment_visuals.targets.get(id)
+
+# The barricades date from the wave; the other sites from the later impact.
+func _worksite_ready(id: String) -> bool:
+	return Equipment.ACTIONS.has(id) and (incident.phase == "aftermath" or not Equipment.ACTIONS[id]["after_impact"])
+
 func _equipment_target_visible(object: Node3D) -> bool:
 	if not is_instance_valid(object) or not object.is_visible_in_tree() or str(object.get_meta("kind", "")) != "equipment":
 		return false
@@ -2272,9 +2284,12 @@ func _select_equipment(id: String) -> void:
 		_update_hud()
 
 func _begin_equipment(object: Node3D) -> void:
-	if not _can_use_equipment() or not _equipment_target_visible(object) or incident.phase != "aftermath":
+	if not _can_use_equipment() or not _equipment_target_visible(object) or not _worksite_ready(_key(object)):
 		return
 	var id: String = _key(object)
+	if not world.ruins.can_reach(id, player.global_position):
+		_notify(BLOCKED_SIDE)
+		return
 	if not equipment.begin(id):
 		_notify(equipment.prompt(id))
 		return
@@ -2284,14 +2299,15 @@ func _process_equipment(delta: float, held_override: int = -1) -> void:
 	if not is_instance_valid(equipment_visuals):
 		return
 	var available: bool = _can_use_equipment()
-	var target: Node3D = equipment_visuals.targets.get(equipment.active_id)
-	var valid: bool = available and is_instance_valid(target) and _equipment_target_visible(target) and incident.phase == "aftermath"
+	var target: Node3D = _worksite(equipment.active_id)
+	var valid: bool = available and is_instance_valid(target) and _equipment_target_visible(target) and _worksite_ready(equipment.active_id)
 	var held: bool = Input.is_action_pressed("interact") if held_override < 0 else held_override == 1
 	var result: Dictionary = equipment.advance(delta, valid, held)
 	if not result.is_empty():
 		var id: String = str(result["id"])
 		if id not in supplies_used:
 			supplies_used.append(id)
+			world.ruins.sync(equipment.completed)
 			match str(result["reward"]):
 				"flare": flares = mini(6, flares + 1)
 				"medical": health = minf(100.0, health + 20.0)

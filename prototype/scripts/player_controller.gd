@@ -11,6 +11,8 @@ const Rope = preload("res://scripts/rope_traversal.gd")
 const RopePresentation = preload("res://scripts/rope_presentation.gd")
 const RescueAssets = preload("res://scripts/rescue_asset_catalog.gd")
 
+const STAND := 1.72
+const LOW := 1.10
 const TRANSFER_DURATION: float = 0.85
 const FLOOR_TOLERANCE: float = 0.35
 
@@ -28,6 +30,7 @@ var sway_speed: float = 0.0
 var secured_time: float = 0.0
 var walk_time: float = 0.0
 var camera: Camera3D
+var body_shape: CollisionShape3D
 var head: Node3D
 var flashlight: SpotLight3D
 var rope_mesh: MeshInstance3D
@@ -59,11 +62,10 @@ func _ready() -> void:
 	name = "Rescuer"
 	var capsule: CapsuleShape3D = CapsuleShape3D.new()
 	capsule.radius = 0.34
-	capsule.height = 1.72
-	var shape: CollisionShape3D = CollisionShape3D.new()
-	shape.shape = capsule
-	shape.position.y = 0.87
-	add_child(shape)
+	body_shape = CollisionShape3D.new()
+	body_shape.shape = capsule
+	add_child(body_shape)
+	_set_body(STAND)
 	floor_snap_length = 0.22
 	head = Node3D.new()
 	head.position.y = 1.62
@@ -151,7 +153,10 @@ func _process_walk(delta: float) -> void:
 		last_ground_height = position.y
 	var axis: Vector2 = Input.get_vector("move_left", "move_right", "move_forward", "move_back")
 	var direction: Vector3 = (transform.basis * Vector3(axis.x, 0, axis.y)).normalized()
+	# Nobody crawls with a casualty on the harness; nobody stands up into a slab.
 	var crouched: bool = Input.is_action_pressed("crouch")
+	_set_body(LOW if (crouched and not carrying) or (is_low() and not _can_stand()) else STAND)
+	crouched = crouched or is_low()
 	var sprinting: bool = Input.is_action_pressed("sprint") and stamina > 5 and not carrying and not crouched
 	var speed: float = 3.7
 	if sprinting:
@@ -174,12 +179,31 @@ func _process_walk(delta: float) -> void:
 	else:
 		velocity.y = 0.0
 	move_and_slide()
-	head.position.y = lerpf(head.position.y, 1.12 if crouched else 1.62, delta * 10)
+	head.position.y = lerpf(head.position.y, 0.92 if is_low() else (1.12 if crouched else 1.62), delta * 10)
 	if not reduced_motion:
 		walk_time += delta * velocity.length() * 1.8
 		camera.position.y = sin(walk_time) * 0.025 if is_on_floor() else 0
 	else:
 		camera.position.y = 0
+
+func _set_body(height: float) -> void:
+	if is_equal_approx(body_shape.shape.height, height):
+		return
+	body_shape.shape.height = height
+	body_shape.position.y = 0.01 + height * 0.5
+
+func is_low() -> bool:
+	return body_shape.shape.height < STAND
+
+func _can_stand() -> bool:
+	var space := PhysicsShapeQueryParameters3D.new()
+	var tall := CapsuleShape3D.new()
+	tall.radius = 0.32
+	tall.height = STAND - 0.06
+	space.shape = tall
+	space.transform = global_transform.translated(Vector3.UP * (0.06 + tall.height * 0.5))
+	space.exclude = [get_rid()]
+	return get_world_3d().direct_space_state.intersect_shape(space, 1).is_empty()
 
 func _process_rope(delta: float) -> void:
 	if not active or not is_finite(delta) or delta <= 0.0:
@@ -302,7 +326,7 @@ func _apply_disaster_motion() -> void:
 	camera.rotation.z = (-sway * 0.025 if on_rope else 0.0) + sin(disaster_time * 21.0) * 0.009 * strength
 
 func engage_rope(floor_number: int, route_id: String = "") -> bool:
-	if on_rope or carrying or not is_at_landing() or nearest_floor() != floor_number:
+	if on_rope or carrying or is_low() or not is_at_landing() or nearest_floor() != floor_number:
 		return false
 	var route: Dictionary = Routes.for_id(route_id)
 	if not continuation_enabled and int(route.get("lower", 25)) < 25:
@@ -410,6 +434,7 @@ func teleport_to_floor(floor_number: int) -> void:
 	# Save restoration is always a stable landing. Transient suspension and
 	# transfers are deliberately absent from the schema-3 checkpoint.
 	_finish_dismount()
+	_set_body(STAND)
 	position = Vector3(4.2, (floor_number - 24) * 6 + 0.06, 0.55)
 	last_ground_height = position.y
 	rotation = Vector3.ZERO

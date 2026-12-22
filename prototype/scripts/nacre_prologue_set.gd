@@ -211,24 +211,11 @@ func _build_cabin() -> void:
 	# clear from sill to overhead handrail throughout the camera movement.
 	medic = _group(cabin, "SecouristeAssis", Vector3(-0.79,0.0,-0.04))
 	medic.rotation.y = -PI * 0.5
-	_oval(medic,Vector3(0,0.82,0),Vector3(0.27,0.38,0.17),"orange")
-	_box(medic,Vector3(0,0.65,0),Vector3(0.46,0.11,0.30),"dark")
-	_oval(medic,Vector3(0,1.30,-0.013),Vector3(0.15,0.185,0.15),"skin")
-	_oval(medic,Vector3(0,1.40,0.006),Vector3(0.183,0.135,0.189),"white")
-	_oval(medic,Vector3(0,1.344,-0.118),Vector3(0.14,0.055,0.069),"window")
-	for sign_x: float in [-1.0,1.0]:
-		var x := 0.122 * sign_x
-		_rod(medic,Vector3(x,0.47,0),Vector3(x,0.44,-0.28),0.093,"blue")
-		_rod(medic,Vector3(x,0.44,-0.28),Vector3(x,0.115,-0.30),0.078,"dark")
-		_oval(medic,Vector3(x,0.112,-0.37),Vector3(0.105,0.08,0.16),"black_metal")
-		_rod(medic,Vector3(sign_x*0.19,1.05,0),Vector3(sign_x*0.26,0.81,-0.07),0.075,"orange")
-		_rod(medic,Vector3(sign_x*0.26,0.81,-0.07),Vector3(sign_x*0.15,0.75,-0.26),0.061,"orange")
-		_oval(medic,Vector3(sign_x*0.14,0.74,-0.26),Vector3(0.055,0.052,0.07),"black_metal")
-		_rod(medic,Vector3(sign_x*0.16,1.10,-0.09),Vector3(sign_x*0.08,0.70,-0.17),0.028,"dark")
-		_oval(medic,Vector3(sign_x*0.16,1.31,0),Vector3(0.047,0.074,0.071),"black_metal")
-	_box(medic,Vector3(0.0,0.85,-0.174),Vector3(0.40,0.048,0.02),"yellow")
-	_box(medic,Vector3(0.0,0.72,-0.18),Vector3(0.11,0.07,0.04),"metal")
-	_rod(medic,Vector3(0.165,1.30,-0.018),Vector3(0.14,1.23,-0.19),0.011,"dark")
+	# The same person as on the roof, seated: hips on the bench, hands on the bag.
+	var figure: Node3D = Presentation.human(world, medic, Vector3(0, -0.40, 0), world.materials["orange"], true)
+	for side: String in ["Left", "Right"]:
+		figure.get_node(side + "Leg").rotation.x = 1.25
+		figure.get_node(side + "Arm").rotation.x = 0.72
 	# Reuse the ship's orange cabin shell, door mouths, pilot and pilot seat.
 	# Only interior-facing dress is added to the existing operational aircraft.
 	for z: float in [-0.53,0.30,1.08]:

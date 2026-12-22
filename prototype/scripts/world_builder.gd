@@ -1,17 +1,20 @@
 extends Node3D
 class_name DescentWorld
 
+const Ruins = preload("res://scripts/ruins.gd")
 const Presentation = preload("res://scripts/presentation_geometry.gd")
 const Island = preload("res://scripts/nacre_island.gd")
 const PrologueCoast = preload("res://scripts/nacre_prologue_coast.gd")
 const TowerDamage = preload("res://scripts/tower_damage.gd")
 var tsunami_damage: TowerDamage
+var ruins: Ruins
 const TowerExterior = preload("res://scripts/tower_exterior.gd")
 const CoastalSignals = preload("res://scripts/coastal_signals.gd")
 var maritime_signals: Node3D
 var prologue_coast := PrologueCoast.new()
 const Ocean = preload("res://scripts/nacre_water_surface.gd")
 const Atmosphere = preload("res://scripts/maritime_atmosphere.gd")
+const CoreFurniture = preload("res://scripts/core_furniture.gd")
 const Belvedere = preload("res://scripts/belvedere.gd")
 const FloorWing = preload("res://scripts/floor_wing.gd")
 const Generator = preload("res://scripts/floor_generator.gd")
@@ -153,6 +156,11 @@ func build(seed_value: int, floor_specs: Array, enable_continuation: bool = fals
 	tsunami_damage = TowerDamage.new()
 	add_child(tsunami_damage)
 	tsunami_damage.build(self)
+	ruins = Ruins.new()
+	add_child(ruins)
+	ruins.build(self)
+	ruins.set_damage(true)
+	interactables.append_array(ruins.targets)
 	_finalize_lighting_geometry()
 	DetailBudget.apply(self)
 	apply_incident("intact", 0.0)
@@ -213,6 +221,7 @@ func _finalize_lighting_geometry() -> void:
 	dynamic_roots.append_array(incident_damage)
 	dynamic_roots.append_array(breakable_glass)
 	dynamic_roots.append_array(impact_fragments)
+	dynamic_roots.append_array(ruins.dynamic_roots())
 	for branch: Node in dynamic_roots:
 		if is_instance_valid(branch):
 			mark_dynamic_lighting_branch(branch)
@@ -244,6 +253,7 @@ func set_tsunami_damage(enabled: bool) -> void:
 	if tsunami_damage.visible == enabled:
 		return
 	tsunami_damage.set_damage(enabled)
+	ruins.set_damage(enabled)
 	if is_instance_valid(continuation_visuals):
 		continuation_visuals.set_tsunami_damage(enabled)
 	if is_instance_valid(commerce_visuals):
@@ -319,6 +329,14 @@ func _make_materials() -> void:
 	materials["commerce_tile"] = surface_library.get_surface("kitchen_sage_tile") if commerce_enabled else materials["tile"]
 	materials["blue"] = _mat(Color("3d687e"), 0.8)
 	materials["green"] = _mat(Color("476c5a"), 0.85)
+	materials["copper"] = _mat(Color("a5673f"), 0.42, 0.75)
+	var leaf := StandardMaterial3D.new()
+	leaf.albedo_color = Color("4d7a4a")
+	leaf.cull_mode = BaseMaterial3D.CULL_DISABLED
+	leaf.roughness = 0.55
+	leaf.backlight_enabled = true
+	leaf.backlight = Color("38551f")
+	materials["leaf"] = leaf
 	materials["skin"] = _mat(Color("ad8f7b"), 0.9)
 	materials["white"] = _mat(Color("cad5cf"), 0.85)
 	materials["lit_amber"] = _mat(Color("f6b76b"), 0.35, 0.0, 2.2)
@@ -587,21 +605,25 @@ func _build_floor(number: int, spec: Dictionary) -> void:
 			floor_light.light_bake_mode = Light3D.BAKE_DYNAMIC
 			affected_practicals.append(practical)
 			practical.light_bake_mode = Light3D.BAKE_DYNAMIC
+	var furniture := CoreFurniture.new(self, floor_node, y)
+	if number != 30:
+		furniture.ceiling(number in [29, 27, 24, 23, 22, 19, 18])
 	match number:
 		30:
-			_planter(floor_node, Vector3(10,y,-9))
-			_planter(floor_node, Vector3(10,y,9))
-		29: _hotel(floor_node, y)
-		28: _offices(floor_node, y)
-		27: _children(floor_node, y)
-		26: _spa(floor_node, y)
-		25: _maintenance(floor_node, y)
+			for z: float in [-9.0, 9.0]:
+				_planter(floor_node, Vector3(10, y, z))
+		29: furniture.hotel()
+		28: furniture.offices()
+		27: furniture.children(rng)
+		26: furniture.spa()
+		25: furniture.maintenance()
 	# The two new floors are authored by the continuation presentation. No
 	# fallback hoist, corpse, archive or procedural hazard is fabricated there.
 	if number < 25:
 		floor_node.set_meta("hazard", "none")
+		furniture.finish()
 		return
-	_variant_module(floor_node, y, int(spec.get("layout_variant", 0)))
+	_variant_module(floor_node, furniture, y, int(spec.get("layout_variant", 0)))
 	var damaged_dressing: Node3D = Node3D.new()
 	damaged_dressing.name = "AfterImpactDressing"
 	floor_node.add_child(damaged_dressing)
@@ -632,8 +654,8 @@ func _build_floor(number: int, spec: Dictionary) -> void:
 		_label(survivor, Vector3(0, 2.25, 0), survivor_name, 30, Color("a9e5d6"), 0.008)
 	if bool(spec.get("evidence", number in [29,27,26])):
 		var evidence: Node3D = _interaction(floor_node, Vector3(7, y, 6), "evidence", "evidence_%d" % number, number, str(spec.get("evidence_title", "Archive SILLAGE")), str(spec.get("evidence_text", "Un enregistrement antérieur à la catastrophe mentionne des voix venant des fondations.")))
-		_box(evidence, Vector3(0, 0.5, 0), Vector3(1.1, 1.0, 0.7), materials["dark"], true)
-		_box(evidence, Vector3(0, 1.05, 0), Vector3(0.7, 0.07, 0.48), materials["lit_blue"])
+		_box(evidence, Vector3(0, 0.5, 0), Vector3(1.1, 1.0, 0.7), materials["dark"], true).hide()
+		furniture.archive(evidence)
 		_label(evidence, Vector3(0, 1.65, 0), "ARCHIVE", 26, Color("a6d2e4"), 0.008)
 	if bool(spec.get("supplies", number in Generator.SUPPLY_FLOORS)):
 		var location := Belvedere.CACHE + Vector3.UP*y if number == 30 else Vector3(-7, y, 6)
@@ -647,10 +669,11 @@ VISUEL BRAVO", 30, Color("a8e9d7"), 0.010)
 			_box(floor_node, Vector3(xx, y + 0.02, 0), Vector3(0.55, 0.035, 0.14), materials["lit_green"])
 	if number == 25:
 		var refuge: Node3D = _interaction(floor_node, Vector3(7, y, 6), "refuge", "refuge_25", number, "Refuge 25", "Liaison sécurisée avec le toit. Sauvegarde et fin de la tranche de prototype.")
-		_box(refuge, Vector3(0, 0.85, 0), Vector3(1.7, 1.7, 0.9), materials["metal"], true)
-		_box(refuge, Vector3(0, 1.2, 0.49), Vector3(1.25, 0.55, 0.05), materials["lit_green"])
+		_box(refuge, Vector3(0, 0.85, 0), Vector3(1.7, 1.7, 0.9), materials["metal"], true).hide()
+		furniture.relay(refuge)
 		_label(refuge, Vector3(0, 2.5, 0), "REFUGE 25\nLIAISON SÉCURISÉE", 36, Color("98efc9"), 0.01)
 		_light(refuge, Vector3(0, 2.7, 0), Color("6eddb3"), 1.4, 9)
+	furniture.finish()
 
 func _build_vertical_routes() -> void:
 	var network: Node3D = Node3D.new()
@@ -815,81 +838,6 @@ func _traversal_beam(parent: Node3D, a: Vector3, b: Vector3, width: float, mater
 	return beam
 
 
-func _hotel(parent: Node3D, y: float) -> void:
-	for pos in [Vector3(-7,y,-7),Vector3(8,y,-8)]:
-		_box(parent, pos + Vector3(0,0.35,0), Vector3(3.2,0.7,3.9), materials["wood"], true)
-		_box(parent, pos + Vector3(0,0.8,0), Vector3(3.1,0.28,3.8), materials["cream"])
-		_box(parent, pos + Vector3(0,1.0,-1.3), Vector3(2.5,0.22,0.6), materials["white"])
-		_box(parent, pos + Vector3(0,1.15,0.7), Vector3(3.2,0.1,1.4), materials["blue"])
-		_box(parent, pos + Vector3(0,1.2,-2), Vector3(3.4,1.8,0.25), materials["wood"], true)
-	_box(parent, Vector3(-4.2,y+1.8,-7.5), Vector3(0.25,3.6,7), materials["wood"], true)
-	# Two partition pieces leave a two-metre doorway to the west supply room.
-	_box(parent, Vector3(-9.5,y+1.8,3.7), Vector3(3,3.6,0.25), materials["wood"], true)
-	_box(parent, Vector3(-5,y+1.8,3.7), Vector3(2,3.6,0.25), materials["wood"], true)
-	_label(parent, Vector3(6,y+3.0,-10.8), "SUITE 2908", 48, Color("d3bc91"), 0.01, false)
-	_box(parent, Vector3(10,y+0.35,4), Vector3(1.1,0.7,0.8), materials["red"], true)
-
-func _offices(parent: Node3D, y: float) -> void:
-	for pos in [Vector3(-8,y,-8),Vector3(-5,y,-8),Vector3(-8,y,7),Vector3(8,y,8)]:
-		_box(parent, pos + Vector3(0,0.83,0), Vector3(2.3,0.15,1.5), materials["wood"], true)
-		for offset in [-0.9,0.9]:
-			_box(parent, pos + Vector3(offset,0.4,0), Vector3(0.12,0.8,1.2), materials["metal"])
-		_box(parent, pos + Vector3(0,1.3,-0.35), Vector3(1.0,0.65,0.08), materials["dark"])
-		_box(parent, pos + Vector3(0,1.3,-0.29), Vector3(0.9,0.55,0.04), materials["screen"])
-		_chair(parent, pos + Vector3(0,0,1.3), 0, materials["dark"])
-	for xx in [-10.7,-9.4,-8.1]:
-		_box(parent, Vector3(xx,y+1.3,10.6), Vector3(1.15,2.6,0.8), materials["metal"], true)
-		for yy in [0.5,1.2,1.9]:
-			_box(parent, Vector3(xx,y+yy,11.03), Vector3(0.8,0.05,0.06), materials["gold"])
-	_label(parent, Vector3(4.2,y+3.4,-10.8), "PELAGOS\nDivision des fondations", 48, Color("b5d2d4"), 0.012, false)
-
-func _children(parent: Node3D, y: float) -> void:
-	for index in range(6):
-		var xx: float = -10.1 + index * 1.05
-		var color_mat: Material = [materials["red"],materials["yellow"],materials["blue"]][index % 3]
-		_box(parent, Vector3(xx,y+0.8,-10), Vector3(0.95,1.6,0.7), color_mat, true)
-		_box(parent, Vector3(xx,y+1.1,-9.6), Vector3(0.65,0.55,0.06), materials["dark"])
-	for pos in [Vector3(-7,y,-6),Vector3(-7,y,7)]:
-		_cylinder(parent, pos + Vector3(0,0.55,0), 1.3, 0.15, materials["yellow"], true)
-		for offset in [Vector3(1.6,0,0),Vector3(-1.6,0,0)]:
-			_box(parent, pos + offset + Vector3(0,0.3,0), Vector3(0.7,0.6,0.7), materials["blue"], true)
-	for index in range(7):
-		var toy: MeshInstance3D = _box(parent, Vector3(8 + rng.randf_range(-1,1),y+0.2,-8 + rng.randf_range(-1,1)), Vector3(0.4,0.4,0.4), materials["red"] if index % 2 else materials["blue"])
-		toy.rotation.y = rng.randf_range(0,PI)
-	_label(parent, Vector3(-7,y+3.3,-11.4), "LE JARDIN DES MARÉES", 50, Color("dcc88d"), 0.012, false)
-	_box(parent, Vector3(10.9,y+2.0,6), Vector3(0.05,1.6,3.6), materials["cream"])
-	# Child-made drawn towers as code-native geometry on the notice board.
-	for zz in [5.4,6.4]:
-		_box(parent, Vector3(10.86,y+2.0,zz), Vector3(0.04,1.2,0.45), materials["blue"])
-
-func _spa(parent: Node3D, y: float) -> void:
-	_box(parent, Vector3(-7,y+0.15,-6.8), Vector3(7,0.3,6.5), materials["edge"], true)
-	_box(parent, Vector3(-7,y+0.32,-6.8), Vector3(6.6,0.04,6.1), materials["pool"])
-	for pos in [Vector3(-8,y,7),Vector3(-5,y,7),Vector3(9,y,-9)]:
-		_box(parent, pos + Vector3(0,0.45,0), Vector3(1.6,0.3,3.4), materials["cream"], true)
-		var back: MeshInstance3D = _box(parent, pos + Vector3(0,0.9,-1.3), Vector3(1.6,1.2,0.22), materials["wood"])
-		back.rotation.x = -0.3
-	for xx in [-10.8,-10.1]:
-		_cylinder(parent, Vector3(xx,y+2.4,2), 0.15, 4.8, materials["metal"])
-	_label(parent, Vector3(-7,y+3.6,-11.5), "LES BAINS SUSPENDUS", 62, Color("a5d8d6"), 0.015, false)
-	_light(parent, Vector3(-7,y+0.8,-6.8), Color("28a7a6"), 1.6, 7)
-
-func _maintenance(parent: Node3D, y: float) -> void:
-	for xx in [-10.7,-9.6,-8.5]:
-		_box(parent, Vector3(xx,y+1.2,-9.5), Vector3(0.85,2.4,1.4), materials["metal"], true)
-		_box(parent, Vector3(xx,y+1.7,-8.76), Vector3(0.4,0.4,0.05), materials["screen"])
-	for xx in [-9,-7,-5]:
-		_cylinder(parent, Vector3(xx,y+0.9,8), 0.25, 1.7, materials["orange"])
-	_box(parent, Vector3(8,y+0.45,-8), Vector3(4.4,0.35,1.7), materials["green"], true)
-	_box(parent, Vector3(8,y+0.72,-8), Vector3(4.2,0.2,1.5), materials["cream"])
-	for zz in [-10.7,10.7]:
-		var pipe: MeshInstance3D = _cylinder(parent, Vector3(0,y+4.6,zz), 0.19, 23, materials["yellow"])
-		pipe.rotation.z = PI * 0.5
-	_label(parent, Vector3(0,y+3.5,-11.5), "REFUGE 25\nSECTEUR SÉCURISÉ", 66, Color("b1e6c4"), 0.016, false)
-	_human(parent, Vector3(9,y,2.5), materials["orange"], true)
-	for xx in range(-11,12):
-		_box(parent, Vector3(xx,y+0.015,3.3), Vector3(0.45,0.03,0.12), materials["yellow"])
-
 func _make_beacon(parent: Node3D, number: int, y: float) -> void:
 	var beacon: Node3D = _interaction(parent, Vector3(3.6,y,0), "beacon", "beacon_%d" % number, number, "Balise de treuil", "Point orange d’évacuation des rescapés vers le toit. Le rappel personnel utilise les stations bleues à l’ouest du noyau.")
 	_cylinder(beacon, Vector3(0,0.18,0), 0.34, 0.36, materials["metal"])
@@ -897,7 +845,7 @@ func _make_beacon(parent: Node3D, number: int, y: float) -> void:
 	_sphere(beacon, Vector3(0,1.6,0), Vector3(0.18,0.18,0.18), materials["lit_green"])
 	_label(beacon, Vector3(0,2.2,0), "TREUIL", 26, Color("99e6cc"), 0.007)
 
-func _variant_module(parent: Node3D, y: float, variant: int) -> void:
+func _variant_module(parent: Node3D, furniture: CoreFurniture, y: float, variant: int) -> void:
 	# A bounded west-side pocket changes layout without moving protected sockets.
 	var module: Node3D = Node3D.new()
 	module.name = "LayoutVariant%d" % variant
@@ -905,16 +853,16 @@ func _variant_module(parent: Node3D, y: float, variant: int) -> void:
 	module.position = Vector3(-10.3,y,0)
 	match variant:
 		0:
-			_box(module,Vector3(0,0.45,0),Vector3(1.0,0.9,2.7),materials["wood"],true)
-			_box(module,Vector3(-0.4,1.05,0),Vector3(0.2,1.1,2.7),materials["cream"],true)
+			_box(module,Vector3(0,0.45,0),Vector3(1.0,0.9,2.7),materials["wood"],true).hide()
+			_box(module,Vector3(-0.4,1.05,0),Vector3(0.2,1.1,2.7),materials["cream"],true).hide()
+			furniture.banquette(module.position - Vector3.UP * y)
 		1:
 			for zz in [-1.0,1.0]:
-				_cylinder(module,Vector3(0,0.75,zz),0.45,1.5,materials["edge"],true)
-				_sphere(module,Vector3(0,1.8,zz),Vector3(0.4,0.5,0.4),materials["gold"])
+				_cylinder(module,Vector3(0,0.75,zz),0.45,1.5,materials["edge"],true).hide()
+				furniture.lantern(module.position + Vector3(0, -y, zz))
 		2:
-			var panel: MeshInstance3D = _box(module,Vector3(0,0.4,0),Vector3(1.0,0.2,2.4),materials["metal"],true)
-			panel.rotation_degrees.z = 0.0
-			_box(module,Vector3(0,1.5,-1.5),Vector3(0.25,3.0,0.3),materials["metal"])
+			_box(module,Vector3(0,0.4,0),Vector3(1.0,0.2,2.4),materials["metal"],true).hide()
+			furniture.trolley(module.position - Vector3.UP * y)
 
 func _build_roof() -> Dictionary:
 	var roof: Node3D = Node3D.new()
@@ -1438,21 +1386,11 @@ func _supply_crate(parent: Node3D, pos: Vector3) -> void:
 	_box(parent,pos+Vector3(0,0.43,0.52),Vector3(0.43,0.12,0.02),materials["white"])
 	_label(parent,pos+Vector3(0,1.5,0),"SECOURS",26,Color("f3c184"),0.008)
 
-func _chair(parent: Node3D, pos: Vector3, yaw: float, mat: Material) -> void:
-	var chair: Node3D = Node3D.new()
-	parent.add_child(chair)
-	chair.position = pos
-	chair.rotation.y = yaw
-	_box(chair,Vector3(0,0.5,0),Vector3(0.75,0.15,0.8),mat,true)
-	_box(chair,Vector3(0,0.95,0.34),Vector3(0.75,0.8,0.15),mat,true)
-	for xx in [-0.27,0.27]:
-		for zz in [-0.27,0.27]:
-			_box(chair,Vector3(xx,0.25,zz),Vector3(0.07,0.5,0.07),materials["metal"])
-
 func _planter(parent: Node3D, pos: Vector3) -> void:
-	_cylinder(parent,pos+Vector3(0,0.35,0),0.5,0.7,materials["wood"],true)
-	_cylinder(parent,pos+Vector3(0,1.2,0),0.08,1.6,materials["wood"])
-	_sphere(parent,pos+Vector3(0,1.9,0),Vector3(0.85,1.0,0.85),materials["green"])
+	_cylinder(parent, pos + Vector3(0, 0.35, 0), 0.5, 0.7, materials["wood"], true).hide()
+	var furniture := CoreFurniture.new(self, parent, pos.y)
+	furniture.plant(Vector3(pos.x, 0, pos.z), 2.4)
+	furniture.finish()
 
 func _box(parent: Node3D, pos: Vector3, size_value: Vector3, material: Material, solid: bool = false) -> MeshInstance3D:
 	var node: MeshInstance3D = MeshInstance3D.new()

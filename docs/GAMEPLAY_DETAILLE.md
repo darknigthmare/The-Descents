@@ -61,16 +61,16 @@ La 0.10 commence à étendre cette boucle avec deux personnes mobiles et leur ac
 | Marche | 3,7 m/s avant multiplicateur du sol | Base de mesure des trajets et distances d’observation |
 | Course | 6 m/s | Courte accélération, indisponible en portant une personne ou en position basse |
 | Portage | 2,4 m/s | Retour plus lent, trajet garanti sans saut obligatoire |
-| Position basse | 1,8 m/s | Caméra abaissée ; la capsule ne change pas encore de taille |
+| Position basse | 1,8 m/s | Caméra et capsule abaissées ; ramper est refusé en portant une personne |
 | Accélération horizontale | 25 m/s² | Réponse rapide dans la maquette, à reprendre avec les animations |
 | Gravité et impulsion de saut | 16 m/s² ; 5,6 m/s | Franchissement simple ; saut interdit pendant le portage |
 | Endurance | 0 à 100 | Course autorisée au-dessus de 5 ; consommation de 14 points/s en mouvement |
 | Récupération | 11 points/s hors course ; 12 points/s au repos sur corde | La montée et la descente rapide ont désormais un coût distinct |
-| Capsule | Rayon 0,34 m, hauteur 1,72 m | Enveloppe réelle à utiliser pour les collisions du prototype |
-| Regard | Caméra à 1,62 m, abaissée vers 1,12 m | Ne pas produire un tunnel bas en supposant une capsule accroupie |
+| Capsule | Rayon 0,34 m, hauteur 1,72 m debout et 1,10 m accroupi | Enveloppe réelle à utiliser pour les collisions du prototype |
+| Regard | Caméra à 1,62 m, abaissée vers 0,92 m | Un boyau bas demande au moins 1,22 m de hauteur libre |
 | Caméra jouable | Champ de vision 77° par défaut, réglable de 65 à 100° | Référence des vues de lecture et de la transition depuis l’arrivée |
 
-Le déplacement se fait dans un volume physique, mais plusieurs interactions de la maquette restent abstraites. S’accroupir baisse le regard et ralentit sans rétrécir le corps de collision. Il n’existe pas encore de franchissement animé d’une fenêtre, d’escalade libre ou de système de prise de main. Les passages de production ne doivent pas être validés sur la seule hauteur de caméra.
+Le déplacement se fait dans un volume physique, mais plusieurs interactions de la maquette restent abstraites. S’accroupir baisse le regard, ralentit et réduit le corps de collision ; Alex reste accroupi tant qu’il n’a pas la place de se relever. Les [effondrements et détours](EFFONDREMENTS_ET_DETOURS.md) s’appuient sur cette posture. Il n’existe pas encore de franchissement animé d’une fenêtre, d’escalade libre ou de système de prise de main. Les passages de production ne doivent pas être validés sur la seule hauteur de caméra.
 
 La sensibilité de souris utilise une base de 0,0024, multipliée par un réglage de ×0,25 à ×2,5, soit 0,0006 à 0,006. Le regard au clavier tourne à 1,5 radian/s horizontalement et 1,2 radian/s verticalement, avec inclinaison limitée à environ ±77 degrés. L’inversion verticale affecte la souris et les flèches. Sensibilité, champ de vision et volume sont appliqués immédiatement, enregistrés séparément de la mission et accessibles depuis l’accueil comme depuis la pause. Le remappage complet reste à produire ; les plages et la migration figurent dans [Confort v0.6](CONFORT_V0.6.md).
 
@@ -78,7 +78,7 @@ La sensibilité de souris utilise une base de 0,0024, multipliée par un réglag
 
 Conserver une marche de 3,4 à 3,8 m/s et un portage de 2,2 à 2,6 m/s comme premières plages d’essai. Le temps de retour ne doit pas être augmenté pour simuler la gravité d’une blessure au détriment du confort. Une fatigue sonore, la posture et des pauses choisies peuvent exprimer l’effort sans immobilisation répétée.
 
-Une capsule réellement basse, des franchissements courts et des animations de manipulation sont des travaux distincts. Chaque mouvement doit annoncer sa destination et permettre de revenir avant engagement. Les itinéraires portant une personne doivent être validés avec l’enveloppe la plus large et la caméra la moins mobile ; un effet de tête ne doit pas être nécessaire à la compréhension d’un appui.
+Des franchissements courts et des animations de manipulation sont des travaux distincts. Chaque mouvement doit annoncer sa destination et permettre de revenir avant engagement. Les itinéraires portant une personne doivent être validés avec l’enveloppe la plus large et la caméra la moins mobile ; un effet de tête ne doit pas être nécessaire à la compréhension d’un appui.
 
 ## 3 Traversée entre étages, rappel et ancrages
 

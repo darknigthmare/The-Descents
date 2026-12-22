@@ -22,6 +22,8 @@ func _run() -> void:
 	root.add_child(mission)
 	mission._start_new(271104)
 	mission._finish_arrival()
+	# Straight belay model; the choked shafts are driven in test_ruin_progress.
+	mission.world.ruins.set_damage(false)
 	_freeze()
 	await physics_frame
 	await _blocked_engagement()

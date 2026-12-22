@@ -27,8 +27,8 @@ func build(world: Node3D, camera: Camera3D, continuation_enabled: bool) -> Array
 	host = world
 	name = "RescueEquipment"
 	var result: Array[Node3D] = []
-	for id: String in Director.ACTIONS:
-		var action: Dictionary = Director.ACTIONS[id]
+	for id: String in Director.WORKSITES:
+		var action: Dictionary = Director.WORKSITES[id]
 		if int(action["floor"]) == 24 and not continuation_enabled:
 			continue
 		var target: Node3D = Node3D.new()

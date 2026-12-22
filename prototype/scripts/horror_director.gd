@@ -3,7 +3,7 @@ class_name DescentHorrorDirector
 ## Early-floor uncertainty, not an enemy controller. No IO, random draw or mission mutation.
 ## Clocks advance only during an eligible, quiet, on-foot intervention.
 
-const SUITES_POSITION: Vector3 = Vector3(-5.25, 30.0, -2.8)
+const SUITES_POSITION: Vector3 = Vector3(-5.25, 30.0, -1.9)
 const TRACE_POSITION: Vector3 = Vector3(-6.0, 24.018, 2.6)
 const SPA_POSITION: Vector3 = Vector3(-7.0, 12.0, 1.0)
 const SUITES_QUIET: float = 2.6

@@ -36,10 +36,10 @@ func _initialize() -> void:
 				event = result
 		_check(event.get("id") == id and event.get("reward") == action["reward"], "Missing work receipt: " + id)
 		_check(not tools.begin(id) and tools.advance(1.0, true, true).is_empty(), "Completed work repeated: " + id)
-	_check(tools.charges_left() == 2 and tools.completed.size() == 4, "Fire did not cost exactly one charge.")
+	_check(tools.charges_left() == 2 and tools.completed.size() == Equipment.ACTIONS.size(), "Fire did not cost exactly one charge.")
 	var detached: Dictionary = tools.snapshot()
 	detached["completed"].clear()
-	_check(tools.completed.size() == 4, "Mutable snapshot aliases live state.")
+	_check(tools.completed.size() == Equipment.ACTIONS.size(), "Mutable snapshot aliases live state.")
 	var ledger: Array = ["supply_29", "equipment_fire_28", "equipment_fire_28", "equipment_cabinet_25", "unknown", 44]
 	tools.restore(ledger)
 	_check(tools.completed == ["equipment_fire_28", "equipment_cabinet_25"] and tools.charges_left() == 2, "Restore accepted unrelated or duplicate receipts.")

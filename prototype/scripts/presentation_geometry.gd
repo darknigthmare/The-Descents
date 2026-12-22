@@ -12,21 +12,23 @@ static func aircraft(w: Node3D, parent: Node3D, pos: Vector3, aircraft_name: Str
 	h.set_meta("presentation_model", "rescue_aircraft_v05")
 	var m: Dictionary = w.materials
 	var skid_y: float = 42.11 - pos.y
-	# Separate keel, cabin and roof leave a genuine opening behind the sliding doors.
-	_sphere(h, Vector3(0,-0.20,-0.1), Vector3(1.25,0.29,2.15), m["orange"])
-	_sphere(h, Vector3(0,1.67,0.0), Vector3(1.23,0.32,1.88), m["orange"])
-	w._box(h,Vector3(0,0.02,0.25),Vector3(2.15,0.12,3.05),m["black_metal"])
-	w._box(h,Vector3(0,0.85,1.55),Vector3(2.18,1.6,0.18),m["orange"])
-	_sphere(h,Vector3(0,0.99,-1.63),Vector3(1.13,0.88,1.13),m["window"]).name = "CockpitCanopy"
-	_beam(w,h,Vector3(0,0.35,-2.59),Vector3(0,1.58,-2.24),0.055,m["orange"])
-	_beam(w,h,Vector3(-0.80,0.10,-2.08),Vector3(-0.73,1.65,-1.91),0.030,m["orange"])
-	_beam(w,h,Vector3(0.80,0.10,-2.08),Vector3(0.73,1.65,-1.91),0.030,m["orange"])
+	# One lofted skin; the openings behind the sliding doors are real.
+	var skin: Dictionary = preload("res://scripts/airframe.gd").build(m)
+	var paint: Material = skin["paint"]
+	for part: String in ["Airframe", "CockpitCanopy"]:
+		var piece := MeshInstance3D.new()
+		piece.name = part
+		piece.mesh = skin[part]
+		h.add_child(piece)
+	w._box(h,Vector3(0,0.02,0.25),Vector3(2.12,0.12,3.05),m["black_metal"])
+	w._box(h,Vector3(0,0.83,1.55),Vector3(2.02,1.5,0.14),m["cream"])
 	# Instrument panel below the lens: the canopy frame stands on it.
 	var panel: MeshInstance3D = w._box(h,Vector3(0,0.24,-1.98),Vector3(1.30,0.16,0.34),m["black_metal"])
 	panel.rotation.x = 0.30
 	for x: float in [-0.52,-0.20,0.20,0.52]:
 		var screen: MeshInstance3D = w._box(panel,Vector3(x,0.084,0.01),Vector3(0.25,0.012,0.24),m["dark"])
 		w._box(screen,Vector3(0,0.008,-0.03),Vector3(0.19,0.004,0.13),m["screen"] if m.has("screen") else m["blue"])
+	var seats := preload("res://scripts/fixture_batches.gd").new()
 	for side in [-1.0,1.0]:
 		for z: float in [-0.67,1.45]:
 			w._box(h,Vector3(side*1.19,0.89,z),Vector3(0.09,1.6,0.08),m["metal"])
@@ -44,7 +46,7 @@ static func aircraft(w: Node3D, parent: Node3D, pos: Vector3, aircraft_name: Str
 		h.add_child(door)
 		door.position = Vector3(side*1.24,0.86,0.39)
 		door.set_meta("closed_position",door.position)
-		w._box(door,Vector3.ZERO,Vector3(0.09,1.53,1.9),m["orange"])
+		w._box(door,Vector3.ZERO,Vector3(0.09,1.53,1.9),paint)
 		w._box(door,Vector3(side*0.052,0.22,0.0),Vector3(0.02,0.67,1.46),m["window"])
 		for z: float in [-0.8,0.8]:
 			w._box(door,Vector3(side*0.067,0.23,z),Vector3(0.025,0.78,0.045),m["metal"])
@@ -54,9 +56,12 @@ static func aircraft(w: Node3D, parent: Node3D, pos: Vector3, aircraft_name: Str
 		lettering.rotation.y = side*PI/2.0
 		# Cabin benches, harnesses and cockpit crew are visible through the open door.
 		for z: float in [-0.15,0.8]:
-			w._box(h,Vector3(side*0.7,0.35,z),Vector3(0.45,0.12,0.54),m["dark"])
-			w._box(h,Vector3(side*0.89,0.69,z),Vector3(0.12,0.7,0.53),m["blue"])
-			w._box(h,Vector3(side*0.81,0.72,z),Vector3(0.04,0.6,0.065),m["yellow"])
+			seats.soft("dark",Vector3(side*0.7,0.36,z),Vector3(0.47,0.14,0.54))
+			seats.soft("blue",Vector3(side*0.91,0.70,z),Vector3(0.13,0.66,0.50),Basis(Vector3.BACK,-side*0.10))
+			seats.soft("blue",Vector3(side*0.95,1.13,z),Vector3(0.11,0.19,0.30),Basis(Vector3.BACK,-side*0.10))
+			seats.box("metal",Vector3(side*0.72,0.18,z),Vector3(0.05,0.24,0.44))
+			for strap: float in [-0.13,0.13]:
+				seats.box("yellow",Vector3(side*0.835,0.72,z+strap),Vector3(0.02,0.58,0.045),Basis(Vector3.BACK,-side*0.10))
 		# Seated crew, sharing the rescue uniform meshes.
 		var pilot: Node3D = human(w,h,Vector3(side*0.44,-0.32,-1.42),m["blue"],true)
 		pilot.name = "PilotLeft" if side < 0 else "PilotRight"
@@ -65,16 +70,16 @@ static func aircraft(w: Node3D, parent: Node3D, pos: Vector3, aircraft_name: Str
 			pilot.get_node(limb+"Leg").rotation.x = 1.25
 			pilot.get_node(limb+"Arm").rotation.x = 0.95
 		_sphere(h,Vector3(side*1.3,1.63,0.95),Vector3(0.07,0.07,0.09),m["lit_red"] if side < 0 else m["lit_green"])
+	seats.flush(h,m,true)
 	# Twin power plants and tapered tail establish a recognisable rescue silhouette.
 	for side in [-1.0,1.0]:
-		_sphere(h,Vector3(side*0.47,1.98,0.57),Vector3(0.35,0.30,1.04),m["cream"])
-		var exhaust: MeshInstance3D = w._cylinder(h,Vector3(side*0.47,1.98,1.43),0.19,0.44,m["black_metal"])
-		exhaust.rotation.x = PI/2.0
-		for slot in range(5):
-			w._box(h,Vector3(side*0.71,2.02,0.15+slot*0.19),Vector3(0.06,0.18,0.055),m["dark"])
-	_beam(w,h,Vector3(0,0.72,1.5),Vector3(0,1.39,6.65),0.35,m["orange"],0.12)
+		var exhaust: MeshInstance3D = w._cylinder(h,Vector3(side*0.50,2.06,1.86),0.17,0.62,m["black_metal"])
+		exhaust.rotation = Vector3(PI/2.0,side*0.42,0)
+		for slot in range(6):
+			w._box(h,Vector3(side*0.785,2.06,0.05+slot*0.15),Vector3(0.05,0.24,0.06),m["dark"])
+		w._box(h,Vector3(side*0.36,2.09,-0.60),Vector3(0.40,0.20,0.16),m["dark"])
 	w._box(h,Vector3(0,1.38,5.69),Vector3(3.1,0.11,0.66),m["white"])
-	var fin: MeshInstance3D = w._box(h,Vector3(0,2.0,6.37),Vector3(0.13,1.59,1.02),m["orange"])
+	var fin: MeshInstance3D = w._box(h,Vector3(0,2.0,6.37),Vector3(0.13,1.59,1.02),paint)
 	fin.rotation.x = -0.34
 	w._box(h,Vector3(0.075,2.06,6.32),Vector3(0.035,0.22,0.88),m["white"])
 	w._cylinder(h,Vector3(0,2.24,0),0.12,0.85,m["metal"])
@@ -99,7 +104,7 @@ static func aircraft(w: Node3D, parent: Node3D, pos: Vector3, aircraft_name: Str
 	_sphere(tail,Vector3.ZERO,Vector3(0.15,0.15,0.15),m["metal"])
 	_beam(w,h,Vector3(0,2.1,-1.0),Vector3(0,2.5,-1.28),0.022,m["black_metal"])
 	_sphere(h,Vector3(0,2.82,6.1),Vector3(0.075,0.075,0.075),m["lit_red"])
-	var lamp: MeshInstance3D = _sphere(h,Vector3(0,-0.13,-2.04),Vector3(0.19,0.16,0.17),m["lit_blue"])
+	var lamp: MeshInstance3D = _sphere(h,Vector3(0,-0.44,-1.98),Vector3(0.19,0.16,0.17),m["lit_blue"])
 	lamp.name = "SearchlightLens"
 	w._light(h,Vector3(0,-0.4,-1.75),Color("d3e9e6"),1.6,10)
 	return {"helicopter":h,"rotor":rotor}

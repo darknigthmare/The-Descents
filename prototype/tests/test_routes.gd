@@ -96,6 +96,8 @@ func _run() -> void:
 		root.add_child(world)
 		var specs: Array = Generator.generate(seed_value)
 		var world_data: Dictionary = world.build(seed_value, specs)
+		# The building itself; the collapse has its own suite in test_ruin_routes.
+		world.ruins.set_damage(false)
 		world.set_process(false)
 		player = Player.new()
 		root.add_child(player)

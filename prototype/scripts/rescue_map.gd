@@ -28,6 +28,8 @@ var _bearing := 0
 var _walls: Array[Rect2] = []
 var _links: Array[Dictionary] = []
 var _blocked := false
+var _ruins := -1
+var _rubble: Array[Rect2] = []
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -50,7 +52,8 @@ func sample(world: Node3D, routes: Array, player: CharacterBody3D, floor_number:
 	var blocked: bool = floor_number == 28 and world.route_obstacle_body.collision_layer != 0
 	if floor_number in [19, 18]:
 		blocked = world.residential_visuals.service_gate_body.collision_layer != 0
-	if sector != floor_number or _blocked != blocked:
+	if sector != floor_number or _blocked != blocked or _ruins != world.ruins.revision:
+		_ruins = world.ruins.revision
 		sector = floor_number
 		_blocked = blocked
 		_survey(world, routes)
@@ -136,6 +139,7 @@ func _survey(world: Node3D, routes: Array) -> void:
 	# Sample the actual walls, furniture and partitions once per floor. Ignore
 	# slabs, ceiling beams and overhead lintels so walkable passages stay open.
 	_walls.clear()
+	_rubble.clear()
 	var deck := world.get_node("RoofCommandPost" if sector == 31 else "Floor%d" % sector)
 	var elevation := Routes.floor_height(sector)
 	for shape: CollisionShape3D in deck.find_children("*", "CollisionShape3D", true, false):
@@ -150,7 +154,7 @@ func _survey(world: Node3D, routes: Array) -> void:
 			continue
 		var box := shape.global_transform * AABB(-extent * 0.5, extent)
 		if box.end.y > elevation + 0.35 and box.position.y < elevation + 1.65:
-			_walls.append(Rect2(_flat(box.position), _flat(box.size)))
+			(_rubble if world.ruins.is_ancestor(shape) else _walls).append(Rect2(_flat(box.position), _flat(box.size)))
 	if sector == 28 and _blocked:
 		var obstacle: MeshInstance3D = world.route_obstacle
 		var box := obstacle.global_transform * obstacle.get_aabb()
@@ -181,6 +185,8 @@ func _draw() -> void:
 		draw_line(Vector2(PLOT.position.x, y), Vector2(PLOT.end.x, y), Color("27454c"))
 	for wall in _walls:
 		draw_rect(Rect2(_plot(wall.position), (wall.size * UNIT).max(Vector2.ONE * 1.6)), Color("6b8d92"))
+	for heap in _rubble:
+		draw_rect(Rect2(_plot(heap.position), heap.size * UNIT), Color("b4613f"))
 	draw_rect(PLOT, Color("a0c4c6"), false, 1.4)
 	draw_rect(Rect2(_plot(Vector2(-2.7, -2.7)), Vector2.ONE * 5.4 * UNIT), INK)
 	if sector == 19:
@@ -213,7 +219,7 @@ func _draw() -> void:
 	_caption(Vector2(243, 359), "Réserve", TEXT, 16, SEA, 95)
 	draw_line(Vector2(18, 374), Vector2(342, 374), Color("36555d"))
 	if target_id.is_empty():
-		_caption(Vector2(18, 407), "Repérage local", FACE, 23, PAPER, 324)
+		_caption(Vector2(18, 407), "Rouille : effondrements", FACE, 23, PAPER, 324)
 		_caption(Vector2(18, 434), "Nord en haut   ·   M pour fermer", TEXT, 17, MUTED, 324)
 		return
 	_caption(Vector2(18, 404), target_name, FACE, 22, AMBER, 324)
