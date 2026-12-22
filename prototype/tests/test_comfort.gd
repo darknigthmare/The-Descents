@@ -122,7 +122,7 @@ func _test_live_controls() -> void:
 	var menu: Control = mission.hud.menu
 	_check(is_equal_approx(mission.player.camera.fov, 91.0) and is_equal_approx(mission.player.sensitivity, 0.0042) and mission.player.invert_y, "Stored numeric settings were not applied before the first menu.")
 	_check(is_equal_approx(db_to_linear(AudioServer.get_bus_volume_db(0)), 0.45) and AudioServer.is_bus_mute(0), "Master volume and independent audio mute disagree with saved settings.")
-	_check(menu.sliders.size() == 3 and menu.toggles.size() == 5, "Options expose an incomplete set of controls.")
+	_check(menu.sliders.size() == 3 and menu.toggles.size() == 6, "Options expose an incomplete set of controls.")
 	menu._open_modal(menu.options)
 	_check(root.gui_get_focus_owner() == menu.toggles["audio"] and menu.settings_scroll.follow_focus, "Options do not begin in an accessible focusable control.")
 	var source_focus: Control = menu.sliders["master_volume"]

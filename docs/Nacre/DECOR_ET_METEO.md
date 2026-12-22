@@ -16,13 +16,36 @@ Le même littoral sert au vol d’approche, aux vues depuis les étages et à la
 
 ## Horloge, mer et ciel
 
-Le cycle dure 230 s. La dépose de 28 s s’inscrit dans l’accalmie. Le front se renforce après l’approche et atteint son plein développement de 83 à 126 s. Le ciel combine un panorama nuageux original créé pour le jeu et un banc de nuages bas représenté par une maille 3D déformée. L’eau utilise le même état de vent pour ses crêtes, ses reflets et son écume. Des rideaux de pluie lointains font varier la lisibilité du littoral. Les volumes intérieurs d’Aube et l’espace balayé par Hespérie sont protégés de la pluie.
+Le cycle dure 230 s. La dépose de 28 s s’inscrit dans l’accalmie. Le front se renforce après l’approche et atteint son plein développement de 83 à 126 s. Le ciel combine un panorama nuageux original créé pour le jeu et une couche de nuages volumétriques, calculée par lancer de rayon entre 330 et 1 050 m. L’eau utilise le même état de vent pour ses crêtes, ses reflets et son écume. Des rideaux de pluie lointains font varier la lisibilité du littoral. Les volumes intérieurs d’Aube et l’espace balayé par Hespérie sont protégés de la pluie.
 
 L’horloge météo est échantillonnée indépendamment de l’événement sismique. Regarder ou passer la cinématique mène à la même phase au début de l’intervention. Le jeu reconstitue la météo depuis le temps de mission enregistré. À l’ouverture du chapitre A16 depuis la campagne, il transmet l’heure de la rade au second monde 3D. Le son du vent dépend aussi de la distance entre Alex et la façade.
 
 Les deux vues ci-dessous montrent le passage du front depuis le même point fixe.
 
 [Vue pendant l’accalmie](meteo-accalmie.png) · [Vue au plus fort du grain](meteo-grain.png)
+
+## Un même ciel pour les nuages, les ombres et la pluie
+
+![Avant : le port sous un ciel presque plat](ciel-volumetrique/avant-sunny.webp)
+![Après : cumulus en volume, ombres sur la mer et horizon dans la brume](ciel-volumetrique/apres-sunny.webp)
+
+`nacre_clouds.gdshaderinc` décrit la couverture nuageuse. Le ciel la parcourt en volume. La mer, le relief et les bâtiments de l’île la relisent pour recevoir leurs ombres. Le front avance depuis le large, assombrit la lumière du jour d’un tiers au plus et mouille les surfaces, qui sèchent pendant l’éclaircie. Sur le toit d’Aube, les flaques reçoivent des impacts de pluie. Les éclairs, s’ils sont activés, illuminent l’intérieur des nuages. Tout dépend de l’horloge de mission : la pause, la reprise et les mouvements réduits s’appliquent aussi au ciel.
+
+Dans les options, **Nuages volumétriques** permet de revenir au ciel peint si l’image ralentit.
+
+## Niveaux de détail
+
+`detail_budget.gd` retire les objets devenus trop petits à l’écran, jamais à moins de 150 m. Sous Windows, les dalles et les murs pleins masquent aussi ce qui se trouve derrière eux. Les collisions et les interactions ne changent pas. Les fenêtres des façades se fondent en une teinte moyenne quand elles deviennent plus fines qu’un pixel.
+
+| Vue, profil Compatibility | Appels de dessin avant | Après |
+| --- | ---: | ---: |
+| Approche des deux tours | 5 617 | 1 704 |
+| Vague devant le port | 5 636 | 2 156 |
+| Plongée le long d’Aube | 1 612 | 588 |
+| Restaurant A30 | 819 | 599 |
+| Galerie des suites A29 | 1 075 | 971 |
+
+Mesures en 1 280 × 720 sur un rendu logiciel sous Linux, occlusion active. La version Web n’utilise pas l’occlusion. Ces relevés ne donnent pas la fréquence d’images d’une carte graphique. Avec ce rendu sans GPU, une vue remplie de ciel d’orage passe de 202 à 688 ms.
 
 ## Jumelles
 

@@ -12,6 +12,12 @@ La mission se déroule dans les pièces endommagées, du toit A31 jusqu’au pal
 
 [Consulter les 22 paires de vues et réutiliser les deux états dans Godot](docs/Nacre/DEUX_ETATS.md) · [Guide du jeu](docs/Nacre/JOUER.md)
 
+## En développement · Le ciel de Nacre en volume
+
+![Le grain arrive au-dessus du toit d’Aube](docs/Nacre/ciel-volumetrique/apres-peak_open.webp)
+
+Les nuages ont désormais un volume. Ils projettent leur ombre sur la mer et l’île, le grain mouille le toit et la mer se perd dans la brume. [Ciel, météo et niveaux de détail](docs/Nacre/DECOR_ET_METEO.md#un-même-ciel-pour-les-nuages-les-ombres-et-la-pluie).
+
 ## En développement · Du toit aux suites
 
 Suivez la ligne bleue du toit jusqu’au rappel, descendez au restaurant **Le Belvédère** et choisissez entre rejoindre Ana et faire un détour par le poste de soins. La touche **M** affiche le plan de l’étage, votre cap et le prochain objectif. À l’étage inférieur, les numéros des suites et l’éclairage des galeries guident le retour vers le noyau.

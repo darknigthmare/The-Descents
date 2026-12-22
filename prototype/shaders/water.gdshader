@@ -1,10 +1,10 @@
 shader_type spatial;
 render_mode specular_schlick_ggx, cull_disabled;
+#include "res://shaders/nacre_cloud_shadow.gdshaderinc"
 
 uniform vec4 deep_color : source_color = vec4(0.047, 0.146, 0.18, 1.0);
 uniform vec4 crest_color : source_color = vec4(0.25, 0.39, 0.405, 1.0);
 uniform vec4 foam_color : source_color = vec4(0.67, 0.76, 0.73, 1.0);
-uniform sampler2D weather_field : filter_linear_mipmap, repeat_enable;
 uniform float clock = 0.0;
 uniform float front = 0.0;
 uniform vec2 half_extent = vec2(3200.0);
@@ -17,11 +17,14 @@ uniform float low_water_offset = -9.0;
 // Set from the same metre values used to float the boats and channel marks.
 uniform vec3 surge_profile;
 uniform vec3 shelf_profile;
+// Same colour as the distance fog, so the last wave meets the sky without an edge.
+uniform vec3 haze_tint : source_color = vec3(0.322, 0.420, 0.463);
 varying float front_face;
 varying float breaker;
 varying float wake;
 varying vec2 sea_xz;
 varying float crest;
+varying vec3 world_position;
 
 // Redistribute the existing water grid toward the island while retaining
 // its exact far edges and triangle count.
@@ -71,6 +74,20 @@ void vertex() {
 	}
 	NORMAL = normalize(vec3(-gradient.x, 1.0, -gradient.y));
 	crest = sin(a) * 0.66 + sin(b) * 0.34;
+	world_position = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+}
+
+// Two crossing sets of wind waves, read as slopes from the weather field.
+vec2 ripple_slope(vec2 at, vec2 drift) {
+	const float e = 0.012;
+	vec2 slope = vec2(0.0);
+	vec2 uv = at * vec2(0.021, 0.026) + drift * 2.0;
+	float h = texture(weather_field, uv).g;
+	slope += vec2(texture(weather_field, uv + vec2(e, 0.0)).g, texture(weather_field, uv + vec2(0.0, e)).g) - h;
+	uv = vec2(at.x * 0.8 - at.y * 0.6, at.x * 0.6 + at.y * 0.8) * 0.071 - drift.yx * 3.0;
+	h = texture(weather_field, uv).b;
+	slope += 0.6 * (vec2(texture(weather_field, uv + vec2(e, 0.0)).b, texture(weather_field, uv + vec2(0.0, e)).b) - h);
+	return slope;
 }
 
 void fragment() {
@@ -81,7 +98,6 @@ void fragment() {
 	vec2 texture_uv = sea_xz * vec2(0.009, 0.014);
 	vec3 field = texture(weather_field, texture_uv + drift).rgb;
 	float rib = sin(dot(sea_xz, vec2(0.25, 0.14)) + wave_time * 1.10 + field.r * 4.0);
-	float chop = sin(dot(sea_xz, vec2(-0.11, 0.31)) - wave_time * 0.85 + field.g * 3.0);
 	float whitecap = smoothstep(0.32, 0.80, crest) * smoothstep(0.42, 0.75, field.g + rib * 0.09);
 	float windrows = smoothstep(0.80, 0.98, rib) * smoothstep(0.48, 0.84, field.g) * (0.08 + 0.27 * wind_front);
 	float foam = clamp(whitecap * mix(0.10, 0.84, wind_front) + windrows, 0.0, 0.90);
@@ -99,9 +115,19 @@ void fragment() {
 		foam = max(foam, clamp(aerated * 0.91 + rivulets * 0.38 + front_face * streak * 0.59, 0.0, 0.98));
 	}
 	ALBEDO = mix(surface, mix(foam_color.rgb, vec3(0.84, 0.91, 0.86), breaker), foam);
-	NORMAL_MAP = normalize(vec3(rib * 0.18 + (field.b - 0.5) * 0.16, chop * 0.15, 1.0)) * 0.5 + 0.5;
+	// Sub-pixel waves become roughness in the distance instead of shimmering.
+	float range = length(VERTEX);
+	float near_detail = 1.0 - smoothstep(120.0, 1500.0, range);
+	vec2 slope = ripple_slope(sea_xz, drift) * 4.2 * (0.35 + 0.65 * near_detail);
+	NORMAL_MAP = normalize(vec3(slope, 1.0)) * 0.5 + 0.5;
 	NORMAL_MAP_DEPTH = sunlit ? 0.33 : 0.60 + wind_front * 0.27;
-	ROUGHNESS = (sunlit ? 0.37 : (prologue_sea ? 0.41 : 0.26)) + 0.28 * foam + 0.06 * field.r;
-	METALLIC = 0.14;
-	SPECULAR = sunlit || prologue_sea ? 0.38 : 0.58;
+	ROUGHNESS = (sunlit ? 0.40 : (prologue_sea ? 0.41 : 0.26)) + 0.28 * foam + 0.06 * field.r + 0.16 * (1.0 - near_detail);
+	METALLIC = sunlit ? 0.0 : 0.14;
+	SPECULAR = sunlit ? 0.32 : (prologue_sea ? 0.38 : 0.58);
+	ALBEDO *= cloud_light(world_position);
+	float horizon = smoothstep(1300.0, 3050.0, range);
+	ALBEDO *= 1.0 - horizon;
+	METALLIC *= 1.0 - horizon;
+	SPECULAR *= 1.0 - horizon;
+	EMISSION = haze_tint * horizon;
 }

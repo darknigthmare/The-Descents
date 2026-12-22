@@ -14,7 +14,7 @@ import subprocess
 from qa_common import ROOT, evidence_root, git_head, godot_binary, run, runtime_hashes, sha256, version
 
 REQUIRED = {
-    "generation", "save", "mission", "routes", "collapse", "incident_integration", "incident_routes",
+    "outdoor_rendering", "generation", "save", "mission", "routes", "collapse", "incident_integration", "incident_routes",
     "incident_effects", "team_reactions", "radio", "radio_integration", "cinematics", "preferences",
     "cinematic_integration", "field_props", "world_presentation", "arrival_staging", "field_integration",
     "rescue_presentation", "comfort", "atmosphere",

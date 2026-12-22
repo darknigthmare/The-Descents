@@ -65,7 +65,7 @@ func _ready() -> void:
 			target.hide()
 	viewport.add_child(camera)
 	camera.fov = 68
-	camera.far = 1300
+	camera.far = 4600
 	camera.cull_mask = 1
 	camera.current = true
 	var black := ColorRect.new()

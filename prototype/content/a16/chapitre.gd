@@ -123,6 +123,8 @@ func _confirm_new() -> void:
 
 func _apply_comfort() -> void:
 	player.apply_comfort(comfort)
+	if is_instance_valid(architecture.weather):
+		architecture.weather.set_volumetric_clouds(bool(comfort.volumetric_clouds))
 	sound_enabled = bool(comfort.audio)
 	if not sound_enabled:
 		ambient.stop()

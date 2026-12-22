@@ -1,5 +1,6 @@
 shader_type spatial;
 render_mode cull_back;
+#include "res://shaders/nacre_cloud_shadow.gdshaderinc"
 
 uniform float sea_level_y;
 uniform float tide_offset = 0.0;
@@ -18,6 +19,7 @@ void fragment() {
 	float stratum = smoothstep(0.26, 0.82, seam) * 0.09 + grain * 0.045;
 	float wet_edge = 1.0 - smoothstep(0.8, 5.0, height_above_water);
 	ALBEDO = COLOR.rgb * (0.97 + stratum - wet_edge * 0.14);
-	ROUGHNESS = mix(0.87, 0.49, wet_edge);
+	ALBEDO *= (1.0 - 0.26 * wetness) * cloud_light((INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz);
+	ROUGHNESS = mix(0.87, 0.49, max(wet_edge, wetness * 0.8));
 	SPECULAR = 0.34;
 }

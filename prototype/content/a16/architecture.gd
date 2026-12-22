@@ -31,7 +31,6 @@ var _meshes: Dictionary = {}
 var _body: StaticBody3D
 var _zone: String
 var _damaged := true
-var _day_sky: ShaderMaterial
 var _intact: StaticBody3D
 var _breach: StaticBody3D
 var _debris := Node3D.new()
@@ -94,12 +93,9 @@ func set_tsunami_damage(enabled: bool) -> void:
 	sea.material_override.set_shader_parameter("sunlit", not enabled)
 	exterior.get_node("NacreSubmergedCity").set_harbour_waterline(tide, float(enabled))
 	if is_instance_valid(weather):
-		if not enabled and not _day_sky:
-			_day_sky = ShaderMaterial.new()
-			_day_sky.shader = preload("res://shaders/nacre_sunlit_sky.gdshader")
-			_day_sky.set_shader_parameter("weather_field", Weather.WEATHER_FIELD)
-		weather.visible = enabled
-		weather.air.sky.sky_material = weather.sky_material if enabled else _day_sky
+		weather.set_fair_weather(not enabled)
+		if enabled:
+			weather.sample_world(weather_clock,"aftermath",true)
 		get_node("JourMaritime").light_color = Color("d5e4e4") if enabled else Color("fff0cd")
 
 func _damage_details() -> void:

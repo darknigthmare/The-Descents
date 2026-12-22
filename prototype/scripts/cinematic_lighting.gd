@@ -60,6 +60,9 @@ func set_profile(requested: String = "auto") -> Dictionary:
 	_environment.tonemap_mode = Environment.TONE_MAPPER_ACES if cinematic else Environment.TONE_MAPPER_FILMIC
 	_environment.tonemap_exposure = 1.06 if cinematic else 1.0
 	_environment.tonemap_white = 6.0
+	# SMAA only exists in this renderer; it cleans the hotel mullions at distance.
+	if is_inside_tree():
+		get_viewport().screen_space_aa = Viewport.SCREEN_SPACE_AA_SMAA if cinematic else Viewport.SCREEN_SPACE_AA_DISABLED
 	_environment.sdfgi_enabled = cinematic
 	_environment.sdfgi_cascades = 4
 	_environment.sdfgi_min_cell_size = 0.25
@@ -98,7 +101,7 @@ func set_profile(requested: String = "auto") -> Dictionary:
 	_environment.volumetric_fog_anisotropy = 0.25
 	_environment.volumetric_fog_ambient_inject = 0.15
 	_environment.volumetric_fog_gi_inject = 0.20
-	_environment.volumetric_fog_sky_affect = 0.15
+	_environment.volumetric_fog_sky_affect = 1.0
 	# Moving direct lights should not leave long volumetric reprojection trails.
 	_environment.volumetric_fog_temporal_reprojection_enabled = true
 	_environment.volumetric_fog_temporal_reprojection_amount = 0.70

@@ -1,0 +1,79 @@
+extends SceneTree
+## One sky drives clouds, shadows, wet surfaces and daylight. The rendering
+## budget must never hide something the player can read or reach.
+const World = preload("res://scripts/world_builder.gd")
+const Generator = preload("res://scripts/floor_generator.gd")
+const Budget = preload("res://scripts/detail_budget.gd")
+var checks := 0
+var failures: Array[String] = []
+
+func _initialize() -> void:
+	_run.call_deferred()
+
+func _check(ok: bool, message: String) -> void:
+	checks += 1
+	if not ok:
+		failures.append(message)
+
+func _run() -> void:
+	var world := World.new()
+	root.add_child(world)
+	world.build(271104, Generator.generate(271104), true, true, true)
+	world.set_process(false)
+	world.set_reduced_motion(false)
+	var weather := world.atmosphere
+	var island := world.get_node("NacreSubmergedCity")
+	var surfaces: Array = island.weather_surfaces() + [weather.water_material, world.roof_surface]
+	world.elapsed = 96.0
+	world._process(0.0)
+	var drift: Vector2 = weather.cloud_material.get_shader_parameter("drift")
+	for surface: ShaderMaterial in surfaces:
+		_check(surface.get_shader_parameter("cloud_drift") == drift and surface.get_shader_parameter("cloud_front") == weather.cloud_material.get_shader_parameter("geometry_front"), "A shadow left the cloud that casts it.")
+		_check(is_equal_approx(surface.get_shader_parameter("wetness"), 1.0), "A surface stays dry under the squall.")
+	_check(world.get_node("StormLight").light_energy < 0.45, "The squall does not dim daylight.")
+	world.elapsed = 5.0
+	world._process(0.0)
+	_check(is_equal_approx(world.get_node("StormLight").light_energy, 0.60) and world.roof_surface.get_shader_parameter("wetness") < 0.3, "Daylight or dry ground does not return with the lull.")
+	# The lightning setting reaches the cloud volume.
+	world.elapsed = 24.45
+	world.set_lightning_enabled(false)
+	world._process(0.0)
+	_check(float(weather._flash) == 0.0, "Clouds flash against the comfort setting.")
+	world.set_lightning_enabled(true)
+	world._process(0.0)
+	_check(float(weather.cloud_material.get_shader_parameter("flash")) > 0.5, "Lightning does not light the clouds.")
+	world.set_lightning_enabled(false)
+	world._process(0.0)
+	# Fair and storm skies exchange every shared parameter, in both directions.
+	world.sample_prologue_coast(&"sunny")
+	_check(weather.fair_deck.visible and world.roof_surface.get_shader_parameter("rain") == 0.0 and world.roof_surface.get_shader_parameter("wetness") == 0.0, "It rains under the summer sky.")
+	_check(weather.water_material.get_shader_parameter("haze_tint") == weather.air.fog_light_color, "The sea and sky meet with different colours.")
+	weather.set_volumetric_clouds(false)
+	_check(not weather.fair_deck.visible and weather.fair_sky_material.get_shader_parameter("flat_clouds"), "The light option leaves an empty or costly sky.")
+	weather.set_volumetric_clouds(true)
+	world.sample_prologue_coast(&"aftermath")
+	_check(not weather.fair_deck.visible and weather.visible and world.roof_surface.get_shader_parameter("wetness") > 0.0, "The storm sky is not restored.")
+	_check(weather.water_material.get_shader_parameter("haze_tint") == weather.air.fog_light_color, "The storm sea keeps the summer haze.")
+	# Level of detail: conservative distances, and occluders inside solid boxes.
+	var ranged := 0
+	var occluders := 0
+	for node: MeshInstance3D in world.find_children("*", "MeshInstance3D", true, false):
+		if node.visibility_range_end > 0.0:
+			ranged += 1
+			if node.visibility_range_end < Budget.NEAREST_CUTOFF:
+				failures.append("Prop hidden within reach: " + str(world.get_path_to(node)))
+	for node: OccluderInstance3D in world.find_children("*", "OccluderInstance3D", true, false):
+		occluders += 1
+		var wall: MeshInstance3D = node.get_parent()
+		var inner: Vector3 = (node.occluder as BoxOccluder3D).size
+		var outer: Vector3 = (wall.mesh as BoxMesh).size
+		if inner.x > outer.x or inner.y > outer.y or inner.z > outer.z or world.twin_tower.is_ancestor_of(node):
+			failures.append("Occluder outside a fixed solid: " + str(world.get_path_to(node)))
+	_check(ranged > 3000, "Interior details have no distance budget.")
+	_check(occluders > 60, "Storeys do not hide each other.")
+	print("ranged=%d occluders=%d" % [ranged, occluders])
+	world.free()
+	for failure in failures:
+		push_error(failure)
+	print(("PASS" if failures.is_empty() else "FAIL") + " outdoor rendering: %d checks." % checks)
+	quit(0 if failures.is_empty() else 1)

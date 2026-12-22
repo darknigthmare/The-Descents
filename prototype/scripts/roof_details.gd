@@ -13,7 +13,7 @@ static func build(world: Node3D, roof: Node3D) -> void:
 	fittings._deck.name = "FlightDeck"
 	fittings._deck.position.y = Survey.ROOF_Y
 	roof.add_child(fittings._deck)
-	fittings._surface(roof, world.materials.concrete)
+	world.roof_surface = fittings._surface(roof, world.materials.concrete)
 	fittings._landing_pad()
 	fittings._wayfinding(roof.get_node("BelvedereSud").position)
 	fittings._gantry()
@@ -22,13 +22,17 @@ static func build(world: Node3D, roof: Node3D) -> void:
 
 # Reuse the authored concrete and its normal map. Project the pattern in metres
 # across the existing slabs so there is no coplanar overlay across the open shaft.
-func _surface(roof: Node3D, concrete: StandardMaterial3D) -> void:
+func _surface(roof: Node3D, concrete: StandardMaterial3D) -> ShaderMaterial:
 	var shader := Shader.new()
 	shader.code = """
 shader_type spatial;
 uniform sampler2D aggregate : source_color, repeat_enable, filter_linear_mipmap_anisotropic;
 uniform sampler2D relief : hint_normal, repeat_enable, filter_linear_mipmap;
 uniform vec4 concrete_tint : source_color;
+// Shared with the squall: standing water, drops and their paused clock.
+uniform float wetness = 0.0;
+uniform float rain = 0.0;
+uniform float rain_clock = 0.0;
 varying vec2 deck_uv;
 varying float top_face;
 
@@ -37,6 +41,20 @@ void vertex() {
 	vec3 face = MODEL_NORMAL_MATRIX * NORMAL;
 	top_face = step(0.5, face.y);
 	deck_uv = abs(face.x) > 0.5 ? pos.zy : (abs(face.z) > 0.5 ? pos.xy : pos.xz);
+}
+
+// One expanding ring per cell. The rate is a whole number of cycles in 120 s.
+vec2 ring(vec2 at, float phase) {
+	vec2 cell = floor(at);
+	vec3 h = fract(vec3(cell.xyx) * vec3(0.1031, 0.1030, 0.0973) + phase);
+	h += dot(h, h.yzx + 33.33);
+	vec2 key = fract((h.xx + h.yz) * h.zy);
+	float age = fract(rain_clock * 1.5 + key.x + phase);
+	vec2 offset = at - cell - 0.5 - (key - 0.5) * 0.3;
+	float radius = length(offset);
+	float crest = (radius - age * 0.32) * 15.0;
+	float wave = sin(crest * 4.0) * exp(-crest * crest);
+	return offset / max(radius, 0.001) * wave * (1.0 - age) * (1.0 - smoothstep(0.31, 0.35, radius));
 }
 
 void fragment() {
@@ -58,7 +76,8 @@ void fragment() {
 		float grit = texture(aggregate, p * 0.4).r;
 		float cloud = texture(aggregate, p * 0.047).r;
 		float ripple = sin(p.x * 0.84 + sin(p.y * 1.35)) * sin(p.y * 1.13 + p.x * 0.47);
-		float wet = smoothstep(0.28, 0.74, 0.5 + ripple * 0.48 + (cloud - 0.41) * 2.8);
+		float hollow = 0.5 + ripple * 0.48 + (cloud - 0.41) * 2.8;
+		float wet = smoothstep(0.28, 0.74, hollow + (wetness - 0.55) * 0.75);
 		float tone = fract(dot(floor(p / panel), vec2(0.337, 0.529)));
 		vec3 paint = mix(vec3(0.165, 0.205, 0.22), vec3(0.20, 0.25, 0.29), tone);
 		// The touchdown circle is inset into Alpha's existing yellow square.
@@ -71,6 +90,11 @@ void fragment() {
 		ROUGHNESS = mix(0.69, 0.17, wet);
 		NORMAL_MAP = texture(relief, p * 0.55).rgb;
 		NORMAL_MAP_DEPTH = mix(0.21, 0.028, wet);
+		if (rain > 0.0) {
+			float close = (1.0 - smoothstep(4.0, 15.0, length(VERTEX))) * rain * wet;
+			vec2 slope = (ring(p * 6.3, 0.0) + ring(p * 4.7 + 7.4, 0.37)) * close * 0.42;
+			NORMAL = normalize(NORMAL + (VIEW_MATRIX * vec4(slope.x, 0.0, slope.y, 0.0)).xyz);
+		}
 	}
 }
 """
@@ -82,6 +106,7 @@ void fragment() {
 	for slab in roof.get_children():
 		if slab is MeshInstance3D and slab.material_override == concrete and slab.position.y < Survey.ROOF_Y:
 			slab.material_override = surface
+	return surface
 
 func _landing_pad() -> void:
 	# Low-profile inset lights and paired runway bars leave the skids clear.

@@ -4,7 +4,7 @@ class_name DescentPreferences
 # Keep the legacy keys and file: existing installations migrate independently
 # for every added setting, without touching a mission checkpoint.
 const DEFAULTS: Dictionary = {
-	"audio": true, "reduced_motion": true, "flashes": false, "startup_intro": true,
+	"audio": true, "reduced_motion": true, "flashes": false, "startup_intro": true, "volumetric_clouds": true,
 	"master_volume": 1.0, "mouse_sensitivity": 1.0, "field_of_view": 77.0, "invert_y": false
 }
 const LEGACY_KEYS: Array[String] = ["audio", "reduced_motion", "flashes", "startup_intro"]

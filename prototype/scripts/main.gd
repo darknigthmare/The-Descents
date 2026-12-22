@@ -180,6 +180,7 @@ func _open_comparison() -> void:
 			hud.menu.focus_primary()
 	, CONNECT_ONE_SHOT)
 	hud.root.add_child(comparison)
+	comparison.world.atmosphere.set_volumetric_clouds(bool(preferences["volumetric_clouds"]))
 
 func _prepare_menu() -> void:
 	_clear_prologue()
@@ -363,6 +364,7 @@ func _build_world(seed_value: int) -> void:
 	world.set_rescued_people(rescued)
 	world.apply_incident(incident.phase, incident.phase_elapsed)
 	world.set_lightning_enabled(flashes_enabled)
+	world.atmosphere.set_volumetric_clouds(bool(preferences["volumetric_clouds"]))
 	world.set_reduced_motion(reduced_motion)
 	player = Player.new()
 	add_child(player)
@@ -385,7 +387,7 @@ func _build_world(seed_value: int) -> void:
 	menu_camera = Camera3D.new()
 	menu_camera.cull_mask = 1
 	menu_camera.fov = 55
-	menu_camera.far = 1600
+	menu_camera.far = 4600
 	add_child(menu_camera)
 	menu_camera.position = Vector3(95, 68, 112)
 	menu_camera.look_at(Vector3(6, -8, 0))
@@ -2081,6 +2083,7 @@ func _setting_changed(setting: String, value: Variant) -> void:
 		player.apply_comfort(preferences)
 	if is_instance_valid(world):
 		world.set_lightning_enabled(flashes_enabled)
+		world.atmosphere.set_volumetric_clouds(bool(preferences["volumetric_clouds"]))
 		world.set_reduced_motion(reduced_motion)
 	if is_instance_valid(horror_visuals):
 		if started and not completed and not boot_playing and not arrival_playing and not epilogue_playing:

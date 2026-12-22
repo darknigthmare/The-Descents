@@ -1,5 +1,4 @@
 shader_type sky;
-render_mode disable_fog;
 
 // The high deck is static. Only the lower, spatial cloud layer follows the wind.
 uniform vec3 horizon_tint : source_color = vec3(0.322, 0.420, 0.463);

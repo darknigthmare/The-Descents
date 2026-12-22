@@ -31,12 +31,17 @@ void fragment() {
 	float group = room_code(cell + vec2(73.0 * tower_normal.x, 29.0 * tower_normal.z));
 	float open_glass = smoothstep(0.028, 0.046, min(pane.x, 1.0-pane.x))
 			* smoothstep(0.20, 0.24, pane.y) * (1.0 - smoothstep(0.88, 0.91, pane.y));
+	// Average the room grid before it becomes smaller than a pixel.
+	vec2 span = fwidth(metric);
+	float lod = smoothstep(0.30, 0.90, max(span.x, span.y));
+	open_glass = mix(open_glass, 0.62, lod);
+	group = mix(group, 0.5, lod);
 	float cut = 0.12 + group * 0.58;
 	float curtain = 1.0 - smoothstep(cut - 0.02, cut + 0.02, pane.x);
-	float glow = smoothstep(0.79, 0.89, group) * curtain * open_glass;
+	float glow = mix(smoothstep(0.79, 0.89, group) * curtain * open_glass, 0.055, lod);
 	vec3 glazing = mix(vec3(0.042, 0.108, 0.131), vec3(0.118, 0.246, 0.269), group);
 	if (aube_glass) { glazing = glazing * vec3(1.12, 0.95, 0.87); }
-	float stripe = smoothstep(0.62, 0.97, pane.y + pane.x * 0.11);
+	float stripe = mix(smoothstep(0.62, 0.97, pane.y + pane.x * 0.11), 0.28, lod);
 	glazing += vec3(0.017, 0.029, 0.030) * stripe;
 	vec3 trim = vec3(0.075, 0.106, 0.115);
 	ALBEDO = mix(mix(trim, glazing, open_glass), vec3(0.38, 0.285, 0.192), glow);

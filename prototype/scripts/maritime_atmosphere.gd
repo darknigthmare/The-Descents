@@ -8,6 +8,9 @@ const SKY_SHADER = preload("res://shaders/storm_sky.gdshader")
 const RAIN_SHADER = preload("res://shaders/maritime_rain.gdshader")
 const CURTAIN_SHADER = preload("res://shaders/storm_curtain.gdshader")
 const CLOUD_SHADER = preload("res://shaders/nacre_cloud_deck.gdshader")
+const FAIR_SKY_SHADER = preload("res://shaders/nacre_sunlit_sky.gdshader")
+const FAIR_HAZE := Color("afd9e1")
+const FAIR_SUN := Vector3(-0.73, 0.19, -0.66)
 const WEATHER_FIELD = preload("res://assets/weather/champ_maritime.png")
 const PANORAMA_PATH := "res://assets/weather/ciel_nacre.webp"
 const CYCLE_SECONDS := 230.0
@@ -25,11 +28,20 @@ var rain_layers: Array[MultiMeshInstance3D] = []
 var curtains: Array[MeshInstance3D] = []
 var sky_material: ShaderMaterial
 var cloud_material: ShaderMaterial
+var fair_material: ShaderMaterial
+var fair_sky_material: ShaderMaterial
+var fair_deck: MeshInstance3D
+var volumetric_clouds := true
+# Outdoor materials that receive cloud shadows and rain from this same sky.
+var _surfaces: Array[ShaderMaterial] = []
+var _sun_direction := Vector3(0.37, 0.62, 0.69)
+var _flash := 0.0
 var air: Environment
 var _mission_offset := 0.0
 var _wind := 0.2
 var _front_step := -1
 var _wind_step := -1
+var _wet_step := -1
 var water_material: ShaderMaterial
 var current_clock: float = 0.0
 var motion_reduced: bool = false
@@ -79,8 +91,18 @@ func build(world: Node3D) -> void:
 	_build_rain_layer(0, NEAR_DROPS, Vector3(0.016, 0.78, 0.016), 18.0, 0.28)
 	_build_rain_layer(1, FAR_DROPS, Vector3(0.055, 1.9, 0.055), 22.0, 0.18)
 	_build_curtains()
+	var sun: DirectionalLight3D = world.get_node_or_null("StormLight")
+	if is_instance_valid(sun):
+		_sun_direction = sun.basis.z.normalized()
 	_build_cloud_deck()
+	if is_instance_valid(water_material):
+		_surfaces.append(water_material)
+	var island: Node = world.get_node_or_null("NacreSubmergedCity")
+	if is_instance_valid(island):
+		_surfaces.append_array(island.weather_surfaces())
+	_share("weather_field", WEATHER_FIELD)
 	initialized = true
+	set_fair_weather(false)
 	sample_world(0.0, "intact", false)
 
 func set_cloud_panorama(texture: Texture2D, heading_degrees: float = 0.0) -> void:
@@ -175,22 +197,111 @@ func _build_curtains() -> void:
 		curtains.append(curtain)
 
 func _build_cloud_deck() -> void:
-	# A single lit-colour sheet covers the low moving cloud base. The upper sky
-	# keeps its radiance cache, including on Compatibility / WebGL.
-	cloud_material = ShaderMaterial.new()
-	cloud_material.shader = CLOUD_SHADER
-	cloud_material.set_shader_parameter("weather_field", WEATHER_FIELD)
-	var sheet := PlaneMesh.new()
-	sheet.size = Vector2(2900.0, 2900.0)
-	sheet.subdivide_width = 40
-	sheet.subdivide_depth = 32
+	# The volume is ray-marched on a dome around the camera. The upper sky keeps
+	# its radiance cache, including on Compatibility / WebGL.
+	var noise := FastNoiseLite.new()
+	noise.seed = 1103
+	noise.noise_type = FastNoiseLite.TYPE_CELLULAR
+	noise.cellular_return_type = FastNoiseLite.RETURN_DISTANCE
+	noise.fractal_octaves = 3
+	noise.frequency = 0.085
+	var volume := ImageTexture3D.new()
+	volume.create(Image.FORMAT_L8, 48, 48, 48, false, noise.get_seamless_image_3d(48, 48, 48, true))
+	cloud_material = _cloud_volume(volume, false)
+	add_child(_cloud_dome("PlafondDuGrain", cloud_material))
+	fair_material = _cloud_volume(volume, true)
+	fair_deck = _cloud_dome("CumulusDeBeauTemps", fair_material)
+	# Sunny views hide this whole node, so its fair-weather layer is a sibling.
+	get_parent().add_child(fair_deck)
+	fair_sky_material = ShaderMaterial.new()
+	fair_sky_material.shader = FAIR_SKY_SHADER
+	fair_sky_material.set_shader_parameter("weather_field", WEATHER_FIELD)
+	fair_sky_material.set_shader_parameter("haze_tint", FAIR_HAZE)
+	fair_sky_material.set_shader_parameter("sun_direction", FAIR_SUN.normalized())
+	set_volumetric_clouds(volumetric_clouds)
+
+func _cloud_volume(volume: ImageTexture3D, fair: bool) -> ShaderMaterial:
+	var material := ShaderMaterial.new()
+	material.shader = CLOUD_SHADER
+	material.render_priority = -20
+	material.set_shader_parameter("weather_field", WEATHER_FIELD)
+	material.set_shader_parameter("cloud_noise", volume)
+	material.set_shader_parameter("fair_weather", fair)
+	material.set_shader_parameter("sun_direction", FAIR_SUN.normalized() if fair else _sun_direction)
+	material.set_shader_parameter("haze_tint", FAIR_HAZE if fair else HORIZON_TINT)
+	if fair:
+		material.set_shader_parameter("sun_light", Color("ffe9c4"))
+		material.set_shader_parameter("sky_light", Color("b9d3ea"))
+		material.set_shader_parameter("sun_power", 2.6)
+	if RenderingServer.get_current_rendering_method() == "forward_plus":
+		material.set_shader_parameter("march_steps", 44)
+	return material
+
+func _cloud_dome(title: String, material: ShaderMaterial) -> MeshInstance3D:
+	var dome := SphereMesh.new()
+	dome.radius = 1.0
+	dome.height = 1.0
+	dome.is_hemisphere = true
+	dome.radial_segments = 32
+	dome.rings = 8
 	var deck := MeshInstance3D.new()
-	deck.name = "PlafondDuGrain"
-	deck.mesh = sheet
-	deck.material_override = cloud_material
-	deck.position.y = 135.0
+	deck.name = title
+	deck.mesh = dome
+	deck.material_override = material
+	# The vertex shader recentres the dome on whichever camera is drawing.
+	deck.custom_aabb = AABB(Vector3.ONE * -4000.0, Vector3.ONE * 8000.0)
+	deck.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
 	deck.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(deck)
+	return deck
+
+func _share(parameter: String, value: Variant) -> void:
+	for material: ShaderMaterial in _surfaces:
+		material.set_shader_parameter(parameter, value)
+
+func add_weather_surface(material: ShaderMaterial) -> void:
+	_surfaces.append(material)
+	material.set_shader_parameter("weather_field", WEATHER_FIELD)
+
+func set_volumetric_clouds(enabled: bool) -> void:
+	volumetric_clouds = enabled
+	get_node("PlafondDuGrain").visible = enabled
+	fair_deck.visible = enabled and not visible
+	fair_sky_material.set_shader_parameter("flat_clouds", not enabled)
+
+## Sky, haze, sun and cloud shadows switch together between the two islands.
+func set_fair_weather(fair: bool) -> void:
+	visible = not fair
+	fair_deck.visible = fair and volumetric_clouds
+	var active: ShaderMaterial = fair_sky_material if fair else sky_material
+	if air.sky.sky_material != active:
+		air.sky.sky_material = active
+	air.fog_light_color = FAIR_HAZE if fair else HORIZON_TINT
+	_share("haze_tint", air.fog_light_color)
+	_share("cloud_fair", fair)
+	_share("cloud_sun", FAIR_SUN.normalized() if fair else _sun_direction)
+	if fair:
+		_share("cloud_shadow", 0.46)
+		_share("wetness", 0.0)
+		_share("rain", 0.0)
+	else:
+		_front_step = -1
+		_wet_step = -1
+
+func sample_fair_weather(clock: float, reduce_motion: bool) -> void:
+	var angle := 0.0 if reduce_motion else fmod(clock, TAU * 100.0) * 0.01
+	var drift := Vector2(sin(angle), 1.0 - cos(angle)) * 0.16
+	fair_material.set_shader_parameter("drift", drift)
+	_share("cloud_drift", drift)
+
+## Lightning illuminates the volume around the strike. Callers keep it at zero
+## when flashes are disabled in the comfort settings.
+func set_flash(strength: float, strike: int) -> void:
+	if strength == _flash:
+		return
+	_flash = strength
+	var bearing := float(strike) * 2.39996323
+	cloud_material.set_shader_parameter("flash_at", Vector2(sin(bearing), cos(bearing)) * 1500.0)
+	cloud_material.set_shader_parameter("flash", strength)
 
 func set_mission_offset(seconds: float) -> void:
 	_mission_offset = maxf(seconds,0.0) if is_finite(seconds) else 0.0
@@ -199,6 +310,10 @@ func set_mission_offset(seconds: float) -> void:
 
 func wind_level() -> float:
 	return _wind
+
+## Thick cloud takes up to a third of the direct daylight.
+func daylight() -> float:
+	return 1.0 - 0.33 * maxf(float(_front_step), 0.0) / 255.0
 
 static func presentation_sample(clock_value: float, reduce_motion: bool, offset: float = 0.0) -> Dictionary:
 	var safe_clock := maxf(clock_value, 0.0) if is_finite(clock_value) else 0.0
@@ -215,8 +330,10 @@ static func presentation_sample(clock_value: float, reduce_motion: bool, offset:
 		label = "Grain sur la côte"
 	elif front > 0.10:
 		label = "Front en approche" if phase < 83.0 else "Éclaircie sur la rade"
+	# Surfaces soak quickly under the squall, then dry during the clearing.
+	var wetness := 0.22 + 0.78 * smoothstep(44.0,92.0,phase) * (1.0 - smoothstep(140.0,228.0,phase))
 	return {
-		"clock": safe_clock, "weather_time": time,
+		"wetness": wetness, "clock": safe_clock, "weather_time": time,
 		"rain_clock": fposmod(time, 120.0) if not reduce_motion else 0.0,
 		"curtain_clock": fposmod(time, TAU / 0.07) if not reduce_motion else 0.0,
 		"water_clock": fposmod(time, TAU * 100.0) if not reduce_motion else 0.0,
@@ -245,6 +362,18 @@ func sample_world(clock_value: float, _incident_stage: String = "intact", reduce
 	var front := float(front_step) / 255.0
 	if is_instance_valid(air) and new_front:
 		air.fog_density = lerpf(FOG_DENSITY,SQUALL_FOG_DENSITY,front)
+		# Forward+ only: lamp cones and window light thicken with the damp air.
+		air.volumetric_fog_density = lerpf(0.0025,0.0060,front)
+	if move_layers:
+		_share("rain_clock", sample.rain_clock)
+	if new_front:
+		_share("cloud_front", 0.33 if reduce_motion else front)
+		_share("cloud_shadow", lerpf(0.30, 0.16, front))
+		_share("rain", 0.0 if reduce_motion else lerpf(0.25, 1.0, front))
+	var wet_step := roundi(float(sample.wetness) * 255.0)
+	if wet_step != _wet_step or motion_changed:
+		_wet_step = wet_step
+		_share("wetness", float(wet_step) / 255.0)
 	if is_instance_valid(water_material):
 		if move_layers:
 			water_material.set_shader_parameter("clock", sample.water_clock)
@@ -253,7 +382,9 @@ func sample_world(clock_value: float, _incident_stage: String = "intact", reduce
 	if is_instance_valid(cloud_material):
 		if move_layers:
 			var angle: float = sample.water_clock * 0.01
-			cloud_material.set_shader_parameter("drift", Vector2(sin(angle),1.0-cos(angle)) * 0.32)
+			var drift := Vector2(sin(angle),1.0-cos(angle)) * 0.32
+			cloud_material.set_shader_parameter("drift", drift)
+			_share("cloud_drift", drift)
 		if new_front:
 			cloud_material.set_shader_parameter("front", front)
 			cloud_material.set_shader_parameter("geometry_front",0.33 if reduce_motion else front)

@@ -20,6 +20,7 @@ const Routes = preload("res://scripts/route_catalog.gd")
 const ContinuationPresentation = preload("res://scripts/continuation_presentation.gd")
 const CommercePresentation = preload("res://scripts/commerce_presentation.gd")
 const ResidentialPresentation = preload("res://scripts/residential_presentation.gd")
+const DetailBudget = preload("res://scripts/detail_budget.gd")
 const CinematicLighting = preload("res://scripts/cinematic_lighting.gd")
 const SurfaceMaterials = preload("res://scripts/surface_materials.gd")
 var lighting: Node
@@ -27,6 +28,7 @@ var surface_library: RefCounted = SurfaceMaterials.new()
 var requested_lighting_profile: String = "auto"
 var affected_practicals: Array[SpotLight3D] = []
 var atmosphere: Node3D
+var roof_surface: ShaderMaterial
 var reduced_motion: bool = true
 var continuation_enabled: bool = false
 var continuation_visuals: Node3D
@@ -144,6 +146,7 @@ func build(seed_value: int, floor_specs: Array, enable_continuation: bool = fals
 	atmosphere = Atmosphere.new()
 	add_child(atmosphere)
 	atmosphere.build(self)
+	atmosphere.add_weather_surface(roof_surface)
 	atmosphere.sample_world(elapsed, incident_stage, reduced_motion)
 	prologue_coast.bind(self)
 	_build_incident_effects()
@@ -151,6 +154,7 @@ func build(seed_value: int, floor_specs: Array, enable_continuation: bool = fals
 	add_child(tsunami_damage)
 	tsunami_damage.build(self)
 	_finalize_lighting_geometry()
+	DetailBudget.apply(self)
 	apply_incident("intact", 0.0)
 	set_rescued_people([])
 	return {
@@ -271,9 +275,11 @@ func _process(delta: float) -> void:
 	if is_instance_valid(moon):
 		var phase: float = fmod(elapsed, 24.0)
 		var pulse: float = sin(phase * PI / 0.9) * 0.8 if lightning_enabled and phase < 0.9 else 0.0
-		moon.light_energy = 0.60 + pulse
+		if is_instance_valid(atmosphere):
+			atmosphere.sample_world(elapsed, incident_stage, reduced_motion)
+			atmosphere.set_flash(pulse, floori(elapsed / 24.0))
+		moon.light_energy = 0.60 * (atmosphere.daylight() if is_instance_valid(atmosphere) else 1.0) + pulse
 	if is_instance_valid(atmosphere):
-		atmosphere.sample_world(elapsed, incident_stage, reduced_motion)
 		maritime_signals.sample(float(atmosphere.snapshot().weather_time),atmosphere.wind_level(),reduced_motion)
 
 func set_reduced_motion(enabled: bool) -> void:

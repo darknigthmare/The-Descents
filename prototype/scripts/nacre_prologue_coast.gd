@@ -2,7 +2,6 @@ extends RefCounted
 ## Presentation of one coastline before, during and after the tsunami.
 ## Progress is absolute so a cut or a skipped sequence never needs to simulate the surge.
 const Island = preload("res://scripts/nacre_island.gd")
-const ClearSky = preload("res://shaders/nacre_sunlit_sky.gdshader")
 const LOW_OFFSET := Island.ORDINARY_TIDE_OFFSET
 # Maximum crest elevation relative to the water that covers the harbour before landfall.
 const CREST_RISE := 96.0
@@ -27,8 +26,6 @@ var _sea: MeshInstance3D
 var _light: DirectionalLight3D
 var _air: Environment
 var _water: ShaderMaterial
-var _storm_sky: Material
-var _day_sky: ShaderMaterial
 var _storm_light_colour: Color
 var _storm_light_rotation: Vector3
 var _last_scenery_level := INF
@@ -42,12 +39,8 @@ func bind(world: Node3D) -> void:
 	_water = _sea.material_override
 	_light = world.get_node("StormLight")
 	_air = world.get_node("environment").environment
-	_storm_sky = _air.sky.sky_material
 	_storm_light_rotation = _light.rotation
 	_storm_light_colour = _light.light_color
-	_day_sky = ShaderMaterial.new()
-	_day_sky.shader = ClearSky
-	_day_sky.set_shader_parameter("weather_field", _world.atmosphere.WEATHER_FIELD)
 	# Vertex displacement reaches beyond the flat mesh's imported bounds.
 	_sea.extra_cull_margin = CREST_RISE + 5.0
 	_water.set_shader_parameter("surge_profile", Vector3(CREST_RISE, FRONT_WIDTH, BACK_WIDTH))
@@ -76,13 +69,9 @@ func set_phase(next: StringName, amount: float, reduced: bool) -> void:
 	progress = clampf(amount, 0.0, 1.0) if next == WAVE and is_finite(amount) else 0.0
 	if previous != phase:
 		var sunny := phase == SUNNY
-		var sky := _day_sky if sunny else _storm_sky
-		if _air.sky.sky_material != sky:
-			_air.sky.sky_material = sky
-		_world.atmosphere.visible = not sunny
+		_world.atmosphere.set_fair_weather(sunny)
 		_light.light_color = Color("fff0cd") if sunny else _storm_light_colour
-		_light.rotation = Basis.looking_at(-Vector3(-0.73, 0.19, -0.66), Vector3.UP).get_euler() if sunny else _storm_light_rotation
-		_air.fog_light_color = Color("afd9e1") if sunny else _world.atmosphere.HORIZON_TINT
+		_light.rotation = Basis.looking_at(-_world.atmosphere.FAIR_SUN, Vector3.UP).get_euler() if sunny else _storm_light_rotation
 		_water.set_shader_parameter("sunlit", sunny)
 		_water.set_shader_parameter("prologue_sea", phase != AFTERMATH)
 		if phase == AFTERMATH:
@@ -101,6 +90,7 @@ func sample_weather(clock: float, reduced: bool) -> void:
 	var t := progress if phase == WAVE else 0.0
 	var cinematic_clock := 90.0 + (t * 12.0 if phase == WAVE else fmod(clock, 16.0))
 	if sunny:
+		_world.atmosphere.sample_fair_weather(clock, reduced)
 		_air.fog_density = 0.00032
 		_light.light_energy = 1.65
 		_water.set_shader_parameter("sun_clock", 0.0 if reduced else fmod(clock, TAU * 100.0))

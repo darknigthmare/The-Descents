@@ -163,6 +163,9 @@ func _put(group: String, pos: Vector3, size: Vector3, colour: Color, turn: Basis
 	_transforms[group].append(flooded)
 	_colours[group].append(colour)
 
+func weather_surfaces() -> Array[ShaderMaterial]:
+	return [_stone, _windows]
+
 func set_harbour_waterline(offset: float, damage: float, berth_level := Callable()) -> void:
 	if not _built:
 		return
