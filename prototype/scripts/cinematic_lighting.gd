@@ -111,8 +111,8 @@ func set_profile(requested: String = "auto") -> Dictionary:
 		_moon.light_indirect_energy = 0.45
 		_moon.light_volumetric_fog_energy = 0.25
 		_moon.shadow_enabled = true
-		_moon.shadow_bias = 0.035
-		_moon.shadow_normal_bias = 1.2
+		_moon.shadow_bias = 0.035 if cinematic else 0.10
+		_moon.shadow_normal_bias = 1.2 if cinematic else 3.6
 		_moon.directional_shadow_max_distance = 95.0 if cinematic else 70.0
 		_moon.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS if cinematic else DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
 	_update_practical_shadows(_world)

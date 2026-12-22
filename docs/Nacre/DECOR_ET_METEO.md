@@ -58,10 +58,22 @@ Les deux vues ci-dessous montrent le passage du front depuis le même point fixe
 
 - **Fond et rivage** : `nacre_island.gd` dessine une carte de 119 × 85 points avec l’altitude du fond et la distance aux murs. L’eau en tire sa transparence, sa couleur, le ressac sur les plages et l’écume au pied des immeubles noyés.
 - **Houle** : `houle_nacre.png` contient les pentes, les crêtes et la dentelle d’écume. `python3 tools/generate_water_field.py` la reconstruit à l’identique. Les couches glissent d’un nombre entier de motifs par cycle, donc la boucle se referme sans saut.
-- **Tours** : leur reflet est calculé à partir du relevé de `tower_dimensions.gd`. Il ne disparaît pas au bord de l’écran. Hespérie y garde sa silhouette droite, même après son inclinaison.
+- **Tours** : leur reflet est calculé à partir du relevé de `tower_dimensions.gd`. Il ne disparaît pas au bord de l’écran, et la partie haute d’Hespérie s’y incline avec la tour.
 - **Lumière** : la surface s’éclaircit au passage du soleil dans les crêtes, et les reflets lointains s’élargissent au lieu de scintiller.
 
 L’eau ne déforme pas encore ce que l’on voit au travers.
+
+## Façades et bibliothèques
+
+| Avant | Après |
+| --- | --- |
+| ![Palais aux fenêtres peintes](facades/avant-palace_sunny.webp) | ![Fenêtres en retrait, corniches, colonnade côté mer](facades/apres-palace_sunny.webp) |
+| ![Chapelle lisse](facades/avant-trees_sunny.webp) | ![Chapelle en pierre et toit de tuiles](facades/apres-trees_sunny.webp) |
+| ![Rayonnages en gros blocs](facades/avant-r_22.3.webp) | ![Rayonnages de livres reliés](facades/apres-r_22.3.webp) |
+
+- `nacre_resort.gdshader` habille tous les immeubles : travées entières, fenêtres en retrait, appuis, corniches et rideaux. Le réglage `cladding` choisit fenêtres, pierre ou tuiles.
+- `book_spines.gdshader` découpe chaque bloc des rayonnages en volumes d’épaisseur variable.
+- Ces détails sont calculés dans les shaders. Ils s’effacent avec la distance.
 
 ## Un même ciel pour les nuages, les ombres et la pluie
 

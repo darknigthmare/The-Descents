@@ -80,7 +80,7 @@ const COURTS := {
 }
 const COURT_BAYS := [Vector2(-15.2, -6.0), Vector2(-4.2, 2.3), Vector2(5.2, 10.8)]
 const COURT_DEPTH := Vector2(18.8, 27.6)
-const BOOKS := ["wood", "blue", "green", "cream", "red", "white"]
+const BOOKS := ["books"]
 
 var _wing: Node3D
 var _seat := "green"

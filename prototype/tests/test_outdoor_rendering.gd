@@ -71,7 +71,13 @@ func _run() -> void:
 	_check(chart.get_pixel(0, 0).g == Island.WALL_REACH, "Open water is marked as a wall.")
 	var tops: PackedVector3Array = water.get_shader_parameter("tower_centre")
 	var halves: PackedVector3Array = water.get_shader_parameter("tower_half")
-	_check(tops.size() == 12 and is_equal_approx(tops[5].y + halves[5].y, Island.Dimensions.ROOF_Y), "The reflected towers do not match the survey.")
+	_check(tops.size() == 13 and is_equal_approx(tops[5].y + halves[5].y, Island.Dimensions.ROOF_Y), "The reflected towers do not match the survey.")
+	# The reflected upper part must follow the drawn one after the lean.
+	var first: int = water.get_shader_parameter("leaning_from")
+	var crown := Vector3(tops[12].x, tops[12].y + halves[12].y, tops[12].z)
+	var pose: Transform3D = water.get_shader_parameter("twin_pose")
+	_check(first < 12 and (pose.affine_inverse() * crown).distance_to(world.twin_tower.transform * crown) < 0.05, "Hesperie's reflection does not lean with the tower.")
+	_check(is_equal_approx(crown.y + Island.Dimensions.HESPERIE_HINGE.y, Island.Dimensions.ROOF_Y), "The reflected crown misses the roof line.")
 	_check(water.render_priority > weather.cloud_material.render_priority and water.render_priority < 0, "The transparent sea is drawn in front of rain or behind the clouds.")
 	# Level of detail: conservative distances, and occluders inside solid boxes.
 	var ranged := 0

@@ -26,8 +26,11 @@ uniform sampler2D harbour : filter_linear, repeat_disable;
 uniform vec4 harbour_area = vec4(-305.0, -230.0, 595.0, 425.0);
 // Each storey group of the two towers: centre and half size, for their reflection.
 uniform vec3 chart_origin = vec3(0.0);
-uniform vec3 tower_centre[12];
-uniform vec3 tower_half[12];
+// The last ones ride on the part of Hespérie that settles and leans, around its hinge.
+uniform vec3 tower_centre[13];
+uniform vec3 tower_half[13];
+uniform int leaning_from = 13;
+uniform mat4 twin_pose = mat4(1.0);
 varying float front_face;
 varying float breaker;
 varying float wake;
@@ -122,12 +125,18 @@ vec3 wind_sea(vec2 at, float phase, float range) {
 
 // The towers in the water: soft slab tests against their storey groups. This works
 // on every renderer and does not vanish at the screen edge.
-// shortcut: Hesperie keeps its upright outline after it leans, upgrade with a moving box.
 vec4 tower_reflection(vec3 from, vec3 ray, float rough) {
 	vec3 inverse = 1.0 / (ray + vec3(equal(ray, vec3(0.0))) * 0.0001);
 	float seen = 0.0;
+	float level = from.y;
+	float rise = ray.y;
 	float nearest = 4000.0;
-	for (int i = 0; i < 12; i++) {
+	for (int i = 0; i < 13; i++) {
+		if (i == leaning_from) {
+			from = (twin_pose * vec4(from, 1.0)).xyz;
+			ray = mat3(twin_pose) * ray;
+			inverse = 1.0 / (ray + vec3(equal(ray, vec3(0.0))) * 0.0001);
+		}
 		vec3 middle = (tower_centre[i] - from) * inverse;
 		vec3 reach = abs(tower_half[i] * inverse);
 		vec3 enter = middle - reach;
@@ -141,7 +150,7 @@ vec4 tower_reflection(vec3 from, vec3 ray, float rough) {
 		}
 		seen = max(seen, hit);
 	}
-	float height = from.y + ray.y * nearest;
+	float height = level + rise * nearest;
 	float storeys = 0.5 + 0.5 * sin(height * 1.598);
 	storeys = mix(0.5, storeys, exp(-nearest * (0.004 + rough * 0.02)));
 	vec3 facade = sunlit ? vec3(0.15, 0.25, 0.29) : vec3(0.055, 0.095, 0.115);
@@ -237,6 +246,12 @@ void fragment() {
 		up = -up;
 	}
 	NORMAL = normalize((VIEW_MATRIX * vec4(up, 0.0)).xyz);
+	// Sky fill. The filmic curve of the desktop renderers crushes the dark storm sea without it.
+	float fill = 0.42;
+#if CURRENT_RENDERER != RENDERER_COMPATIBILITY
+	fill = sunlit ? 0.42 : 2.1;
+#endif
+	IRRADIANCE = vec4(haze_tint * fill, 1.0);
 	map_reach = 1.0 - smoothstep(30.0, 70.0, range);
 	float horizon = smoothstep(1300.0, 3050.0, range);
 	ALBEDO *= 1.0 - horizon;

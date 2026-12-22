@@ -303,6 +303,9 @@ func _make_materials() -> void:
 	materials["gold"] = _mat(Color("9c7650"), 0.4, 0.7)
 	materials["cream"] = _mat(Color("b5b9aa"), 0.82)
 	materials["wood"] = surface_library.get_surface("smoked_oak")
+	var books := ShaderMaterial.new()
+	books.shader = preload("res://shaders/book_spines.gdshader")
+	materials["books"] = books
 	materials["orange"] = _mat(Color("e08343"), 0.65)
 	materials["yellow"] = _mat(Color("cfb85a"), 0.72)
 	materials["red"] = surface_library.get_surface("rescue_red_paint")
@@ -384,6 +387,8 @@ func _build_environment() -> void:
 	moon.rotation_degrees = Vector3(-38, -28, 0)
 	moon.light_color = Color("b9c8d5")
 	moon.light_energy = 0.60
+	# Light scattered by the storm leaves a broad sheen, never a sharp sun disc.
+	moon.light_specular = 0.12
 	moon.shadow_enabled = true
 	moon.directional_shadow_max_distance = 80.0
 	add_child(moon)
@@ -1279,6 +1284,8 @@ func apply_incident(stage: String, stage_time: float) -> void:
 	if is_instance_valid(twin_tower):
 		twin_tower.position = twin_origin + FINAL_SETTLEMENT * collapse_fraction
 		twin_tower.rotation_degrees = Vector3(0, 0, FINAL_LEAN * collapse_fraction + quake_sway)
+		if is_instance_valid(atmosphere) and is_instance_valid(atmosphere.water_material):
+			atmosphere.water_material.set_shader_parameter("twin_pose", twin_tower.transform.affine_inverse())
 	_sample_bravo_retreat(stage, t)
 	for damage: Node3D in incident_damage:
 		damage.visible = after_contact

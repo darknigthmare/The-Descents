@@ -42,6 +42,8 @@ var _marker_is_fixed := false
 var _dry_shift := Vector3.ZERO
 var _stone: ShaderMaterial
 var _windows: ShaderMaterial
+var _ashlar: ShaderMaterial
+var _tiles: ShaderMaterial
 var _built := false
 var _landmarks: Node3D
 ## Bed height and distance to the nearest wall, in metres, on the relief grid.
@@ -220,7 +222,7 @@ func _put(group: String, pos: Vector3, size: Vector3, colour: Color, turn: Basis
 	_colours[group].append(colour)
 
 func weather_surfaces() -> Array[ShaderMaterial]:
-	return [_stone, _windows]
+	return [_stone, _windows, _ashlar, _tiles]
 
 func set_harbour_waterline(offset: float, damage: float, berth_level := Callable()) -> void:
 	if not _built:
@@ -238,7 +240,8 @@ func set_harbour_waterline(offset: float, damage: float, berth_level := Callable
 			pose.origin.y += levels[berth]
 		(part.batch as MultiMesh).set_instance_transform(part.index, pose)
 	_stone.set_shader_parameter("tide_offset", minf(offset, 0.0))
-	_windows.set_shader_parameter("tide_offset", minf(offset, 0.0))
+	for material in [_windows, _ashlar, _tiles]:
+		material.set_shader_parameter("tide_offset", minf(offset, 0.0))
 
 func _track_tide(pivot: Vector3, correction := Basis.IDENTITY, fixed := false, dry_shift := Vector3.ZERO) -> void:
 	_moving_pivot = pivot
@@ -780,7 +783,12 @@ func _build_palace() -> void:
 	_put("Colonnes",apse+Vector3.UP*9.0,Vector3(2.6,2.0,2.6),LIMESTONE)
 	_put("Clochers",apse+Vector3.UP*11.0,Vector3(3.8,2.1,3.8),COPPER)
 	for col in range(6):
-		_put("Colonnes",origin+Vector3(-9+col*3.6,4.3,-16),Vector3(1.0,8.2,1.0),IVORY)
+		for front in [-16.0,15.7]:
+			_put("Colonnes",origin+Vector3(-9+col*3.6,4.3,front),Vector3(1.0,8.2,1.0),IVORY)
+	# Balcony over the sea, then the balustrade of the terrace.
+	_block(origin+Vector3(0,8.6,15.6),Vector3(21,0.7,2.6),LIMESTONE)
+	for side in [-1,1]:
+		_block(origin+Vector3(side*22.0,-0.55,16.2),Vector3(23.4,1.7,0.35),IVORY)
 	_put("Toits",origin+Vector3(0,9.2,-16),Vector3(23,2.7,7.8),IVORY)
 	for i in range(5):
 		_block(origin+Vector3(0,0.7-i*0.44,-17.0-i*1.45),Vector3(23,1.05,2.0),LIMESTONE)
@@ -898,8 +906,8 @@ func _flush() -> void:
 	var globe := SphereMesh.new()
 	globe.radius=0.5
 	globe.height=1.0
-	globe.radial_segments=18
-	globe.rings=7
+	globe.radial_segments=32
+	globe.rings=12
 	var rock := SphereMesh.new()
 	rock.radius=0.5
 	rock.height=1.0
@@ -927,6 +935,10 @@ func _flush() -> void:
 	_windows = ShaderMaterial.new()
 	_windows.shader=RESORT_SHADER
 	_windows.set_shader_parameter("sea_level_y", SEA_Y)
+	_ashlar = _windows.duplicate()
+	_ashlar.set_shader_parameter("cladding", 1)
+	_tiles = _windows.duplicate()
+	_tiles.set_shader_parameter("cladding", 2)
 	for group: String in _transforms:
 		var items: Array = _transforms[group]
 		var tones: Array = _colours[group]
@@ -945,6 +957,8 @@ func _flush() -> void:
 		holder.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		match group:
 			"Facades": holder.material_override=_windows
+			"Maconnerie", "Colonnes": holder.material_override=_ashlar
+			"Toits": holder.material_override=_tiles
 			"Balises": holder.material_override=beacon
 			"Basalte", "Rochers": holder.material_override=_stone
 			_: holder.material_override=masonry
