@@ -36,6 +36,7 @@ func _run() -> void:
 		await _shaft(id)
 	await _crawl()
 	await _axe()
+	await _aftershock()
 	_release()
 	mission.free()
 	# The audio thread drops the wind loop a mix later; let it before quitting.
@@ -44,7 +45,7 @@ func _run() -> void:
 		await process_frame
 	_clean()
 	if failures.is_empty():
-		print("PASS ruin progress: %d checks; three choked shafts both ways, crawl clearance, casualty refusal, one-sided axe work and restored openings." % checks)
+		print("PASS ruin progress: %d checks; three choked shafts both ways, crawl clearance, casualty refusal, one-sided axe work, restored openings, an announced fall and spaced tremors." % checks)
 	else:
 		for failure in failures:
 			printerr("FAIL ", failure)
@@ -176,6 +177,55 @@ func _axe() -> void:
 	_check(gates["ruin_28_return"].body.collision_layer == 0 and gates["ruin_26_return"].body.collision_layer == 1, "Reloading lost or invented an opening.")
 	mission._start_new(271104)
 	_check(mission.world.ruins.gates["ruin_28_return"].stack.visible, "A new intervention starts with a barricade already cut.")
+
+## Through the crawl, warning, wait for the body, fall, both faces open, reload.
+func _aftershock() -> void:
+	mission._finish_arrival()
+	_freeze()
+	var shocks: Node3D = mission.aftershocks
+	var ruins: Node3D = mission.world.ruins
+	var fall: Dictionary = ruins.falls["fall_28"]
+	var across := Vector3(fall.across.x, 0, fall.across.y)
+	var gate: Vector3 = ruins.gates["ruin_28_return"].node.global_position
+	var step := func(offset: float, seconds: float) -> void:
+		for i in roundi(seconds * 20.0):
+			shocks.advance(0.05, fall.at + across * offset + Vector3.UP * 0.06, 28, true)
+	_check(not ruins.can_reach("ruin_28_return", gate + Vector3(0, 0, -1)), "The return is open from both faces before any aftershock.")
+	step.call(-2.0, 0.1)
+	step.call(-0.8, 0.5)
+	step.call(-2.0, 4.0)
+	_check(shocks.pending.is_empty() and not ruins.has_fallen("fall_28"), "Turning back inside a crawl brought it down.")
+	step.call(-0.8, 0.1)
+	step.call(0.8, 0.1)
+	_check(shocks.pending.is_empty(), "The crawl was announced while the rescuer was still inside.")
+	step.call(1.4, 0.1)
+	_check(shocks.pending == "fall_28" and fall.body.collision_layer == 0, "Coming out did not start the warning.")
+	step.call(1.4, 4.0)
+	_check(not ruins.has_fallen("fall_28"), "The slabs came down on the rescuer.")
+	mission.health = 4.0
+	step.call(2.8, 0.1)
+	_check(ruins.has_fallen("fall_28") and fall.body.collision_layer == 1 and fall.plug.visible, "The announced crawl never fell.")
+	_check(mission.health == 1.0, "A stray block did not hurt, or killed (%.1f)." % mission.health)
+	mission.health = 100.0
+	_check(ruins.can_reach("ruin_28_return", gate + Vector3(0, 0, -1)), "The fall left the buried face of the return shut.")
+	_check(mission._save_checkpoint(31), "The fallen crawl blocks saving.")
+	mission._continue_game()
+	_freeze()
+	_check(mission.world.ruins.has_fallen("fall_28") and mission.world.ruins.falls["fall_28"].body.collision_layer == 1, "Reloading rebuilt the crawl.")
+	mission._start_new(271104)
+	_check(not mission.world.ruins.has_fallen("fall_28"), "A new intervention starts with a crawl already down.")
+	# Tremors stay out of the refuges and out of dialogues.
+	mission._finish_arrival()
+	_freeze()
+	var heard := []
+	mission.aftershocks.trembled.connect(func() -> void: heard.append(1))
+	for i in 400:
+		mission.aftershocks.advance(0.5, Vector3(4, 6.1, 0), 25, false)
+		mission.aftershocks.advance(0.5, Vector3(4, 24.1, 0), 28, true)
+	_check(heard.is_empty(), "A tremor shook a refuge or a dialogue.")
+	for i in 400:
+		mission.aftershocks.advance(0.5, Vector3(4, 24.1, 0), 28, false)
+	_check(heard.size() in [2, 3, 4], "Tremors are not spaced: %d in 200 s." % heard.size())
 
 func _clean() -> void:
 	for path in [SAVE, PREFS]:

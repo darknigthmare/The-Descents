@@ -82,6 +82,24 @@ func _run() -> void:
 			if number in [30, 28, 26]:
 				var carry := _flood(grid, number, _nearest(grid, Vector2(7, -5)), true, true)
 				_check(_reach(carry, Vector2(3.6, 0)) < 16.0, "The casualty on A%d cannot be carried to the hoist." % number)
+	# With its crawl brought down, every floor keeps all its goals from both ends.
+	world.ruins.sync(world.ruins.gates.keys() + world.ruins.falls.keys())
+	await physics_frame
+	await physics_frame
+	_check(world.ruins.falls.size() == Ruins.FALLS.size(), "A crawl that should fall was not built.")
+	for number: int in Ruins.FALLS:
+		var grid := _survey(number)
+		var fall: Dictionary = world.ruins.falls["fall_%d" % number]
+		_check(grid[_cell(Vector2(fall.at.x, fall.at.z)).y * COLS + _cell(Vector2(fall.at.x, fall.at.z)).x] == 0, "The fallen crawl on A%d is still open." % number)
+		for side: float in [-1.0, 1.0]:
+			_check_targets(number, grid, _flood(grid, number, _nearest(grid, Vector2(fall.at.x, fall.at.z) + fall.across * side * 2.4), true), intact[number].targets, "side %.0f of the fall" % side)
+		_check_targets(number, grid, _flood(grid, number, _nearest(grid, SPAWN), true), intact[number].targets, "saved landing after the fall")
+		for end: String in CROSSINGS[number]:
+			var walk := _flood(grid, number, _nearest(grid, LINE[end]), true)
+			_check_targets(number, grid, walk, intact[number].targets, "the %s after the fall" % end)
+			for other: String in CROSSINGS[number]:
+				_check(is_finite(_reach(walk, LINE[other])), "A%d loses its %s once the crawl is down." % [number, other])
+	world.ruins.sync(world.ruins.gates.keys())
 	_escorts()
 	world.free()
 	if failures.is_empty():
@@ -135,6 +153,8 @@ func _flood(grid: PackedByteArray, number: int, start: Vector2i, damaged: bool, 
 	var gates: Array[Dictionary] = []
 	for cut: Array in Ruins.CUTS.get(number, []) if damaged else []:
 		var way := Ruins.passage(cut)
+		if not way.is_empty() and not str(way.id).is_empty():
+			way.side = world.ruins.open_side(way.id)
 		if way.get("side", Vector2.ZERO) != Vector2.ZERO and not standing:
 			gates.append(way)
 	var cost := PackedInt32Array()
@@ -198,7 +218,7 @@ func _check_targets(number: int, _grid: PackedByteArray, cost: PackedInt32Array,
 		var gate: Dictionary = world.ruins.gates[id]
 		if gate.floor == number:
 			var at := Vector2(gate.node.global_position.x, gate.node.global_position.z)
-			var side: Vector2 = gate.side
+			var side: Vector2 = world.ruins.open_side(id)
 			_check(is_finite(_reach(cost, at + side * 1.4, 0.8)), "A%d: the open face of %s is out of reach from the %s." % [number, id, origin])
 
 ## Once their barricades are cut, the people who walk keep an upright route.

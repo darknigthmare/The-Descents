@@ -15,6 +15,7 @@ const LOOKS: Dictionary = {
 	"marc": {"skin": "d3a68c", "hair": "aca79f", "style": "receding", "beard": 0.7, "age": 1.0},
 	"ines": {"skin": "9a6a4c", "hair": "1b1514", "style": "long", "soft": 0.9, "glasses": true},
 	"veilleur": {"skin": "d0a184", "hair": "4a3423", "style": "short", "beard": 0.35, "age": 0.35},
+	"magasinier": {"skin": "c99d82", "hair": "5d5148", "style": "receding", "beard": 0.85, "age": 0.8},
 	"duo_a": {"skin": "6b4735", "hair": "171313", "style": "crop", "soft": 0.4},
 	"duo_b": {"skin": "d8ab90", "hair": "94703f", "style": "long", "soft": 1.0}
 }

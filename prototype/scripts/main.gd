@@ -26,6 +26,8 @@ const Dossier = preload("res://scripts/mission_dossier.gd")
 const Equipment = preload("res://scripts/equipment_director.gd")
 const EquipmentPresentation = preload("res://scripts/rescue_equipment.gd")
 const Commerce = preload("res://scripts/commerce_director.gd")
+const Retranche = preload("res://scripts/retranche.gd")
+const Aftershocks = preload("res://scripts/aftershocks.gd")
 const Residential = preload("res://scripts/residential_director.gd")
 const RelayPanel = preload("res://scripts/relay_verification_panel.gd")
 
@@ -51,6 +53,8 @@ var world: Node3D
 # Only a blank cinematic/menu preview can become a new mission in place.
 var blank_preview: bool = false
 var player: CharacterBody3D
+var aftershocks: Node3D
+var storekeeper: CharacterBody3D
 var scope_from_lookout := false
 var coastal_scope: Control
 var comparison: Control
@@ -347,6 +351,7 @@ func _build_world(seed_value: int) -> void:
 	commerce.cancel()
 	residential.cancel()
 	commerce_visuals = null
+	storekeeper = null
 	residential_visuals = null
 	residential_retry_timer = 0.0
 	if is_instance_valid(relay_panel): relay_panel.hide()
@@ -385,6 +390,9 @@ func _build_world(seed_value: int) -> void:
 		residential_visuals.apply_state(residential.snapshot())
 	if is_instance_valid(commerce_visuals):
 		commerce_visuals.apply_state(commerce.snapshot())
+		storekeeper = Retranche.new()
+		world.add_child(storekeeper)
+		storekeeper.build(world)
 	world.set_continuation_state(continuation.snapshot())
 	world_data["interactables"].append_array(FieldProps.new().build(world))
 	world.set_rescued_people(rescued)
@@ -400,6 +408,12 @@ func _build_world(seed_value: int) -> void:
 	player.rotation.y = 0.75
 	player.apply_comfort(preferences)
 	world.ruins.sync(equipment.completed)
+	aftershocks = Aftershocks.new()
+	world.add_child(aftershocks)
+	aftershocks.build(world.ruins)
+	aftershocks.warned.connect(_on_fall_warned)
+	aftershocks.fell.connect(_on_fall)
+	aftershocks.trembled.connect(_on_tremor)
 	equipment_visuals = EquipmentPresentation.new()
 	world.add_child(equipment_visuals)
 	world_data["interactables"].append_array(equipment_visuals.build(world, player.camera, continuation.phase != "dormant"))
@@ -533,6 +547,9 @@ func _restore(data: Dictionary) -> void:
 	rescued = data["rescued"].duplicate()
 	clues = data["clues"].duplicate()
 	supplies_used = data["supplies_used"].duplicate()
+	world.ruins.sync(supplies_used)
+	if is_instance_valid(storekeeper):
+		storekeeper.restore(supplies_used)
 	seen_floors = data["seen_floors"].duplicate()
 	# Atmospheric cues are not mission receipts. Loading does not invent an
 	# observation or replay the initial fleeting cue on already visited floors.
@@ -771,6 +788,7 @@ func _process(delta: float) -> void:
 	if traversal_checkpoint_pending and player.is_at_landing() and not incident.is_active():
 		_save_checkpoint(floor_number)
 	_process_incident(delta)
+	_process_aftershocks(delta, floor_number)
 	_process_hazards(delta, floor_number)
 	_process_story_radio(quiet_radio_delta)
 	_process_horror(delta, floor_number)
@@ -1029,6 +1047,32 @@ func _enter_floor(number: int) -> void:
 			_say("ALEX  /  EXPOSITION", "L’histoire de Nacre… La maquette descend plus bas que les plans actuels. Je vais relever les documents et les comparer.", 9)
 		_save_checkpoint(23)
 
+func _process_aftershocks(delta: float, floor_number: int) -> void:
+	if incident.is_active():
+		return
+	aftershocks.advance(delta, player.global_position, floor_number, player.on_rope or not player.is_at_landing() or radio.is_busy() or is_instance_valid(carried) or is_instance_valid(hoisting))
+	player.disaster_intensity = aftershocks.shake
+	player.disaster_time = elapsed
+
+func _on_tremor() -> void:
+	stress = minf(100, stress + 4)
+	_play_effect("rumble")
+	_notify("Réplique. De la poussière tombe du plafond.")
+
+func _on_fall_warned(_id: String) -> void:
+	_play_effect("quake")
+	_notify("Le boyau craque derrière vous. Éloignez-vous !")
+
+func _on_fall(id: String, struck: bool) -> void:
+	supplies_used.append(id)
+	world.ruins.sync(supplies_used)
+	_play_effect("collapse")
+	stress = minf(100, stress + 8)
+	if struck:
+		# A stray block hurts and never kills: the warning is the lesson.
+		health = maxf(minf(health, 1.0), health - 8.0)
+	_notify("Le boyau s’est effondré. La secousse a dégagé un côté de la barricade : la hache peut désormais l’ouvrir des deux faces." if world.ruins.falls[id].gate not in supplies_used else "Le boyau s’est effondré. Le passage que vous avez ouvert à la hache tient toujours.")
+
 func _process_hazards(delta: float, floor_number: int) -> void:
 	player.environment_speed = 1.0
 	# The catastrophe is a witnessed event, not an unavoidable damage timer.
@@ -1125,6 +1169,9 @@ func _find_nearest() -> void:
 		if is_instance_valid(active_worksite) and _equipment_target_visible(active_worksite):
 			nearest = active_worksite
 			return
+	if _faces_storekeeper():
+		nearest = storekeeper.target
+		return
 	var best: float = 3.0
 	var inspection: Node3D
 	var inspection_distance: float = 2.4
@@ -1134,7 +1181,7 @@ func _find_nearest() -> void:
 		if not is_instance_valid(object) or object.get_meta("used", false) or not object.is_visible_in_tree():
 			continue
 		var floor_number: int = int(object.get_meta("floor", 0))
-		if floor_number != player.nearest_floor():
+		if floor_number != player.nearest_floor() or object.get_meta("kind") == "retranche":
 			continue
 		var distance: float = Vector2(player.position.x - object.global_position.x, player.position.z - object.global_position.z).length()
 		if str(object.get_meta("kind", "")) == "equipment":
@@ -1366,6 +1413,10 @@ func _interact_node(object: Node3D) -> void:
 			_complete_continuation(object)
 		"residential_action", "residential_person", "residential_clue", "residential_finish":
 			_interact_residential(object)
+		"retranche":
+			if storekeeper.can_push(player.global_position):
+				storekeeper.push()
+				_play_effect("impact")
 		"commerce_action", "commerce_person", "commerce_clue", "commerce_finish":
 			_interact_commerce(object)
 
@@ -1669,6 +1720,8 @@ func _update_hud() -> void:
 			hud.prompt_label.text = "E · Transmettre le bilan du refuge 20"
 		elif kind == "equipment":
 			hud.prompt_label.text = equipment.prompt(_key(nearest)) if world.ruins.can_reach(_key(nearest), player.global_position) else BLOCKED_SIDE
+		elif kind == "retranche":
+			hud.prompt_label.text = storekeeper.prompt(player.global_position, player.lamp_enabled, "commerce_deliveries_22" in clues)
 		elif kind == "inspect":
 			hud.prompt_label.text = "E  Examiner · " + str(nearest.get_meta("title", "Objet d’intervention"))
 		elif kind == "observation":
@@ -1986,6 +2039,44 @@ func _physics_process(delta: float) -> void:
 	_process_continuation(delta)
 	_process_commerce(delta)
 	_process_residential(delta)
+	_process_storekeeper(delta)
+
+## The people being escorted and any work in hand come first: he waits.
+func _process_storekeeper(delta: float, held_override: int = -1) -> void:
+	if not is_instance_valid(storekeeper) or not started or paused or completed or arrival_playing or incident.is_active():
+		return
+	var calm: bool = player.is_at_landing() and not player.on_rope and not is_instance_valid(carried) and commerce.active_action.is_empty() and residential.active_action.is_empty() and equipment.active_id.is_empty()
+	for chapter: Node3D in [commerce_visuals, residential_visuals]:
+		if is_instance_valid(chapter):
+			for id: String in chapter.people:
+				calm = calm and not (chapter.statuses[id] == "following" and chapter.people[id].global_position.distance_to(player.global_position) < chapter.LEAD_DISTANCE)
+	var held: bool = nearest == storekeeper.target and (Input.is_action_pressed("interact") if held_override < 0 else held_override == 1)
+	match storekeeper.advance(delta, player, player.lamp_enabled, held, calm, "commerce_deliveries_22" in clues):
+		"warned":
+			stress = minf(100, stress + 6)
+			_say("LE MAGASINIER  /  RÉSERVE DU 21", "Reculez ! C’est tout ce qui reste à manger ici. Baissez cette lampe, et ne venez pas plus près.", 7, true)
+		"hit":
+			health = maxf(0.0, health - Retranche.DAMAGE)
+			stress = minf(100, stress + 8)
+			var away: Vector3 = player.global_position - storekeeper.global_position
+			player.velocity += Vector3(away.x, 0, away.z).normalized() * 5.0
+			_play_effect("impact")
+			_notify("Il vous a frappé. Reculez : il ne quitte pas sa réserve.")
+		Retranche.TALKED:
+			_settle_storekeeper(Retranche.TALKED, "Le registre… C’est ma signature. Ces caisses n’étaient pas pour nous. Passez, la porte de la galerie est ouverte." if "commerce_deliveries_22" in clues else "Vous êtes vraiment des secours ? Passez. La porte de la galerie est ouverte. Moi, je reste jusqu’à ce qu’on m’appelle.")
+		Retranche.YIELDED:
+			_settle_storekeeper(Retranche.YIELDED, "Assez… Prenez votre passage. Laissez-moi ce coin.")
+
+func _settle_storekeeper(outcome: String, words: String) -> void:
+	supplies_used.append(outcome)
+	_say("LE MAGASINIER  /  RÉSERVE DU 21", words, 9, true)
+	_save_checkpoint(player.nearest_floor())
+
+func _faces_storekeeper() -> bool:
+	if not is_instance_valid(storekeeper) or not storekeeper.hostile() or not _can_inspect():
+		return false
+	var toward: Vector3 = storekeeper.global_position + Vector3.UP * 1.3 - player.camera.global_position
+	return toward.length() < 9.0 and (-player.camera.global_basis.z).dot(toward.normalized()) > 0.8 and storekeeper.sees(player.global_position, PI, 9.0)
 
 
 func _complete_continuation(object: Node3D) -> void:
@@ -2307,7 +2398,7 @@ func _process_equipment(delta: float, held_override: int = -1) -> void:
 		var id: String = str(result["id"])
 		if id not in supplies_used:
 			supplies_used.append(id)
-			world.ruins.sync(equipment.completed)
+			world.ruins.sync(supplies_used)
 			match str(result["reward"]):
 				"flare": flares = mini(6, flares + 1)
 				"medical": health = minf(100.0, health + 20.0)

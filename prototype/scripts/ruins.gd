@@ -82,6 +82,9 @@ const CHOKES := {
 	"R31_30": [[3.2, -1]], "R29_28": [[4.3, 1], [2.0, -1]], "R27_26": [[4.3, -1], [2.0, 1]],
 	"R24_23": [[4.3, 1], [2.0, -1]], "R22_21": [[4.3, -1], [2.0, 1]]
 }
+## Crawls that come down behind the crew. The same shock frees the barricade
+## named here from both sides, so either end of the floor keeps a way out.
+const FALLS := {28: "ruin_28_return", 26: "ruin_26_return", 19: "ruin_19_library", 18: "ruin_18_salon"}
 const TITLES := {
 	"ruin_30_stairs": "Dégager l’accès à l’escalier", "ruin_28_return": "Rouvrir le raccourci vers le treuil",
 	"ruin_27_garden": "Dégager l’allée du jardin", "ruin_26_return": "Rouvrir le raccourci vers le treuil",
@@ -94,6 +97,7 @@ const TITLES := {
 
 static var _chunk_mesh: Array[ArrayMesh] = []
 var gates := {}
+var falls := {}
 var targets: Array[Node3D] = []
 var revision := 0
 var active := false
@@ -171,9 +175,9 @@ func set_damage(enabled: bool) -> void:
 		active = enabled
 		_apply()
 
-## Cleared barricades come from the checkpoint ledger, in either direction.
+## Cleared barricades and fallen crawls come from the checkpoint ledger.
 func sync(done: Array) -> void:
-	var cleared := done.filter(func(id: Variant) -> bool: return gates.has(id))
+	var cleared := done.filter(func(id: Variant) -> bool: return gates.has(id) or falls.has(id))
 	if cleared != _cleared:
 		_cleared = cleared
 		_apply()
@@ -181,8 +185,15 @@ func sync(done: Array) -> void:
 func can_reach(id: String, point: Vector3) -> bool:
 	if not gates.has(id):
 		return true
-	var side: Vector2 = gates[id].side
+	var side := open_side(id)
 	return side == Vector2.ZERO or Vector2(point.x - gates[id].node.global_position.x, point.z - gates[id].node.global_position.z).dot(side) > 0.0
+
+## The only face the axe can work from, zero once an aftershock shook it loose.
+func open_side(id: String) -> Vector2:
+	return Vector2.ZERO if falls.values().any(func(fall: Dictionary) -> bool: return fall.gate == id and has_fallen(fall.id)) else gates[id].side
+
+func has_fallen(id: String) -> bool:
+	return id in _cleared
 
 ## Two storeys away the slabs hide everything: only draw the nearest collapses.
 func _process(_dt: float) -> void:
@@ -200,6 +211,10 @@ func _apply() -> void:
 	for panel in _panels:
 		panel.visible = not active
 		panel.get_child(0).collision_layer = 0 if active else 1
+	for id: String in falls:
+		var down := has_fallen(id)
+		falls[id].body.collision_layer = 1 if active and down else 0
+		falls[id].plug.visible = down
 	for id: String in gates:
 		var done := id in _cleared
 		var gate: Dictionary = gates[id]
@@ -231,6 +246,44 @@ func _floor(number: int) -> void:
 	for hole: Vector2 in BREACHES.get(number, []):
 		_ragged_hole(site, hole)
 	_flush(site)
+	if FALLS.has(number):
+		_fall(number)
+
+## The plug of a crawl, built once and kept out of the way until it drops.
+func _fall(number: int) -> void:
+	var way := {}
+	for cut: Array in CUTS[number]:
+		var found := passage(cut)
+		if found.get("kind", "") == "crawl":
+			way = found
+	var site := _root(_world.get_node("Floor%d" % number), "Fall", Routes.floor_height(number))
+	var across := Vector3(way.across.x, 0, way.across.y)
+	var along := Vector3(absf(way.along.x), 0, absf(way.along.y))
+	var at := Vector3(way.at.x, 0, way.at.y)
+	_collide(site.body, at + Vector3.UP * CRAWL.y * 0.5, along * CRAWL.x + across * DEEP + Vector3.UP * CRAWL.y)
+	for i in 42:
+		var size := _rng.randf_range(0.42, 0.85)
+		var p := at + along * _rng.randf_range(-0.62, 0.62) + across * _rng.randf_range(-1.35, 1.35) + Vector3.UP * (0.14 + 0.33 * (i % 4))
+		_lump("concrete" if i % 4 else "plaster", p, Vector3(size, size * 0.62, size * 0.8), _tumble(0.5), -1, _rng.randf_range(0.6, 1.0))
+	for side: float in [-1.0, 1.0]:
+		for i in 14:
+			var size := _rng.randf_range(0.12, 0.34)
+			_lump("core", at + along * _rng.randf_range(-0.9, 0.9) + across * side * (DEEP * 0.5 + absf(_rng.randfn(0.1, 0.3))) + Vector3.UP * size * 0.3, Vector3(size, size * 0.7, size), _tumble(0.6))
+	var plug := Node3D.new()
+	plug.name = "Plug"
+	site.root.add_child(plug)
+	var floor_root: Node3D = site.root
+	site.root = plug
+	_flush(site)
+	# Fresh cracks fan out from both mouths before anything moves.
+	var warning := Kit.new(number + 900)
+	for side: float in [-1.0, 1.0]:
+		for i in 5:
+			var start := at + across * side * (DEEP * 0.5 - 0.2) + along * (i - 2) * 0.3
+			warning.crack(start, start + across * side * _rng.randf_range(1.2, 2.6) + along * (i - 2) * _rng.randf_range(0.3, 0.8), 0.05)
+	warning.flush(floor_root, _finishes)
+	var id := "fall_%d" % number
+	falls[id] = {"id": id, "floor": number, "at": at + Vector3.UP * Routes.floor_height(number), "across": way.across, "along": way.along.abs(), "gate": FALLS[number], "body": site.body, "plug": plug}
 
 func _flush(site: Dictionary) -> void:
 	site.kit.flush(site.root, _finishes)
