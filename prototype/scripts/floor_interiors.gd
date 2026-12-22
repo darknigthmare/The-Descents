@@ -214,7 +214,7 @@ func _zone(kind: String, r: Rect2) -> void:
 				_solid(p + Vector3.UP * 0.4, Vector3(1.4, 0.8, 1.4))
 				_wing._fixtures.globe("lit_amber", p + Vector3.UP * 0.95, 0.22)
 				for i in 6:
-					_wing._fixtures.box(_seat, p + Vector3(1.22, 0.48, 0).rotated(Vector3.UP, i * TAU / 6.0), Vector3(0.42, 0.95, 0.44), Basis(Vector3.UP, i * TAU / 6.0))
+					_wing._chair(p + Vector3(1.22, 0, 0).rotated(Vector3.UP, i * TAU / 6.0), i * TAU / 6.0 + PI * 0.5, _seat, "wood")
 		"lounge": _lounge(r)
 		"cushions":
 			_rug(r, "blue")

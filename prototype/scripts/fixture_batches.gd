@@ -4,6 +4,8 @@ var _groups := {}
 var _cube := BoxMesh.new()
 var _drum := CylinderMesh.new()
 var _globe := SphereMesh.new()
+const CONTACT_MARGIN := 0.45 # Same value in contact_shadow.gdshader.
+static var _contact: ShaderMaterial
 
 func _init() -> void:
 	_drum.radial_segments = 24
@@ -30,6 +32,7 @@ func _add(mesh: Mesh, finish: String, p: Vector3, size: Vector3, rotation: Basis
 	by_finish[finish].append(Transform3D(rotation.scaled_local(size), p))
 
 func flush(parent: Node3D, materials: Dictionary, shadows := false) -> void:
+	var contacts: Array[Transform3D] = []
 	for mesh: Mesh in _groups:
 		var casters: Array = []
 		for finish: String in _groups[mesh]:
@@ -44,7 +47,31 @@ func flush(parent: Node3D, materials: Dictionary, shadows := false) -> void:
 			var caster := _batch(parent, "Ombre" + mesh.get_class(), mesh, casters, null)
 			caster.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
 			caster.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
+	if shadows:
+		for mesh: Mesh in [_cube, _drum]:
+			for poses: Array in _groups.get(mesh, {}).values():
+				for pose: Transform3D in poses:
+					_ground(pose, contacts)
+	if not contacts.is_empty():
+		if _contact == null:
+			_contact = ShaderMaterial.new()
+			_contact.shader = preload("res://shaders/contact_shadow.gdshader")
+		var plane := PlaneMesh.new()
+		plane.size = Vector2.ONE
+		var shade := _batch(parent, "OmbresContact", plane, contacts, _contact)
+		shade.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		shade.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
 	_groups.clear()
+
+# Upright pieces standing on, or just above, the floor at y = 0.
+func _ground(pose: Transform3D, contacts: Array[Transform3D]) -> void:
+	var size := pose.basis.get_scale()
+	var foot := pose.origin.y - size.y * 0.5
+	if size.y < 0.12 or foot < -0.2 or foot > 0.45 or absf(pose.basis.y.normalized().y) < 0.99:
+		return
+	var axes := pose.basis.orthonormalized()
+	var strength := 0.62 * (1.0 - maxf(foot, 0.0) / 0.6)
+	contacts.append(Transform3D(axes.scaled_local(Vector3(size.x + CONTACT_MARGIN * 2.0, strength, size.z + CONTACT_MARGIN * 2.0)), Vector3(pose.origin.x, 0.034, pose.origin.z)))
 
 func _batch(parent: Node3D, title: String, mesh: Mesh, transforms: Array, material: Material) -> MultiMeshInstance3D:
 	var geometry := MultiMesh.new()

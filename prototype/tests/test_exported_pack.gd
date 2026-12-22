@@ -50,7 +50,7 @@ func _run() -> void:
 		"res://scripts/coastal_signals.gd", "res://scripts/tower_exterior.gd",
 		"res://assets/weather/ciel_nacre.webp", "res://assets/weather/champ_maritime.png", "res://assets/weather/houle_nacre.png",
 		"res://shaders/nacre_cloud_deck.gdshader", "res://shaders/nacre_resort.gdshader",
-		"res://shaders/nacre_stone.gdshader", "res://shaders/book_spines.gdshader", "res://shaders/hotel_glass.gdshader"
+		"res://shaders/nacre_stone.gdshader", "res://shaders/book_spines.gdshader", "res://shaders/contact_shadow.gdshader", "res://shaders/hotel_glass.gdshader"
 	]:
 		_check(ResourceLoader.exists(path), "Ressource du littoral absente du paquet : "+path)
 	_check(RescueAssets.all_ids().size() == 16, "The exported kit lost an authored rescue model.")

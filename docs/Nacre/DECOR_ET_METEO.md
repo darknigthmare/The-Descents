@@ -54,14 +54,28 @@ Les deux vues ci-dessous montrent le passage du front depuis le même point fixe
 
 ![Le tsunami devant les tours, crête d’écume et face striée](mer/vague.webp)
 
-`water.gdshader` fonctionne de la même façon sur ordinateur et dans le navigateur. Il ne copie ni l’écran ni la profondeur.
+`water.gdshader` fonctionne de la même façon sur ordinateur et dans le navigateur. Seule la réfraction, réservée à Forward+, lit une copie de l’écran et de la profondeur.
 
 - **Fond et rivage** : `nacre_island.gd` dessine une carte de 119 × 85 points avec l’altitude du fond et la distance aux murs. L’eau en tire sa transparence, sa couleur, le ressac sur les plages et l’écume au pied des immeubles noyés.
 - **Houle** : `houle_nacre.png` contient les pentes, les crêtes et la dentelle d’écume. `python3 tools/generate_water_field.py` la reconstruit à l’identique. Les couches glissent d’un nombre entier de motifs par cycle, donc la boucle se referme sans saut.
 - **Tours** : leur reflet est calculé à partir du relevé de `tower_dimensions.gd`. Il ne disparaît pas au bord de l’écran, et la partie haute d’Hespérie s’y incline avec la tour.
 - **Lumière** : la surface s’éclaircit au passage du soleil dans les crêtes, et les reflets lointains s’élargissent au lieu de scintiller.
 
-L’eau ne déforme pas encore ce que l’on voit au travers.
+Sur ordinateur (Forward+), les vagues déforment aussi ce que l’on voit sous l’eau. Le rendu Web garde une simple transparence.
+
+![Pontons et bouée vus à travers les vagues](tours/refraction.webp)
+
+## Tours, dalle et pièces
+
+| Avant | Après |
+| --- | --- |
+| ![Façade aux carrés orange](tours/avant-tower_near_sunny.webp) | ![Pièces, rideaux, lampes et reflets du ciel](tours/apres-tower_near_sunny.webp) |
+| ![Dalle mouillée au soleil](tours/avant-roofeye_sunny.webp) | ![Dalle sèche](tours/apres-roofeye_sunny.webp) |
+| ![Chaises en cubes et moiré](tours/avant-r_24.1.webp) | ![Chaises et moquette nette](tours/apres-r_24.1.webp) |
+
+- `hotel_glass.gdshader` calcule derrière chaque vitre une chambre en profondeur : murs, porte, lit, rideaux, lampe. Aucune géométrie n’est ajoutée.
+- `contact_shadow.gdshader` assombrit le sol au pied des meubles, avec un seul lot par pièce.
+- Les 12 matières du jeu sont importées avec leurs mipmaps. Sans elles, elles scintillaient au loin.
 
 ## Façades et bibliothèques
 

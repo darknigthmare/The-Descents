@@ -32,6 +32,8 @@ uniform vec4 concrete_tint : source_color;
 // Shared with the squall: standing water, drops and their paused clock.
 uniform float wetness = 0.0;
 uniform float rain = 0.0;
+// The day before the storm: bare, sun-dried concrete.
+uniform bool cloud_fair = false;
 uniform float rain_clock = 0.0;
 varying vec2 deck_uv;
 varying float top_face;
@@ -77,7 +79,7 @@ void fragment() {
 		float cloud = texture(aggregate, p * 0.047).r;
 		float ripple = sin(p.x * 0.84 + sin(p.y * 1.35)) * sin(p.y * 1.13 + p.x * 0.47);
 		float hollow = 0.5 + ripple * 0.48 + (cloud - 0.41) * 2.8;
-		float wet = smoothstep(0.28, 0.74, hollow + (wetness - 0.55) * 0.75);
+		float wet = cloud_fair ? 0.0 : smoothstep(0.28, 0.74, hollow + (wetness - 0.55) * 0.75);
 		float tone = fract(dot(floor(p / panel), vec2(0.337, 0.529)));
 		vec3 paint = mix(vec3(0.165, 0.205, 0.22), vec3(0.20, 0.25, 0.29), tone);
 		// The touchdown circle is inset into Alpha's existing yellow square.
@@ -87,7 +89,8 @@ void fragment() {
 		paint = mix(paint, vec3(0.93, 0.66, 0.19), band);
 		ALBEDO = paint * (0.50 + grit * 1.17) * (1.0 - wet * 0.29)
 			* (1.0 - near_view * (seam * 0.71 + bolt * 0.48));
-		ROUGHNESS = mix(0.69, 0.17, wet);
+		ROUGHNESS = mix(cloud_fair ? 0.90 : 0.69, 0.17, wet);
+		SPECULAR = cloud_fair ? 0.25 : 0.5;
 		NORMAL_MAP = texture(relief, p * 0.55).rgb;
 		NORMAL_MAP_DEPTH = mix(0.21, 0.028, wet);
 		if (rain > 0.0) {

@@ -79,6 +79,17 @@ func _run() -> void:
 	_check(first < 12 and (pose.affine_inverse() * crown).distance_to(world.twin_tower.transform * crown) < 0.05, "Hesperie's reflection does not lean with the tower.")
 	_check(is_equal_approx(crown.y + Island.Dimensions.HESPERIE_HINGE.y, Island.Dimensions.ROOF_Y), "The reflected crown misses the roof line.")
 	_check(water.render_priority > weather.cloud_material.render_priority and water.render_priority < 0, "The transparent sea is drawn in front of rain or behind the clouds.")
+	# Fittings are grounded: one soft shadow batch per room, just above the floor.
+	var fittings = load("res://scripts/fixture_batches.gd").new()
+	var grounded := 0
+	for batch: MultiMeshInstance3D in world.find_children("*", "MultiMeshInstance3D", true, false):
+		grounded += int(batch.material_override == fittings._contact)
+	_check(grounded >= 40, "Only %d furnished areas have contact shadows." % grounded)
+	var contacts: Array[Transform3D] = []
+	fittings._ground(Transform3D(Basis.from_scale(Vector3(2, 1, 1)), Vector3(3, 0.5, 4)), contacts)
+	fittings._ground(Transform3D(Basis.from_scale(Vector3(2, 0.1, 1)), Vector3(3, 5.0, 4)), contacts)
+	fittings._ground(Transform3D(Basis.from_scale(Vector3(2, 0.02, 1)), Vector3(3, 0.01, 4)), contacts)
+	_check(contacts.size() == 1 and is_equal_approx(contacts[0].origin.y, 0.034) and is_equal_approx(contacts[0].basis.x.length(), 2.9), "Ceilings or rugs cast contact shadows, or furniture does not.")
 	# Level of detail: conservative distances, and occluders inside solid boxes.
 	var ranged := 0
 	var occluders := 0

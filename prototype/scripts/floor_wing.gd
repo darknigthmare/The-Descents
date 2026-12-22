@@ -267,9 +267,21 @@ func _table(pos: Vector3, finish: String) -> void:
 	for x in [-1.22, 1.22]:
 		_block(pos + Vector3(x, 0.36, 0), Vector3(0.14, 0.72, 1.22), "dark")
 		for z in [-1.20, 1.20]:
-			_block(pos + Vector3(x * 0.73, 0.40, z), Vector3(0.64, 0.8, 0.55), "green", true)
-			_block(pos + Vector3(x * 0.73, 0.98, z + signf(z) * 0.22), Vector3(0.64, 0.52, 0.1), finish)
+			var seat := pos + Vector3(x * 0.73, 0, z)
+			_chair(seat, 0.0 if z > 0.0 else PI, "green", finish)
+			_collider(seat + Vector3.UP * 0.4, Vector3(0.64, 0.8, 0.55))
 	_block(pos + Vector3(0, 0.99, 0), Vector3(0.17, 0.26, 0.17), "lit_amber")
+
+# Cushion, back and two sled sides; the back is on the +Z side before the turn.
+func _chair(pos: Vector3, turn: float, cushion: String, frame: String) -> void:
+	var axes := Basis(Vector3.UP, turn)
+	_fixtures.box(cushion, pos + Vector3.UP * 0.46, Vector3(0.50, 0.09, 0.48), axes)
+	_fixtures.box(cushion, pos + axes * Vector3(0, 0.80, 0.235), Vector3(0.44, 0.40, 0.06), axes * Basis(Vector3.RIGHT, 0.10))
+	for side: float in [-1.0, 1.0]:
+		var x := side * 0.26
+		_fixtures.box(frame, pos + axes * Vector3(x, 0.50, 0.23), Vector3(0.045, 1.0, 0.05), axes)
+		_fixtures.box(frame, pos + axes * Vector3(x, 0.21, -0.21), Vector3(0.045, 0.42, 0.05), axes)
+		_fixtures.box(frame, pos + axes * Vector3(x, 0.40, 0.0), Vector3(0.04, 0.05, 0.46), axes)
 
 func _block(pos: Vector3, size: Vector3, finish: String, solid := false) -> void:
 	_fixtures.box(finish, pos, size)

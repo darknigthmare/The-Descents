@@ -23,6 +23,10 @@ uniform vec3 haze_tint : source_color = vec3(0.322, 0.420, 0.463);
 uniform sampler2D swell : filter_linear_mipmap, repeat_enable;
 // Chart of the coast from nacre_island.gd: bed height and distance to walls, in metres.
 uniform sampler2D harbour : filter_linear, repeat_disable;
+#if CURRENT_RENDERER == RENDERER_FORWARD_PLUS
+uniform sampler2D scene_colour : hint_screen_texture, filter_linear, repeat_disable;
+uniform sampler2D scene_depth : hint_depth_texture, filter_nearest, repeat_disable;
+#endif
 uniform vec4 harbour_area = vec4(-305.0, -230.0, 595.0, 425.0);
 // Each storey group of the two towers: centre and half size, for their reflection.
 uniform vec3 chart_origin = vec3(0.0);
@@ -259,6 +263,23 @@ void fragment() {
 	shade *= 1.0 - horizon;
 	EMISSION = mix(EMISSION, haze_tint, horizon);
 	ALPHA = max(ALPHA, horizon);
+#if CURRENT_RENDERER == RENDERER_FORWARD_PLUS
+	if (range < 160.0 && FRONT_FACING && ALPHA < 0.995) {
+		// Compose what lies below here, bent by the waves, instead of blending it straight.
+		vec2 bend = (NORMAL.xy - (VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xy) * 0.16 * min(depth, 2.5) / max(range * 0.12, 1.0);
+		vec2 seen_at = clamp(SCREEN_UV + bend * (1.0 - smoothstep(110.0, 160.0, range)), vec2(0.001), vec2(0.999));
+		vec4 below = INV_PROJECTION_MATRIX * vec4(seen_at * 2.0 - 1.0, texture(scene_depth, seen_at).r, 1.0);
+		// A pile or hull in front of the surface must not smear into the water.
+		if (below.z / below.w > VERTEX.z) {
+			seen_at = SCREEN_UV;
+		}
+		float cover = ALPHA;
+		ALBEDO *= cover;
+		SPECULAR *= smoothstep(0.0, 0.12, depth);
+		EMISSION = EMISSION * cover + texture(scene_colour, seen_at).rgb * (1.0 - cover);
+		ALPHA = 1.0;
+	}
+#endif
 }
 
 void light() {
