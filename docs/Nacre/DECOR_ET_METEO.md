@@ -13,6 +13,27 @@ Le même littoral sert au vol d’approche, aux vues depuis les étages et à la
 | Rive sud-est | La coupole et les ailes du palace émergent de la baie. |
 | Aube | La façade reprend les dalles de 48 × 48 m, un socle partiellement noyé, un hall à colonnes et une porte-cochère. Les chambres et les fenêtres du parcours de secours restent visibles depuis le bâtiment. |
 | Hespérie | La trame des chambres, les ailettes verticales et les terrasses suivent le mouvement de la tour entière. La galerie du 29, le repli de Bravo et le point de contact sont laissés dégagés dans la scène. |
+| Cap ouest | Chapelle des marins au bout de la route, murets et rangs de vigne posés sur les courbes du terrain. Le cap reste au sec après la vague. |
+| Hauteurs | Le sémaphore couronne la crête et répond au phare. Un kiosque marque la colline de l’est. Des sentiers les relient aux quartiers. |
+| Rive sud | Parasols et cabines sur le sable, passerelle depuis le quai des ferries, chaussée vers le palais. La travée centrale de la chaussée s’affaisse avec la vague. |
+| Esplanade des tours | Allée de palmiers et bassin entre les deux halls. Seules les cimes dépassent après la montée des eaux. |
+
+Toutes ces rues forment un seul réseau, du cap à la crête : `test_nacre_island.gd` le parcourt de proche en proche. L’île reste un décor sans collision. On l’observe du toit, aux jumelles, en vol et dans les vues du menu.
+
+| Avant | Après |
+| --- | --- |
+| ![L’île vue de l’ouest, caps nus](niveaux/avant-survol.webp) | ![Chapelle, terrasses, bois et falaises relient la côte à la crête](niveaux/apres-survol.webp) |
+
+## Pièces des étages A29 à A17
+
+Chaque grande pièce se lit en trois temps depuis la porte : un accueil, l’activité principale, puis une baie tournée vers la mer. Un premier écran cadre l’horizon dans l’axe de l’entrée. Une allée latérale reste libre et permet de revenir par un autre chemin. Des baies intérieures ouvrent la galerie sur les pièces, et les cours nord et sud ont leur propre aménagement.
+
+`floor_interiors.gd` décrit le programme de chaque pièce dans la table `ROOMS` et celui des cours dans `COURTS`. Pour changer une pièce, modifier sa ligne. `test_floor_footprint.gd` vérifie que l’axe, les traversées et l’allée laissent passer un secouriste.
+
+| Avant | Après |
+| --- | --- |
+| ![Pièce presque vide au A28](niveaux/avant-conseil.webp) | ![Salle du conseil, table dans l’axe et mer au fond](niveaux/apres-conseil.webp) |
+| ![Galerie fermée au A24](niveaux/avant-galerie.webp) | ![La galerie donne sur la pièce voisine](niveaux/apres-galerie.webp) |
 
 ## Horloge, mer et ciel
 

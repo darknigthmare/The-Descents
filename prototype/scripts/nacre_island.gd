@@ -15,6 +15,9 @@ const RIDGE_SUMMIT := Vector2(-100.0, -100.0)
 const LIGHTHOUSE := Vector2(-155.0, -78.0)
 const PALACE := Vector2(119.0, 108.0)
 const MARINA := Vector2(-72.0, 68.0)
+const CHAPEL := Vector2(-208.0, 36.0)
+const SEMAPHORE := Vector2(-112.0, -110.0)
+const KIOSK := Vector2(176.0, 38.0)
 const FERRY_LIGHT := Vector3(-29.5, SEA_Y + 10.4, 84.0)
 const LIMESTONE := Color("#e1d6bc")
 const IVORY := Color("#efe6cd")
@@ -40,9 +43,13 @@ var _stone: ShaderMaterial
 var _windows: ShaderMaterial
 var _built := false
 var _landmarks: Node3D
+# Plots, streets and monuments as (x, z, radius), kept clear by the planting.
+var _occupied: Array[Vector3] = []
 var building_count := 0
 var vegetation_count := 0
 var street_length := 0.0
+## Every walkable link as [start, end]: streets, promenade, causeway, esplanade.
+var walks: Array[Array] = []
 
 static func landmarks() -> Dictionary:
 	return {
@@ -108,8 +115,15 @@ func build() -> void:
 	_build_ferry_landing()
 	_build_palace()
 	_build_lighthouse()
+	_link_districts()
+	_build_esplanade()
+	_build_west_cape()
+	_build_heights()
+	_build_beaches()
 	_plant_headland()
+	_plant_groves()
 	_escarpment()
+	_line_shore()
 	_flush_streets()
 	_flush()
 
@@ -120,7 +134,10 @@ func _stone_colour(p: Vector2, elevation: float, normal: Vector3) -> Color:
 	var upland := Color("#697a64").lerp(Color("#8b8b68"),variation)
 	var surface := rock.lerp(upland,smoothstep(0.68,0.92,normal.y))
 	var pebble := Color("#8e8d7b").lerp(Color("#c6bba0"),variation)
-	return pebble.lerp(surface,smoothstep(1.5,8.2,height))
+	# Vegetation starts above the ordinary spring tide, not above the later flood.
+	var sand := 6.5*smoothstep(88.0,122.0,p.y) # The south shore stays a beach.
+	var shore := smoothstep(-7.4,-3.2,height+variation*1.4-sand)
+	return pebble.lerp(surface.lerp(Color("#5f7550"),0.45*smoothstep(0.80,0.97,normal.y)),shore)
 
 func _terrain_mesh() -> ArrayMesh:
 	var verts := PackedVector3Array()
@@ -254,6 +271,7 @@ func _resort_districts() -> void:
 			_street(path[i],path[i+1],5.5)
 	# Public sea wall on pontoons, split visibly into a raised terrace and a
 	# damaged outer section. The marina entrance is beyond its western end.
+	walks.append([Vector2(-119,40),Vector2(-22,40)])
 	for i in range(6):
 		var p := Vector2(-111.0 + 16.2*i,40.0)
 		var level := SEA_Y+2.1 if i!=4 else SEA_Y+0.1
@@ -272,6 +290,7 @@ func _resort_districts() -> void:
 
 func _resort_house(p: Vector2, yaw: float, span: Vector2, floors: int, variant: int) -> void:
 	building_count += 1
+	_occupied.append(Vector3(p.x, p.y, span.length() * 0.5 + 2.0))
 	var relief := ground_height(p)
 	var street := maxf(SEA_Y-2.4,relief)
 	var base := minf(minf(street - 5.0, SEA_Y - 3.0), relief - 1.2)
@@ -333,6 +352,10 @@ func _street(a: Vector2, b: Vector2, width: float) -> void:
 	var count := ceili(delta.length()/3.6)
 	var side := delta.normalized().orthogonal()
 	street_length+=delta.length()
+	walks.append([a,b])
+	for i in ceili(delta.length()/6.0)+1:
+		var mark := a.move_toward(b,i*6.0)
+		_occupied.append(Vector3(mark.x,mark.y,width*0.5+2.4))
 	for i in count:
 		var start := a.lerp(b,float(i)/count)
 		var end := a.lerp(b,float(i+1)/count)
@@ -496,6 +519,191 @@ func _build_ferry_landing() -> void:
 	_put("Maconnerie", keel + heel * Vector3(0, 4.17, -3.8), Vector3(4.4, 1.13, 4.2), JADE, heel)
 	_put("Maconnerie", keel + heel * Vector3(0, 4.83, -3.8), Vector3(4.85, 0.24, 4.7), IVORY, heel)
 	_track_tide(Vector3.INF)
+
+func _is_free(p: Vector2, margin := 0.0) -> bool:
+	for plot in _occupied:
+		if p.distance_squared_to(Vector2(plot.x,plot.y)) < pow(plot.z+margin,2.0):
+			return false
+	return true
+
+func _path(points: Array, width: float) -> void:
+	for i in points.size()-1:
+		_street(points[i],points[i+1],width)
+
+func _link_districts() -> void:
+	# One continuous walk: west cape, promenade, south shore, palace, east hill,
+	# north quarter, then up to the lighthouse and the semaphore.
+	_path([Vector2(-156,16),Vector2(-168,30),Vector2(-188,38),CHAPEL+Vector2(9,1)],3.6)
+	_path([Vector2(-126,-56),Vector2(-140,-39)],5.0)
+	_path([Vector2(164,-36),Vector2(161,-58)],5.0)
+	_path([Vector2(85,104),Vector2(82,88),Vector2(119,89)],4.2)
+	_path([LIGHTHOUSE+Vector2(4,4),LIGHTHOUSE+Vector2(5,-6),Vector2(-146,-97),Vector2(-130,-103),SEMAPHORE+Vector2(-7,3)],2.2)
+	_path([SEMAPHORE+Vector2(7,2),RIDGE_SUMMIT,Vector2(-84,-97),Vector2(-66,-92)],2.2)
+	_path([Vector2(23,-70),Vector2(23,-49)],5.0)
+	_path([Vector2(23,29),Vector2(14,35)],5.0)
+	_path([Vector2(168,26),KIOSK+Vector2(-2,-6)],2.2)
+	# A footbridge steps from the ferry quay to the south shore, beside the pontoon.
+	var quay := Vector2(-33.0,87)
+	var shore := Vector2(-41.5,107)
+	var bearing := -(shore-quay).angle()
+	walks.append([quay,shore])
+	walks.append([Vector2(FERRY_LIGHT.x,40),Vector2(FERRY_LIGHT.x,92)])
+	_block(_at((quay+shore)*0.5,SEA_Y+1.9),Vector3(quay.distance_to(shore),0.5,2.4),TIMBER,bearing)
+	for side: float in [-1.1,1.1]:
+		var rail := (shore-quay).normalized().orthogonal()*side
+		_beam(_at(quay+rail,SEA_Y+3.0),_at(shore+rail,SEA_Y+3.0),0.12,IVORY)
+	for i in 4:
+		var pile := quay.lerp(shore,(i+0.5)/4.0)
+		_beam(_at(pile,SEA_Y-14.0),_at(pile,SEA_Y+1.8),0.45,INK)
+	# The causeway to the palace has lost its middle span since the wave.
+	var start := Vector2(47,111)
+	var end := Vector2(85,104)
+	walks.append([start,end])
+	var yaw := -(end-start).angle()
+	for i in 5:
+		var p := start.lerp(end,(i+0.5)/5.0)
+		var tilt := Basis.IDENTITY
+		var level := SEA_Y+1.9
+		if i == 2:
+			tilt = Basis(Vector3.RIGHT,0.19)
+			level -= 3.4
+			_track_tide(_at(p,level),Basis(Vector3.UP,yaw)*tilt.inverse()*Basis(Vector3.UP,-yaw),true,Vector3.UP*3.4)
+		var turn := Basis(Vector3.UP,yaw)*tilt
+		_put("Maconnerie",_at(p,level),Vector3(7.7,0.9,5.4),LIMESTONE,turn)
+		for side: float in [-1.0,1.0]:
+			_put("Maconnerie",_at(p,level)+turn*Vector3(0,0.85,side*2.5),Vector3(7.7,0.8,0.3),IVORY,turn)
+		_track_tide(Vector3.INF)
+	for i in 6:
+		_block(_at(start.lerp(end,i/5.0),SEA_Y-5.0),Vector3(1.8,13.0,4.6),CONCRETE,yaw)
+
+func _build_esplanade() -> void:
+	# A planted axis joins both lobbies. After the flood only its palms show.
+	var center := (Dimensions.AUBE_GROUND.end.x+Dimensions.HESPERIE_GROUND.position.x)*0.5
+	walks.append([Vector2(center,-47),Vector2(center,28.2)])
+	for i in 16:
+		var z := -47.0+i*4.7
+		_strip(Vector2(center,z),Vector2(center,z+4.7),Vector2.RIGHT,-9.0,9.0,LIMESTONE if i%2 else IVORY,0.22)
+		_strip(Vector2(center,z),Vector2(center,z+4.7),Vector2.RIGHT,-1.3,1.3,JADE,0.27)
+	for i in 8:
+		for side: float in [-1.0,1.0]:
+			var p := Vector2(center+side*6.3,-43.0+i*9.4)
+			_block(_at(p,ground_height(p)+0.35),Vector3(2.4,0.8,2.4),CONCRETE)
+			_palm(_at(p,ground_height(p)+0.5),7.6+0.5*sin(i*2.0+side),i*1.3+side)
+	var basin := _at(Vector2(center,-10),ground_height(Vector2(center,-10)))
+	_put("Colonnes",basin+Vector3.UP*0.5,Vector3(8.6,1.0,8.6),IVORY)
+	_put("Colonnes",basin+Vector3.UP*0.95,Vector3(7.8,0.2,7.8),JADE)
+	_put("Colonnes",basin+Vector3.UP*2.4,Vector3(1.0,3.6,1.0),LIMESTONE)
+	_put("Coupoles",basin+Vector3.UP*4.6,Vector3(2.2,2.2,2.2),COPPER)
+
+func _build_west_cape() -> void:
+	# The sailors' chapel closes the dry west cape, above contour-built gardens.
+	var floor_y := ground_height(CHAPEL)
+	var base := _at(CHAPEL,floor_y)
+	_occupied.append(Vector3(CHAPEL.x,CHAPEL.y,13.0))
+	_block(base-Vector3.UP*1.2,Vector3(19,3.2,13),LIMESTONE)
+	_block(base+Vector3.UP*3.2,Vector3(12,6.0,7.4),IVORY)
+	_put("Toits",base+Vector3.UP*7.8,Vector3(8.4,3.4,12.8),COPPER,Basis(Vector3.UP,PI*0.5))
+	_block(base+Vector3(-6.6,6.6,0),Vector3(3.8,12.8,3.8),IVORY)
+	_put("Clochers",base+Vector3(-6.6,15.2,0),Vector3(5.2,4.8,5.2),JADE)
+	_put("Balises",base+Vector3(-6.6,11.2,0),Vector3(4.2,1.1,1.1),Color("#ffda90"))
+	for row in 6:
+		var z := 20.0+row*7.5
+		if absf(z-CHAPEL.y)<4.0:
+			z += 5.0
+		for step in 11:
+			var p := Vector2(-202.0+step*5.6,z+2.2*sin(step*0.55+row))
+			var ground := ground_height(p)
+			if ground<SEA_Y-1.5 or not _is_free(p,1.5):
+				continue
+			var heading := atan2(-1.21*cos(step*0.55+row),5.6)
+			_block(_at(p,ground+0.25),Vector3(5.9,1.3,0.7),LIMESTONE,heading)
+			for vine in 3:
+				var foot := p+Vector2((vine-1)*1.8,2.0)
+				_put("Rochers",_at(foot,ground_height(foot)+0.7),Vector3(1.5,1.5,1.5),FOLIAGE.lightened(0.07*vine))
+			vegetation_count += 1
+
+func _build_heights() -> void:
+	# Two silhouettes answer the lighthouse: a semaphore on the ridge, a kiosk east.
+	var base := _at(SEMAPHORE,ground_height(SEMAPHORE))
+	_occupied.append(Vector3(SEMAPHORE.x,SEMAPHORE.y,11.0))
+	_block(base+Vector3.UP*0.2,Vector3(11,5.0,9),CONCRETE,0.2)
+	_block(base+Vector3.UP*5.2,Vector3(7.2,5.4,6.0),IVORY,0.2)
+	_block(base+Vector3.UP*8.2,Vector3(8.6,0.6,7.4),COPPER,0.2)
+	_beam(base+Vector3.UP*8.0,base+Vector3.UP*23.0,0.24,INK)
+	for arm in 3:
+		var height := 13.0+arm*3.6
+		var reach := Vector3(3.8-arm*0.7,0.9*(arm-1),0.6)
+		_beam(base+Vector3.UP*height-reach,base+Vector3.UP*height+reach,0.17,Color("#a94e39") if arm%2==0 else IVORY)
+	_put("Balises",base+Vector3.UP*23.2,Vector3(0.9,0.9,0.9),Color("#ffda90"))
+	var terrace := _at(KIOSK,ground_height(KIOSK))
+	_occupied.append(Vector3(KIOSK.x,KIOSK.y,8.0))
+	_put("Colonnes",terrace-Vector3.UP*0.6,Vector3(11,2.8,11),LIMESTONE)
+	for i in 8:
+		var angle := i*TAU/8.0
+		_put("Colonnes",terrace+Vector3(cos(angle)*3.9,3.1,sin(angle)*3.9),Vector3(0.5,4.8,0.5),IVORY)
+	_put("Colonnes",terrace+Vector3.UP*5.6,Vector3(9.4,0.6,9.4),IVORY)
+	_put("Coupoles",terrace+Vector3.UP*5.8,Vector3(8.6,5.4,8.6),JADE)
+
+func _build_beaches() -> void:
+	# Holiday traces on the south sand, all below the later waterline.
+	for i in 26:
+		var p := Vector2(-88.0+i*4.7,134.0+3.0*sin(i*1.7))
+		var ground := ground_height(p)
+		if ground<SEA_Y-7.0 or not _is_free(p):
+			continue
+		_beam(_at(p,ground),_at(p,ground+2.5),0.10,IVORY)
+		_put("Clochers",_at(p,ground+2.7),Vector3(3.4,0.9,3.4),[Color("#c75b43"),IVORY,JADE][i%3])
+		_block(_at(p+Vector2(1.7,1.0),ground+0.3),Vector3(0.8,0.3,2.0),TIMBER)
+	for i in 9:
+		var p := Vector2(-86.0+i*4.4,122.0)
+		var ground := ground_height(p)
+		if not _is_free(p):
+			continue
+		_block(_at(p,ground+1.3),Vector3(2.8,3.0,3.0),[ROSE,IVORY,JADE][i%3])
+		_put("Toits",_at(p,ground+3.4),Vector3(3.2,1.3,3.4),COPPER)
+
+func _plant_groves() -> void:
+	# Woods thicken away from the streets and leave the cape gardens open.
+	for row in 40:
+		for column in 58:
+			var jitter := Vector2(sin(row*12.9+column*78.2),cos(row*39.3+column*11.7))*2.6
+			var p := Vector2(-228.0+column*7.6,-150.0+row*7.6)+jitter
+			var density := 0.5+0.28*sin(p.x*0.047+p.y*0.021)+0.28*cos(p.y*0.061-p.x*0.018)
+			var ground := ground_height(p)
+			if density<0.60 or ground<SEA_Y-1.0 or ground>SEA_Y+62.0 or not _is_free(p,1.5) or p.distance_to(LIGHTHOUSE)<17.0 or p.distance_to(PALACE)<44.0:
+				continue
+			if p.distance_to(RIDGE_SUMMIT)<9.0 or _distance_to_pad(p,Dimensions.AUBE_GROUND)<9.0 or _distance_to_pad(p,Dimensions.HESPERIE_GROUND)<9.0:
+				continue
+			var gradient := absf(ground_height(p+Vector2(2,0))-ground)+absf(ground_height(p+Vector2(0,2))-ground)
+			if gradient>3.4:
+				continue
+			var height := 3.4+2.6*absf(sin(row*3.7+column*1.9))
+			var base := _at(p,ground)
+			_beam(base-Vector3.UP,base+Vector3.UP*height,0.30,TIMBER)
+			var tint := FOLIAGE.lightened(0.08).darkened(0.05*((row+column)%4))
+			_put("Rochers",base+Vector3.UP*(height+0.4),Vector3(height*1.25,height*0.72,height*1.2),tint,Basis(Vector3.UP,row+column*0.7))
+			if (row+column)%3==0:
+				_put("Rochers",base+Vector3(height*0.42,height*0.78,height*0.25),Vector3(height*0.8,height*0.5,height*0.8),tint.lightened(0.05))
+			vegetation_count += 1
+
+func _line_shore() -> void:
+	# Cliffs guard the steep north and west; the south keeps open sand.
+	for i in 190:
+		var angle := i*TAU/190.0
+		var ray := Vector2(cos(angle),sin(angle))
+		var distance := 250.0
+		while distance>90.0 and ground_height(Vector2(-13,-13)+ray*distance)<SEA_Y-9.5:
+			distance -= 3.0
+		var p := Vector2(-13,-13)+ray*distance
+		var rise := ground_height(p-ray*14.0)-ground_height(p)
+		# Long gaps between headlands keep the ring from reading as a fence.
+		if sin(angle*11.0)+0.6*sin(angle*23.0+1.0)<-0.15 or rise<5.0 or p.y>60.0 and p.x<60.0 or p.distance_to(PALACE)<46.0 or not _is_free(p,2.0):
+			continue
+		for k in 2:
+			var at := p-ray*(k*7.0-3.0*sin(i*4.1))+ray.orthogonal()*3.4*sin(i*2.7+k)
+			var size := 2.6+5.2*pow(sin(i*1.31+k*2.0),2.0)
+			_put("Basalte",_at(at,ground_height(at)+size*0.18),Vector3(size*1.5,size*(1.1+rise*0.05),size*1.2),
+				Color("#7f8580").lerp(Color("#5c666b"),absf(sin(i*0.77))),Basis.from_euler(Vector3(0.13*sin(i),i*0.9,0.15*cos(i*1.7))))
 
 func _build_lighthouse() -> void:
 	var base_y := ground_height(LIGHTHOUSE)

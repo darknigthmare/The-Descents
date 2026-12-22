@@ -45,6 +45,26 @@ func _run() -> void:
 	for batch: MultiMeshInstance3D in landmarks.get_children():
 		_check(batch.multimesh.instance_count>0 and batch.gi_mode==GeometryInstance3D.GI_MODE_DISABLED,
 			"Offshore batch stays populated without enlarging the playable GI volume: "+str(batch.name))
+	# Walk the network from the west cape: no district may be an island of its own.
+	var reached: Array[Array] = [[Island.CHAPEL, Island.CHAPEL + Vector2(9, 1)]]
+	var pending := island.walks.duplicate()
+	var grew := true
+	while grew:
+		grew = false
+		for walk: Array in pending.duplicate():
+			for known: Array in reached:
+				var ends := Geometry2D.get_closest_points_between_segments(walk[0], walk[1], known[0], known[1])
+				if ends[0].distance_to(ends[1]) < 6.0:
+					reached.append(walk)
+					pending.erase(walk)
+					grew = true
+					break
+	_check(pending.is_empty(), "Every street, stair and quay joins one network: %s" % [pending])
+	for place: Vector2 in [Island.LIGHTHOUSE, Island.SEMAPHORE, Island.KIOSK, Island.PALACE + Vector2(-34, 0), Vector2(-103, 38)]:
+		var near := INF
+		for walk: Array in reached:
+			near = minf(near, place.distance_to(Geometry2D.get_closest_point_to_segment(place, walk[0], walk[1])))
+		_check(near < 12.0, "Landmark reached on foot: %s, %.1f m" % [place, near])
 	var node_count := island.get_child_count()
 	island.build()
 	_check(island.get_child_count()==node_count and island.building_count==29,"Repeated build retains a single island.")

@@ -23,16 +23,12 @@ const ROOMS := {
 	18: ["Appartement 11801", "Appartement 11802"],
 	17: ["Salle des baies", "Contrôle réseau", "Réserve télécom"]
 }
-const FIXTURES := {
-	29: ["hotel"], 28: ["stacks", "table", "desk"], 27: ["stacks", "table", "bed"],
-	26: ["lounge"], 25: ["desk", "stacks", "desk"], 24: ["table"],
-	23: ["display"], 22: ["display", "counter", "display", "stacks"],
-	21: ["counter", "stacks", "table"], 20: ["bed", "stacks"],
-	19: ["suite"], 18: ["suite"], 17: ["rack", "desk", "rack"]
-}
+const Interiors = preload("res://scripts/floor_interiors.gd")
+const GLAZED := [28, 27, 26, 25, 24, 23, 22, 21, 20, 17]
 var _world: Node3D
 var _static := StaticBody3D.new()
 var _fixtures := preload("res://scripts/fixture_batches.gd").new()
+var _interiors := Interiors.new()
 
 func build(host: Node3D, floor_number: int, elevation: float) -> void:
 	_world = host
@@ -45,7 +41,6 @@ func build(host: Node3D, floor_number: int, elevation: float) -> void:
 
 func _rooms(floor_number: int) -> void:
 	var rooms: Array = ROOMS[floor_number]
-	var fixtures: Array = FIXTURES[floor_number]
 	var length := FOOTPRINT.size.y / rooms.size()
 	var wall := "residential_linen" if floor_number in [29, 19, 18] else "cream"
 	var trim := "wood" if floor_number in [29, 28, 27, 24, 23, 22, 19, 18] else "stone"
@@ -54,7 +49,7 @@ func _rooms(floor_number: int) -> void:
 		var front_piece := (length - DOOR) * 0.5
 		for side: float in [-1.0, 1.0]:
 			var panel_z := z + side * (DOOR + front_piece) * 0.5
-			_block(Vector3(ROOM_FRONT, 2.7, panel_z), Vector3(0.18, 5.4, front_piece), wall, true)
+			_front(panel_z, front_piece, wall, trim, floor_number in GLAZED)
 			_wainscot(ROOM_FRONT + 0.12, panel_z, front_piece, trim)
 			var jamb := z + side * (DOOR * 0.5 + 0.12)
 			_block(Vector3(ROOM_FRONT, 1.63, jamb), Vector3(0.48, 3.26, 0.26), trim)
@@ -67,17 +62,34 @@ func _rooms(floor_number: int) -> void:
 			_block(Vector3((WEST + ROOM_FRONT) * 0.5, 2.7, z - length * 0.5), Vector3(ROOM_FRONT - WEST, 5.4, 0.18), wall, true)
 		_sign(ROOM_FRONT, z, rooms[i], 2.81, 2.95)
 		_block(Vector3(ROOM_FRONT, 0.013, z), Vector3(0.42, 0.026, DOOR), "gold")
-		var fit: String = fixtures[i % fixtures.size()]
-		if fit == "hotel":
+		if floor_number == 29:
 			_hotel_suite(z, i)
 		else:
-			_furnish(fit, Vector3(-49.5, 0.0, z), length)
-			_furnish("desk" if fit in ["bed","suite","stacks","rack"] else "lounge", Vector3(-32.0, 0.0, z), length)
+			_interiors.room(self, floor_number, i, z, length, trim)
+			_downlight(Vector3(-41.4, 4.7, z), Color("ffdeb5"))
 		_block(Vector3(-49.5, 5.1, z), Vector3(3.3, 0.11, 0.55), "lit_amber")
 		_downlight(Vector3(-49.5, 4.98, z), Color("ffdeb5"))
 		_block(Vector3(-29.6, 4.92, z), Vector3(1.75, 0.1, 0.52), "lit_amber")
 		_downlight(Vector3(-29.6, 4.82, z), Color("ffdeb5"))
+		# One batch per room: it is culled alone and keeps its own nearby lights.
+		_fixtures.flush(self, _world.materials, true)
 	_gallery(floor_number, wall, trim)
+
+# Internal windows show the activity from the gallery. The wall stays solid.
+func _front(z: float, width: float, wall: String, trim: String, glazed: bool) -> void:
+	if not glazed:
+		_block(Vector3(ROOM_FRONT, 2.7, z), Vector3(0.18, 5.4, width), wall, true)
+		return
+	var opening := minf(width - 2.2, 4.4)
+	var pier := (width - opening) * 0.5
+	_collider(Vector3(ROOM_FRONT, 2.7, z), Vector3(0.18, 5.4, width))
+	_block(Vector3(ROOM_FRONT, 0.53, z), Vector3(0.18, 1.06, width), wall)
+	_block(Vector3(ROOM_FRONT, 4.2, z), Vector3(0.18, 2.4, width), wall)
+	for side: float in [-1.0, 1.0]:
+		_block(Vector3(ROOM_FRONT, 2.03, z + side * (opening + pier) * 0.5), Vector3(0.18, 1.94, pier), wall)
+		_block(Vector3(ROOM_FRONT, 2.03, z + side * opening * 0.5), Vector3(0.26, 1.94, 0.09), trim)
+	_block(Vector3(ROOM_FRONT, 2.98, z), Vector3(0.26, 0.09, opening), trim)
+	_block(Vector3(ROOM_FRONT, 2.03, z), Vector3(0.03, 1.94, opening), "clear_glass")
 
 func _wainscot(x: float, z: float, width: float, trim: String) -> void:
 	_block(Vector3(x, 0.5, z), Vector3(0.07, 1.0, width), trim)
@@ -219,17 +231,12 @@ func _suite_bed(pos: Vector3, accent: String) -> void:
 		_block(pos + Vector3(-1.09, 1.41, side * 1.83), Vector3(0.13, 0.77, 0.17), "lit_amber")
 
 func _public_areas(floor_number: int) -> void:
-	# Shared outer aisles leave the original vertical routes at their actual positions.
-	for z in [-21.0, 21.0]:
-		for x in [-8.0, 6.0]:
-			var pos := Vector3(x, 0.0, z)
-			if floor_number in [17, 21, 25]:
-				_counter(pos, "metal")
-			else:
-				_block(pos + Vector3(0, 0.38, 0), Vector3(3.1, 0.76, 0.94), "wood", true)
-				_block(pos + Vector3(0, 0.97, signf(z) * 0.41), Vector3(3.1, 0.72, 0.14), "green")
-			_block(pos + Vector3(0, 5.52, 0), Vector3(2.0, 0.09, 0.40), "lit_amber")
-			_downlight(pos + Vector3(0, 5.42, 0), Color("ddebea"))
+	# Courts flank the core. The lane at |z| = 16 leads from the stairs to the gallery.
+	_interiors.courts(self, floor_number)
+	for z: float in [-21.0, 21.0]:
+		for x: float in [-8.0, 6.0]:
+			_block(Vector3(x, 5.52, z), Vector3(2.0, 0.09, 0.40), "lit_amber")
+			_downlight(Vector3(x, 5.42, z), Color("ddebea"))
 
 func _downlight(pos: Vector3, tint: Color) -> void:
 	var light := SpotLight3D.new()
@@ -249,32 +256,6 @@ func _downlight(pos: Vector3, tint: Color) -> void:
 	light.light_volumetric_fog_energy = 0.0
 	add_child(light)
 
-func _furnish(kind: String, pos: Vector3, length: float) -> void:
-	match kind:
-		"bed", "suite":
-			_bed(pos)
-			if kind == "suite":
-				_bed(pos + Vector3(0, 0, length * 0.28))
-				_counter(pos + Vector3(2.8, 0, -length * 0.30), "wood")
-		"table": _table(pos, "wood")
-		"counter": _counter(pos, "metal")
-		"desk":
-			_counter(pos, "wood")
-			_block(pos + Vector3(0, 1.48, -0.33), Vector3(1.06, 0.64, 0.12), "screen")
-		"lounge":
-			for z in [-2.5, 2.5]:
-				_block(pos + Vector3(0, 0.33, z), Vector3(3.2, 0.66, 1.17), "cream", true)
-				_block(pos + Vector3(-1.33, 0.79, z), Vector3(0.4, 0.7, 1.17), "green")
-		"stacks", "rack":
-			for z in [-1.70, 1.70]:
-				_block(pos + Vector3(0, 1.16, z), Vector3(1.32, 2.32, 0.86), "metal", true)
-				for h in [0.38, 0.89, 1.4, 1.91]:
-					_block(pos + Vector3(0.68, h, z), Vector3(0.08, 0.14, 0.64), "screen" if kind == "rack" else "wood")
-		"display":
-			for z in [-1.9, 1.9]:
-				_block(pos + Vector3(0, 0.54, z), Vector3(1.4, 1.08, 1.28), "stone", true)
-				_block(pos + Vector3(0, 1.37, z), Vector3(0.57, 0.6, 0.57), "gold")
-
 func _bed(pos: Vector3) -> void:
 	_block(pos + Vector3(0, 0.32, 0), Vector3(3.76, 0.64, 2.34), "wood", true)
 	_block(pos + Vector3(0, 0.72, 0), Vector3(3.7, 0.22, 2.28), "cream")
@@ -290,16 +271,15 @@ func _table(pos: Vector3, finish: String) -> void:
 			_block(pos + Vector3(x * 0.73, 0.98, z + signf(z) * 0.22), Vector3(0.64, 0.52, 0.1), finish)
 	_block(pos + Vector3(0, 0.99, 0), Vector3(0.17, 0.26, 0.17), "lit_amber")
 
-func _counter(pos: Vector3, finish: String) -> void:
-	_block(pos + Vector3(0, 0.49, 0), Vector3(3.55, 0.98, 1.21), finish, true)
-	_block(pos + Vector3(0, 1.04, 0), Vector3(3.72, 0.12, 1.34), "cream")
-
 func _block(pos: Vector3, size: Vector3, finish: String, solid := false) -> void:
 	_fixtures.box(finish, pos, size)
 	if solid:
-		var collision := CollisionShape3D.new()
-		var shape := BoxShape3D.new()
-		shape.size = size
-		collision.shape = shape
-		collision.position = pos
-		_static.add_child(collision)
+		_collider(pos, size)
+
+func _collider(pos: Vector3, size: Vector3) -> void:
+	var collision := CollisionShape3D.new()
+	var shape := BoxShape3D.new()
+	shape.size = size
+	collision.shape = shape
+	collision.position = pos
+	_static.add_child(collision)

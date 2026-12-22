@@ -31,20 +31,31 @@ func _add(mesh: Mesh, finish: String, p: Vector3, size: Vector3, rotation: Basis
 
 func flush(parent: Node3D, materials: Dictionary, shadows := false) -> void:
 	for mesh: Mesh in _groups:
+		var casters: Array = []
 		for finish: String in _groups[mesh]:
-			var transforms: Array = _groups[mesh][finish]
-			var geometry := MultiMesh.new()
-			geometry.transform_format = MultiMesh.TRANSFORM_3D
-			geometry.mesh = mesh
-			geometry.instance_count = transforms.size()
-			for i in transforms.size():
-				geometry.set_instance_transform(i, transforms[i])
-			var batch := MultiMeshInstance3D.new()
-			batch.name = finish + mesh.get_class()
-			batch.multimesh = geometry
-			batch.material_override = materials[finish]
+			var batch := _batch(parent, finish + mesh.get_class(), mesh, _groups[mesh][finish], materials[finish])
+			batch.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			if not shadows:
-				batch.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 				batch.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
-			parent.add_child(batch)
+			elif not (materials[finish] is BaseMaterial3D and materials[finish].transparency != BaseMaterial3D.TRANSPARENCY_DISABLED):
+				casters.append_array(_groups[mesh][finish])
+		# A shadow has no finish: one caster per shape replaces one per material.
+		if not casters.is_empty():
+			var caster := _batch(parent, "Ombre" + mesh.get_class(), mesh, casters, null)
+			caster.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+			caster.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
 	_groups.clear()
+
+func _batch(parent: Node3D, title: String, mesh: Mesh, transforms: Array, material: Material) -> MultiMeshInstance3D:
+	var geometry := MultiMesh.new()
+	geometry.transform_format = MultiMesh.TRANSFORM_3D
+	geometry.mesh = mesh
+	geometry.instance_count = transforms.size()
+	for i in transforms.size():
+		geometry.set_instance_transform(i, transforms[i])
+	var batch := MultiMeshInstance3D.new()
+	batch.name = title
+	batch.multimesh = geometry
+	batch.material_override = material
+	parent.add_child(batch)
+	return batch

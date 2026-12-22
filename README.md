@@ -12,6 +12,12 @@ La mission se déroule dans les pièces endommagées, du toit A31 jusqu’au pal
 
 [Consulter les 22 paires de vues et réutiliser les deux états dans Godot](docs/Nacre/DEUX_ETATS.md) · [Guide du jeu](docs/Nacre/JOUER.md)
 
+## En développement · L’île reliée et les étages habités
+
+![L’île de Nacre vue de l’ouest](docs/Nacre/niveaux/apres-survol.webp)
+
+Une chapelle, un sémaphore, des bois et des sentiers relient les quartiers de l’île. Dans la tour, chaque grande pièce guide le regard de la porte vers la mer. [Géographie et pièces](docs/Nacre/DECOR_ET_METEO.md#géographie).
+
 ## En développement · Le ciel de Nacre en volume
 
 ![Le grain arrive au-dessus du toit d’Aube](docs/Nacre/ciel-volumetrique/apres-peak_open.webp)
