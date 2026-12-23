@@ -1,15 +1,17 @@
 """Creatures and large scenery of the descent, sculpted from blended volumes.
 
-    pip install numpy
-    python3 tools/build_creatures.py
+    pip install numpy fast-simplification
+    python3 tools/build_creatures.py [furniture mountain ...]
 
 Each part is a signed distance field meshed on a grid (surface nets) and written
 with its own pivot, so the game can swing it. +Y up, -Z front, metres.
 """
 import json
 import struct
+import sys
 from pathlib import Path
 
+import fast_simplification
 import numpy as np
 
 OUT = Path(__file__).resolve().parents[1] / "prototype/content/descente/formes"
@@ -35,13 +37,15 @@ def cap(a, b, ra, rb=None, col=0, flat=(1, 1, 1)):
     return d, col, lo, hi
 
 
-def box(c, s, r=0.02, col=0, yaw=0.0):
+def box(c, s, r=0.02, col=0, yaw=0.0, roll=0.0):
     c, h = np.array(c, float), np.array(s, float) / 2 - r
     ca, sa = np.cos(yaw), np.sin(yaw)
 
     def d(p):
         q = p - c
         q = np.stack([q[:, 0] * ca - q[:, 2] * sa, q[:, 1], q[:, 0] * sa + q[:, 2] * ca], 1)
+        if roll:
+            q = np.stack([q[:, 0] * np.cos(roll) + q[:, 1] * np.sin(roll), q[:, 1] * np.cos(roll) - q[:, 0] * np.sin(roll), q[:, 2]], 1)
         q = np.abs(q) - h
         return np.linalg.norm(np.maximum(q, 0), axis=1) + np.minimum(q.max(1), 0) - r
     e = np.linalg.norm(np.array(s) / 2) * np.ones(3)
@@ -160,11 +164,21 @@ def write(name, nodes):
     print("%-12s %6d triangles" % (name, sum(len(m[2][2]) for m in nodes)))
 
 
-def sculpt(name, palette, parts, step, k=0.04, rough=0.0, grime=0.45):
+def lighten(built, keep):
+    """Drops the triangles that flat areas do not need; normals come from the field."""
+    pos, normal, tri = built
+    small, faces = fast_simplification.simplify(pos.astype("f4"), tri.astype("i4"), 1 - keep)
+    near = np.concatenate([((small[i:i + 256, None] - pos[None]) ** 2).sum(-1).argmin(1) for i in range(0, len(small), 256)])
+    return small.astype(float), normal[near], faces
+
+
+def sculpt(name, palette, parts, step, k=0.04, rough=0.0, grime=0.45, keep=1.0):
     nodes = []
     for title, spec in parts.items():
         cut = spec.get("cut", ())
         m = mesh(spec["add"], spec.get("step", step), spec.get("k", k), spec.get("rough", rough), cut)
+        if keep < 1:
+            m = lighten(m, keep)
         nodes.append((title, np.array(spec["at"], float), m, paint(spec["add"], palette, m[0], m[1], grime)))
     write(name, nodes)
 
@@ -343,6 +357,125 @@ def scenery():
     sculpt("arche", ["ffffff"], {"Body": {"at": (0, 0, 0), "add": arch}}, .15, .18, .09, .4)
 
 
+def drum(c, r, h, r2=None, col=0, edge=.02, flat=(1, 1)):
+    """Upright turned piece standing on c, optionally tapered or oval."""
+    c, r2 = np.array(c, float), r if r2 is None else r2
+
+    def d(p):
+        q = p - c
+        y = q[:, 1]
+        rad = np.hypot(q[:, 0] / flat[0], q[:, 2] / flat[1])
+        side = (rad - (r + (r2 - r) * np.clip(y / h, 0, 1))) * min(flat) + edge
+        end = np.abs(y - h / 2) - h / 2 + edge
+        return np.hypot(np.maximum(side, 0), np.maximum(end, 0)) + np.minimum(np.maximum(side, end), 0) - edge
+    m = max(r, r2)
+    return d, col, c - (m * flat[0], 0, m * flat[1]), c + (m * flat[0], h, m * flat[1])
+
+
+def piece(name, palette, step, k=.012, grime=.18, rough=0.0, **parts):
+    """A piece of furniture: every part turns with the whole, so pivots stay at 0."""
+    sculpt(name, palette, {t: {"at": (0, 0, 0), "add": a} for t, a in parts.items()}, step, k, rough, grime, .22)
+
+
+def furniture():
+    # Hospital bed, head towards +Z.
+    bed = [box((0, .52, 0), (.92, .14, 1.96), .06, 0), box((0, .60, -.25), (.95, .07, 1.35), .035, 1), box((0, .66, .68), (.6, .12, .36), .055, 0), box((0, .40, 0), (.9, .06, 1.9), .02, 2)]
+    bed += [box((0, .66, s * 1.02), (.94, .46, .05), .025, 3) for s in (-1, 1)] + [cap((x, .36, z), (x, .10, z), .03, .03, 2) for x in (-.4, .4) for z in (-.82, .82)] + [cap((x - .02, .06, z), (x + .02, .06, z), .055, .055, 4) for x in (-.4, .4) for z in (-.82, .82)]
+    bed += [cap((s * .49, .84, -.45), (s * .49, .84, .45), .018, .018, 2) for s in (-1, 1)] + [cap((s * .49, .84, z), (s * .49, .5, z), .014, .014, 2) for s in (-1, 1) for z in (-.45, 0, .45)]
+    piece("lit", ["dde3df", "8fb3aa", "9aa3a5", "c9d4cf", "2b2e30"], .03, .010, .16, Body=bed)
+    # Club chair, back towards +Z.
+    chair = [box((0, .30, -.02), (.78, .26, .74), .09, 0), box((0, .45, -.06), (.56, .14, .60), .06, 1), box((0, .62, .34), (.80, .66, .20), .09, 0)]
+    chair += [cap((s * .40, .56, -.32), (s * .40, .60, .30), .095, .10, 0) for s in (-1, 1)] + [box((s * .40, .36, -.02), (.16, .36, .68), .06, 0) for s in (-1, 1)] + [cap((x, .16, z), (x * 1.04, .02, z * 1.04), .035, .02, 2) for x in (-.33, .33) for z in (-.3, .32)]
+    piece("fauteuil", ["ffffff", "dcd6cc", "3a261a"], .028, .02, .25, Body=chair)
+    # Bentwood dining chair.
+    seat = [drum((0, .43, 0), .21, .05, .21, 1, .02)] + [cap((x, .44, z), (x * 1.2, .01, z * 1.2), .02, .014, 0) for x in (-.15, .15) for z in (-.15, .15)] + [cap((s * .17, .44, .16), (s * .15, .92, .24), .018, .016, 0) for s in (-1, 1)]
+    seat += [cap((-.15, .92, .24), (0, .97, .26), .018, .018, 0), cap((0, .97, .26), (.15, .92, .24), .018, .018, 0)] + [cap((x, .5, .17), (x * .7, .93, .25), .010, .010, 0) for x in (-.07, 0, .07)] + [ring((0, .2, 0), .16, .011, (0, 1, 0), 0)]
+    piece("chaise", ["4a2f1e", "7c2f2a"], .02, .008, .2, Body=seat)
+    # Round table under its cloth, laid for people who left.
+    pleats = [cap((np.cos(a) * .50, .70, np.sin(a) * .50), (np.cos(a) * .57, .06, np.sin(a) * .57), .05, .075, 0) for a in np.linspace(0, 2 * np.pi, 15)[:-1]]
+    laid = [drum((0, .72, 0), .56, .05, .56, 0, .02), drum((0, .05, 0), .50, .68, .48, 0, .03)] + pleats
+    laid += [drum((.27 * np.cos(a), .765, .27 * np.sin(a)), .115, .018, .125, 1, .006) for a in (.3, 2.3, 4.3)] + [drum((.40 * np.cos(a), .765, .40 * np.sin(a)), .03, .13, .036, 2, .008) for a in (.9, 2.9, 4.9)] + [drum((0, .765, 0), .05, .10, .035, 3, .01), cap((0, .85, 0), (0, 1.02, 0), .012, .010, 1)]
+    piece("gueridon", ["d8cfb8", "eceae2", "a9c0bd", "a8843f"], .026, .010, .22, Body=laid)
+    # Grand piano, keyboard towards -Z.
+    grand = [box((-.05, .84, -.35), (1.44, .30, .62), .04, 0), drum((-.18, .69, .28), .56, .30, .56, 0, .04, (1, 1.25)), box((-.46, .84, .3), (.62, .30, 1.1), .06, 0), box((-.05, .80, -.74), (1.36, .07, .24), .02, 0), box((-.05, .845, -.75), (1.22, .03, .16), .008, 1)]
+    grand += [box((-.60 + .049 * i, .868, -.71), (.022, .022, .10), .004, 0) for i in range(23) if i % 7 not in (2, 6)] + [cap((x, .70, z), (x, .06, z), .06, .035, 0) for x, z in ((-.62, -.5), (.52, -.5), (-.2, .72))] + [box((-.05, 1.12, -.30), (.7, .24, .03), .01, 0), box((-.05, 1.13, -.325), (.42, .2, .01), .004, 1)]
+    lid = [box((-.20, 1.32, .38), (1.22, .045, 1.1), .02, 0, 0, .55)] + [cap((.36, .98, .1), (.22, 1.62, .15), .012, .012, 2)]
+    piece("piano", ["1b1512", "e9e3d2", "b48a3e"], .026, .008, .1, Body=grand, Couvercle=lid)
+    # Long-case clock, stopped at 02:17. Dial towards -Z.
+    clock = [box((0, .22, 0), (.50, .44, .34), .02, 0), box((0, .92, 0), (.36, 1.05, .26), .015, 0), box((0, 1.70, 0), (.50, .52, .32), .02, 0), box((0, 1.98, 0), (.56, .07, .37), .02, 0), cap((0, 2.0, 0), (0, 2.14, 0), .09, .03, 1), box((0, .92, -.135), (.24, .86, .02), .008, 3)]
+    clock += [cap((0, 1.70, -.155), (0, 1.70, -.168), .19, .19, 2, (1, 1, .12)), cap((0, 1.70, -.19), (.085, 1.735, -.19), .010, .007, 3), cap((0, 1.70, -.19), (.145, 1.69, -.19), .008, .005, 3), cap((0, 1.24, -.155), (0, .72, -.155), .010, .010, 1), cap((0, .70, -.156), (0, .70, -.162), .062, .062, 1, (1, 1, .3))]
+    piece("horloge", ["4b2d1c", "b48a3e", "e8dfc6", "17110d"], .018, .006, .22, Body=clock)
+    # Chandelier, hung from the origin.
+    arms, flames = [cap((0, 0, 0), (0, -.55, 0), .018, .018, 0), drum((0, -.62, 0), .07, .12, .04, 0), cap((0, -.70, 0), (0, -1.0, 0), .06, .10, 0), cap((0, -1.08, 0), (0, -1.16, 0), .05, .02, 0)], []
+    for a in np.linspace(0, 2 * np.pi, 9)[:-1]:
+        c, z = np.cos(a), np.sin(a)
+        way = [(.06, -.95), (.24, -1.10), (.44, -1.06), (.56, -.90)]
+        arms += [cap((c * u[0], u[1], z * u[0]), (c * v[0], v[1], z * v[0]), .017, .015, 0) for u, v in zip(way, way[1:])] + [drum((c * .56, -.90, z * .56), .02, .03, .06, 0, .008), cap((c * .50, -1.16, z * .50), (c * .50, -1.23, z * .50), .016, .006, 1), cap((c * .3, -1.18, z * .3), (c * .3, -1.27, z * .3), .018, .006, 1)]
+        flames.append(cap((c * .56, -.84, z * .56), (c * .56, -.74, z * .56), .024, .018, 2))
+    piece("lustre", ["b48a3e", "d9e4e4", "ffdca0"], .018, .008, .15, Body=arms, Glow=flames)
+    # Infusion stand.
+    piece("potence", ["a9b1b3", "cfe0da", "2b2e30"], .016, .006, .1, Body=[cap((0, .08, 0), (0, 1.92, 0), .014, .012, 0), cap((-.18, 1.92, 0), (.18, 1.92, 0), .010, .010, 0), box((.17, 1.68, 0), (.13, .26, .05), .022, 1), box((-.17, 1.72, 0), (.12, .20, .05), .022, 1), cap((.17, 1.55, 0), (.05, 1.0, .05), .006, .006, 1), box((0, 1.12, .03), (.17, .24, .11), .02, 0), box((0, 1.15, -.03), (.12, .08, .02), .004, 2)] + [cap((0, .10, 0), (.27 * np.cos(a), .06, .27 * np.sin(a)), .014, .012, 0) for a in np.linspace(0, 6.28, 6)[:-1]] + [cap((.27 * np.cos(a) - .012, .035, .27 * np.sin(a)), (.27 * np.cos(a) + .012, .035, .27 * np.sin(a)), .032, .032, 2) for a in np.linspace(0, 6.28, 6)[:-1]])
+    # Exposure ring: the machine of the clinic. The couch slides through along Z.
+    shell = [ring((0, 1.32, 0), .92, .30, (0, 0, 1), 0), box((0, .22, 0), (1.9, .44, .74), .12, 0), box((0, .46, -.2), (.62, .12, 2.9), .05, 1), box((0, .54, -.2), (.54, .06, 2.7), .028, 2), box((0, .22, -1.15), (.42, .44, .5), .06, 0), box((0, .61, .86), (.4, .10, .3), .045, 2)] + [box((s * 1.02, 1.2, -.24), (.2, .3, .05), .02, 3) for s in (-1, 1)]
+    halo = [ring((0, 1.32, z), .655, .022, (0, 0, 1), 4) for z in (-.17, .17)]
+    piece("anneau", ["dfe6e3", "a8b3b2", "6f9d93", "20282b", "8effe0"], .036, .02, .12, Body=shell, Glow=halo)
+    # Playground slide, high end towards +Z.
+    run = [(1.35, .85), (1.28, .55), (.92, .1), (.52, -.45), (.24, -.95), (.18, -1.3)]
+    slide = [cap((x, u[0], u[1]), (x, v[0], v[1]), .035, .035, 0) for u, v in zip(run, run[1:]) for x in np.linspace(-.22, .22, 8)] + [cap((s * .27, u[0] + .13, u[1]), (s * .27, v[0] + .13, v[1]), .045, .045, 1) for u, v in zip(run, run[1:]) for s in (-1, 1)] + [cap((s * .27, u[0] + .05, u[1]), (s * .27, v[0] + .05, v[1]), .035, .035, 0) for u, v in zip(run, run[1:]) for s in (-1, 1)]
+    slide += [box((0, 1.33, 1.05), (.62, .06, .5), .02, 2)] + [cap((s * .28, 0, 1.3), (s * .28, 1.9, 1.25), .03, .03, 1) for s in (-1, 1)] + [cap((s * .28, 0, .8), (s * .28, 1.9, .85), .03, .03, 1) for s in (-1, 1)] + [cap((-.28, y, 1.29), (.28, y, 1.29), .022, .022, 2) for y in (.28, .56, .84, 1.12)] + [cap((s * .28, 1.88, .85), (s * .28, 1.88, 1.25), .028, .028, 1) for s in (-1, 1)] + [cap((s * .25, .18, -1.15), (s * .25, .0, -1.2), .03, .03, 1) for s in (-1, 1)]
+    piece("toboggan", ["d9a92e", "b8402f", "3f7f86"], .028, .012, .28, Body=slide)
+    # A telephone handset at the end of its cord, hung from the origin.
+    cord = [cap((.022 * np.cos(i * 2.1), -.055 * i, .022 * np.sin(i * 2.1)), (.022 * np.cos(i * 2.1 + 2.1), -.055 * i - .055, .022 * np.sin(i * 2.1 + 2.1)), .007, .007, 0) for i in range(24)]
+    grip = [cap((0, -1.36, 0), (0, -1.54, .025), .022, .022, 0), cap((0, -1.54, .025), (0, -1.60, .0), .024, .03, 0), cap((0, -1.60, -.01), (0, -1.60, -.05), .045, .052, 0), cap((0, -1.35, -.01), (0, -1.35, -.05), .045, .052, 0), cap((0, -1.60, -.095), (0, -1.60, -.10), .036, .036, 1), cap((0, -1.35, -.095), (0, -1.35, -.10), .036, .036, 1)]
+    piece("combine", ["17181a", "6b6d6c"], .012, .006, .1, Body=cord + grip)
+    # Listening horn on a post: ear and mouth of the old stations. Opens towards -Z.
+    bell = [cap((0, 1.30 + .02 * i, .42 - .11 * i), (0, 1.32 + .02 * i, .31 - .11 * i), .05 + .036 * i + .0045 * i * i, .055 + .042 * i + .006 * i * i, 0) for i in range(8)]
+    mouth = [cap((0, 1.40 + .02 * i, -.52 - .1 * i), (0, 1.42 + .02 * i, -.62 - .1 * i), .34 + .1 * i, .42 + .1 * i) for i in range(3)]
+    post = [drum((0, 0, .1), .42, .16, .34, 1, .03), drum((0, .14, .1), .15, 1.0, .10, 1, .02), ring((0, .62, .1), .14, .035, (0, 1, 0), 2), ring((0, 1.0, .1), .13, .03, (0, 1, 0), 2), cap((0, 1.1, .1), (0, 1.32, .3), .07, .07, 2)]
+    sculpt("pavillon", ["8d6a3c", "57504a", "a9804a"], {"Body": {"at": (0, 0, 0), "add": bell + post, "cut": mouth}}, .035, .02, .006, .5, .25)
+    # Bath-house column, 6 m, with a shell capital.
+    shaft = [drum((0, 0, 0), .46, .34, .42, 1, .04), drum((0, .3, 0), .33, 5.1, .29, 0, .02), ring((0, .42, 0), .34, .05, (0, 1, 0), 2), ring((0, 5.3, 0), .31, .045, (0, 1, 0), 2), drum((0, 5.35, 0), .30, .5, .58, 1, .04), drum((0, 5.82, 0), .64, .18, .64, 1, .03)] + [ring((0, y, 0), .327 - .008 * y, .012, (0, 1, 0), 3) for y in np.arange(.9, 5.2, .45)] + [cap((np.cos(a) * .32, 5.4, np.sin(a) * .32), (np.cos(a) * .58, 5.78, np.sin(a) * .58), .035, .06, 2) for a in np.linspace(0, 6.28, 13)[:-1]]
+    piece("colonne", ["7fa595", "c9bfa4", "b8894c", "4c6f63"], .05, .015, .38, .004, Body=shaft)
+    # Broken lump of the tower: slab, columns, twisted bars.
+    lump = [box((0, 0, 0), (3.2, .42, 2.4), .04, 0, .3), box((-.7, -.65, .2), (.5, 1.2, .5), .04, 0, .5), box((.9, .45, -.3), (1.4, .7, .3), .03, 1, .9)] + [cap((x, 0, z), (x * 1.5, -.5 - .3 * abs(z), z * 1.6), .022, .018, 2) for x, z in ((-1.5, -.8), (-1.2, .9), (1.4, .7), (1.6, -.5), (.6, 1.2), (-.2, -1.2))]
+    piece("morceau", ["8b8a84", "7d8f97", "5a3a26"], .055, .02, .5, .03, Body=lump)
+
+
+def mountain():
+    # Expedition tent: opening towards -Z.
+    tent = [cap((x0, y0, z), (x1, y1, z), .05, .05, 0) for z in np.linspace(-1.3, 1.3, 27) for x0, y0, x1, y1 in ((-1.25, .02, -.95, 1.1), (-.95, 1.1, 0, 1.75), (0, 1.75, .95, 1.1), (.95, 1.1, 1.25, .02))]
+    tent += [cap((-1.2 + .1 * i, .02, 1.3), (-1.2 + .1 * i, 1.75 - abs(-1.2 + .1 * i) * .72 - max(0, abs(-1.2 + .1 * i) - .95) * 2.2, 1.3), .05, .05, 0) for i in range(25)]
+    tent += [cap((x0, y0, z), (x1, y1, z), .065, .065, 1) for z in (-1.32, 0, 1.32) for x0, y0, x1, y1 in ((-1.28, .02, -.98, 1.12), (-.98, 1.12, 0, 1.79), (0, 1.79, .98, 1.12), (.98, 1.12, 1.28, .02))] + [cap((s * 1.25, .5, z), (s * 2.0, .0, z * 1.15), .012, .012, 2) for s in (-1, 1) for z in (-1.2, 1.2)]
+    piece("tente", ["c9622a", "3a3f42", "d8d2c0"], .055, .02, .25, Body=tent)
+    # Mountain pine, built like the palm: a trunk and drooping blades.
+    pos, normal, tri, r = [], [], [], np.random.default_rng(12)
+    for i in range(170):
+        y = .8 + 5.6 * (i / 170) ** .9
+        a, long = i * 2.399, (1.55 * (1 - (y - .8) / 5.9) + .12) * r.uniform(.8, 1.15)
+        d, t = np.array([np.cos(a), 0, np.sin(a)]), np.array([-np.sin(a), 0, np.cos(a)])
+        base, tip = np.array([0, y, 0]), np.array([0, y - .34 * long, 0]) + d * long
+        mid = (base + tip) / 2 + np.array([0, .10 * long, 0])
+        for order in ((base, mid - t * .30 * long, tip, mid + t * .30 * long), (mid + t * .30 * long, tip, mid - t * .30 * long, base)):
+            k = len(pos)
+            pos.extend(order)
+            normal.extend([(np.array([0, .8, 0]) + d * .6)] * 4)
+            tri.extend([[k, k + 1, k + 2], [k, k + 2, k + 3]])
+    pos, normal, tri = np.array(pos), np.array(normal), np.array(tri)
+    snow = np.clip((noise(pos * 1.3) + .35) * 1.6, 0, 1)[:, None] * np.clip(np.hypot(pos[:, 0], pos[:, 2]) * 1.4, 0, 1)[:, None]
+    tint = np.clip(np.array([.14, .23, .17]) * (1 - snow) + np.array([.82, .86, .90]) * snow, 0, 1) ** 2.2
+    trunk = [cap((0, 0, 0), (.04, 6.5, 0), .15, .02, 0)]
+    bark = mesh(trunk, .06, .012, .012)
+    write("sapin", [("Body", np.zeros(3), bark, paint(trunk, ["4a382b"], bark[0], bark[1], .5)), ("Leaves", np.zeros(3), (pos, normal, tri), tint)])
+    sculpt("cairn", ["ffffff"], {"Body": {"at": (0, 0, 0), "add": [cap((r.uniform(-.05, .05), .1 + .135 * i, r.uniform(-.05, .05)), (r.uniform(-.09, .09), .1 + .135 * i, r.uniform(-.09, .09)), .30 - .033 * i, .28 - .033 * i, 0, (1.2, .5, 1)) for i in range(7)]}}, .035, .012, .012, .3, .25)
+    mast = [cap((0, 0, 0), (0, 3.4, 0), .035, .025, 0)] + [cap((0, 2.3, 0), (np.cos(a) * 1.2, .02, np.sin(a) * 1.2), .010, .010, 0) for a in (.4, 2.5, 4.6)] + [cap((-.4, 2.9 + .15 * i, 0), (.4, 2.9 + .15 * i, 0), .012, .012, 0) for i in range(3)] + [box((0, 1.1, .12), (.34, .44, .2), .03, 1), box((0, 1.16, .0), (.24, .18, .02), .006, 2)]
+    piece("relais", ["b8bfc0", "d06b34", "16201f"], .025, .008, .15, Body=mast)
+    # Great drum of the forgotten station: a rotor sunk in its cradle.
+    rotor = [ring((0, 1.7, 0), 1.35, .22, (0, 0, 1), 0), ring((0, 1.7, -.45), 1.15, .12, (0, 0, 1), 1), ring((0, 1.7, .45), 1.15, .12, (0, 0, 1), 1), cap((0, 1.7, -1.1), (0, 1.7, 1.1), .24, .24, 1)] + [cap((0, 1.7, 0), (1.3 * np.cos(a), 1.7 + 1.3 * np.sin(a), 0), .10, .07, 1) for a in np.linspace(0, 6.28, 7)[:-1]] + [box((0, .2, 0), (3.2, .4, 1.8), .06, 2)] + [box((0, .95, z), (.7, 1.5, .26), .05, 2) for z in (-.95, .95)]
+    piece("rotor", ["7c4b2c", "5d6668", "6a6c66"], .06, .02, .5, .008, Body=rotor)
+
+
 if __name__ == "__main__":
-    for make in (drowned, bearer, watcher, digger, penitent, blower, guardian, choir, scenery):
-        make()
+    # Names on the command line limit the work to those families.
+    for make in (drowned, bearer, watcher, digger, penitent, blower, guardian, choir, scenery, furniture, mountain):
+        if len(sys.argv) < 2 or make.__name__ in sys.argv[1:]:
+            make()

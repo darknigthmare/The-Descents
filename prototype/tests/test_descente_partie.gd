@@ -156,6 +156,10 @@ func _use(mark: String, point: Dictionary, last: String) -> void:
 	if mission._target() != mark: return
 	_check(not mission.prompt().is_empty(), "%s %s sans invite." % [id, mark])
 	if point.get("time", 0.0) > 0.0:
+		# The Choir only lets its stations be touched between two waves.
+		for i in 900:
+			if not point.get("liaison", false) or (mission.wave() == 0.0 and mission._hazards[0].clock < 1.0): break
+			_tick(1)
 		mission.force_hold = true
 		_tick(int(point.time / DT) + 6)
 		mission.force_hold = false

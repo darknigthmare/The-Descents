@@ -31,7 +31,7 @@ const PLACES := {
 	}
 },
 "H_SALON": {
-	"title": "Le salon fermé depuis cinq ans", "group": "Hespérie • salon", "theme": "hesperie",
+	"title": "Le salon fermé depuis cinq ans", "group": "Hespérie • salon", "theme": "hesperie", "lustres": true,
 	"intro": ["Des verres rangés, une horloge arrêtée, un carré de plafond resté propre. Des gens traversent la pièce, posément, sans vous voir.", "C’est le début d’une évacuation. Ils la recommencent. Regardez par où ils sortent."],
 	"map": [
 		"##########################",
@@ -41,8 +41,8 @@ const PLACES := {
 		"#.......A.............t..#",
 		"#....#..t..t...t..t......#",
 		"###.##...............B...#",
-		"  #.#...*.........*......#",
-		"  #.#..k.k.k...s.s.......#",
+		"  #.#...*.........*....&&#",
+		"  #.#..k.k.k...s.s.....&&#",
 		"  #.#......D.........C...#",
 		"  #.####.######.#######1##",
 		"  #....*.#....#.#....#...#",

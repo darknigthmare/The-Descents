@@ -2,7 +2,7 @@ extends RefCounted
 ## Old baths, conduits and caves. After the fall there is no way back up.
 const PLACES := {
 "S01": {
-	"title": "Le bassin sous la ville", "group": "Anciens bains • S01", "theme": "bains",
+	"title": "Le bassin sous la ville", "group": "Anciens bains • S01", "theme": "bains", "tall": 7.2,
 	"intro": ["Du carrelage vert, de l’eau tiède, un silence de cathédrale. Des morceaux du socle pendent très haut, avec votre corde coupée.", "Alma était accrochée à vous. De l’autre côté du bassin vide, quelque chose de grand s’éloigne en la portant. Elle crie votre nom : elle est vivante."],
 	"map": [
 		"############################",
@@ -202,6 +202,7 @@ const PLACES := {
 		"      ####......####    ",
 		"      ###..X.B..####    ",
 		"      ##############    "]]],
+	"presences": [{"id": "E02", "at": "V", "offset": [18.6, 0.6], "look": "varga", "cloth": "c8562f", "turn": -1.2, "fooled": "reponse_vite", "call": "VARGA\n« Alex, c’est Varga. Descends, vite. »"}],
 	"goals": [[["reponse", "reponse_vite"], "Répondre à la voix du bord du puits, ou la faire taire."], ["secouriste", "Rejoindre la terrasse et le secouriste isolé."]],
 	"onward": "Descendre la dernière longueur vers l’accès maçonné.",
 	"points": {

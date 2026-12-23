@@ -25,5 +25,12 @@ const BOXES := {
 ## Sculpted by tools/build_creatures.py: [solid height, finish].
 const MODELS := {"voiture": [1.4, ""], "palmier": [2.4, ""], "concretion": [1.5, "roche"], "aiguille": [5.0, "roche"], "arche": [0.0, "roche"]}
 
+## Pieces drawn as boxes but shown sculpted: [model, how far they lean back].
+const SCULPTED := {"lit": ["lit", 0.10], "fauteuil": ["fauteuil", 0.36]}
+const DRAPED := {"table": ["gueridon", 0.0]}
+
+static func sculpted(id: String, theme: String) -> Array:
+	return DRAPED[id] if theme in ["salons", "hesperie"] and DRAPED.has(id) else SCULPTED.get(id, [])
+
 static func solid_height(id: String) -> float:
 	return BOXES[id][0] if BOXES.has(id) else MODELS.get(id, [0.0])[0]

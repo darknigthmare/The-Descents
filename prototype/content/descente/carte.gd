@@ -49,7 +49,7 @@ static func is_name(mark: String) -> bool:
 	return mark >= "A" and mark <= "Z" and mark != "W"
 
 static func is_furniture(mark: String) -> bool:
-	return mark >= "a" and mark <= "z" and mark not in FLAT and mark not in "on"
+	return mark == "&" or (mark >= "a" and mark <= "z" and mark not in FLAT and mark not in "on")
 
 func at(cell: Vector3i) -> String:
 	if cell.x < 0 or cell.y < 0 or cell.x >= size.x or cell.y >= size.y:

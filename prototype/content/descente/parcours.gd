@@ -3,6 +3,7 @@ extends Node3D
 ## The place is data; the only thing kept between two visits is the record.
 const Places = preload("res://content/descente/catalogue.gd")
 const Menace = preload("res://content/descente/menace.gd")
+const Presence = preload("res://content/descente/presences.gd")
 const Geometry = preload("res://scripts/presentation_geometry.gd")
 signal notice(message: String)
 signal completed
@@ -26,6 +27,7 @@ var architecture: Node3D
 var carte: RefCounted
 var profile := 1
 var foes: Array[Menace] = []
+var presences: Array[Presence] = []
 var props := {}
 var figures := {}
 ## Voice of the last message, if one was recorded.
@@ -102,6 +104,11 @@ func start(player: CharacterBody3D) -> void:
 		foes.append(foe)
 		if (threat.has("fact") and has_fact(threat.fact)) or threat.get("stop", []).any(has_fact):
 			foe.settle(true)
+	for data: Dictionary in place.get("presences", []):
+		var presence := Presence.new()
+		add_child(presence)
+		presence.setup(data, self)
+		presences.append(presence)
 	for danger: Dictionary in place.get("hazards", []):
 		_hazards.append({"data": danger, "clock": 0.0, "phase": 0, "struck": false})
 	_refresh_points()
@@ -373,6 +380,8 @@ func prompt() -> String:
 	var point: Dictionary = place.points[mark]
 	if not open_to(point):
 		return point.get("locked", "Il manque quelque chose ici.")
+	if point.get("liaison", false) and wave() > 0.0:
+		return "La liaison est sous tension. Attendez l’accalmie."
 	match point.kind:
 		"read": return point.title
 		"talk", "escort": return "%s %s" % ["Emmener" if point.kind == "escort" else "Parler à", point.who]
@@ -516,6 +525,8 @@ func tick(delta: float) -> void:
 	_listen(delta)
 	_dangers(delta)
 	_threats(delta)
+	for presence in presences:
+		presence.tick(delta, _player)
 	if not _follow.is_empty():
 		_lead(delta)
 	if not lure.is_empty():
@@ -539,7 +550,7 @@ func _hold(delta: float) -> void:
 		time = 2.5
 	else:
 		var mark := _target()
-		if not mark.is_empty() and place.points[mark].get("time", 0.0) > 0.0 and open_to(place.points[mark]):
+		if not mark.is_empty() and place.points[mark].get("time", 0.0) > 0.0 and open_to(place.points[mark]) and not (place.points[mark].get("liaison", false) and wave() > 0.0):
 			key = mark
 			time = place.points[mark].time
 	if key.is_empty() or not _pressing() or key != holding:
@@ -648,7 +659,8 @@ func _listen(delta: float) -> void:
 		if carte.shift != 0 and not _watched():
 			architecture.set_shift(0)
 		return
-	_unseen = 0.0 if _watched() else _unseen + delta
+	# It only moves for someone it hears: radio cut and slow steps leave it still.
+	_unseen = 0.0 if _watched() else _unseen + (delta if Presence.heard(_player) else 0.0)
 	if _unseen < rule.get("delay", 3.0) or shifts >= rule.get("most", 3):
 		return
 	_unseen = 0.0
@@ -693,6 +705,13 @@ func _dangers(delta: float) -> void:
 				continue
 			entry.struck = true
 			_hurt(data.get("damage", 12.0), data.get("hit", "Le souffle vous renverse."))
+
+## How hard the Choir pushes: 0 at rest, up to 0.5 while it draws breath, 1 live.
+func wave() -> float:
+	for entry in _hazards:
+		if entry.data.look == "pression" and entry.phase > 0:
+			return 1.0 if entry.phase == 2 else 0.2 + 0.3 * minf(1.0, entry.clock)
+	return 0.0
 
 func _sheltered(from: String) -> bool:
 	var eye: Vector3 = _player.global_position + Vector3.UP * 0.8

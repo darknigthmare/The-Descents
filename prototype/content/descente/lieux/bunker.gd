@@ -57,6 +57,7 @@ const PLACES := {
 		"#..C.#.........#..k.k.k..#...N",
 		"##############################"],
 	"listen": {"anchors": ["balise_1", "balise_2"], "delay": 3.0, "most": 3, "text": "L’odeur change : café, puis craie. La porte n’est plus où elle était."},
+	"presences": [{"id": "E09", "ears": 18}],
 	"goals": [["balise_1", "Poser une balise dans le couloir central."], ["balise_2", "Poser une balise dans la chambre sud-ouest."], ["prisonnier", "Sortir l’homme du décor et le conduire à la balise."]],
 	"onward": "La boucle est ouverte. Les archives sont au bout du couloir est.",
 	"points": {

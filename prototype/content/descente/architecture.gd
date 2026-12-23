@@ -9,6 +9,7 @@ const Rescue = preload("res://scripts/rescue_asset_catalog.gd")
 const Commerce = preload("res://scripts/commerce_asset_catalog.gd")
 const Residential = preload("res://scripts/residential_asset_catalog.gd")
 const CATALOGUES := [Rescue, Commerce, Residential]
+const Decors = preload("res://content/descente/decors.gd")
 const SHAPES := "res://content/descente/formes/"
 const THIN := 0.22
 const DOOR := 2.25
@@ -43,6 +44,13 @@ func _ready() -> void:
 	arrival = carte.anchors["S"] + Vector3.UP * 0.07
 	lowest = carte.layers[-1].y - 5.0
 	_palette()
+	var tube := CylinderMesh.new()
+	tube.top_radius = 0.5
+	tube.bottom_radius = 0.5
+	tube.height = 1.0
+	tube.radial_segments = 14
+	tube.rings = 1
+	_meshes["tube"] = tube
 	_finishes()
 	exterior.name = "Exterieur"
 	add_child(exterior)
@@ -56,6 +64,8 @@ func _ready() -> void:
 			_dress(index)
 	_begin("Mobilier")
 	_furnish()
+	_begin("Decor")
+	Decors.build(self)
 	_begin("Signalisation")
 	_doors()
 	_flush(self)
@@ -214,7 +224,7 @@ func _lamp(at: Vector3, tint: Color, energy: float, reach: float) -> OmniLight3D
 # --- walls, floors and ceilings --------------------------------------------
 
 func height_of(index: int) -> float:
-	return mood.height if index == 0 else minf(place.get("height", 99.0), carte.layers[index - 1].y - carte.layers[index].y - 0.3)
+	return place.get("tall", mood.height) if index == 0 else minf(place.get("height", 99.0), carte.layers[index - 1].y - carte.layers[index].y - 0.3)
 
 func _storey(index: int) -> void:
 	var base: float = carte.layers[index].y
@@ -260,6 +270,9 @@ func _storey(index: int) -> void:
 				"o":
 					if natural:
 						_lump_column(at, tall)
+					elif place.theme == "bains":
+						_models.append({"model": "colonne", "pose": Transform3D(Basis.IDENTITY.scaled(Vector3(1.0, tall / 6.0, 1.0)), at), "tint": Color.WHITE})
+						_collide(at + Vector3.UP * tall * 0.5, Vector3(0.7, tall, 0.7))
 					else:
 						_box(at + Vector3.UP * tall * 0.5, Vector3(0.62, tall, 0.62), "wall", true)
 						_box(at + Vector3.UP * 0.12, Vector3(0.74, 0.24, 0.74), "trim")
@@ -390,6 +403,9 @@ func _ceiling_lamp(cell: Vector3i, tall: float, red: bool, roofed: bool, natural
 		for i in 3:
 			_box(at + Vector3.UP * 0.12, Vector3(0.7, 0.04, 0.05), "acier", false, Basis(Vector3.UP, i * TAU / 3))
 		_box(at + Vector3.UP * 1.66, Vector3(0.34, 0.22, 0.12), "alarme" if red else "tube")
+	elif place.get("lustres", false) and not red:
+		high = tall - 0.5
+		_models.append({"model": "lustre", "pose": Transform3D(Basis.IDENTITY.scaled(Vector3.ONE * 1.25), at + Vector3.UP * tall), "tint": Color.WHITE})
 	elif red:
 		_box(at + Vector3.UP * (tall - 0.1), Vector3(0.3, 0.16, 0.3), "alarme")
 	else:
@@ -581,7 +597,11 @@ func _furnish() -> void:
 			if kind in ["papiers", "flaque", "gravats", "eboulis"]:
 				continue
 			var tall := Furniture.solid_height(kind)
-			if Furniture.BOXES.has(kind):
+			var shape := Furniture.sculpted(kind, place.theme)
+			if not shape.is_empty():
+				at = carte.world(cell) + Vector3(side.x, 0, side.y) * shape[1]
+				_models.append({"model": shape[0], "pose": Transform3D(pose, at), "tint": Color(mood.cloth).lightened(0.25) if kind == "fauteuil" else Color.WHITE})
+			elif Furniture.BOXES.has(kind):
 				for part: Array in Furniture.BOXES[kind].slice(1):
 					_box(at + pose * Vector3(part[0], part[1], part[2]), Vector3(part[3], part[4], part[5]), part[6], false, pose)
 			else:
@@ -619,7 +639,12 @@ func _multi_models() -> void:
 			var node := MultiMeshInstance3D.new()
 			node.name = "Modele_" + kind
 			node.multimesh = multi
-			node.material_override = _materials["roche"] if Furniture.MODELS[kind][1] == "roche" else _skin(source.mesh)
+			node.material_override = _materials["roche"] if Furniture.MODELS.get(kind, ["", ""])[1] == "roche" else _skin(source.mesh)
+			if source.name == "Glow":
+				node.material_override.emission_enabled = true
+				node.material_override.emission = Color(mood.lamp if kind == "lustre" else "8effe0")
+				node.material_override.emission_energy_multiplier = 2.2
+				node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			add_child(node)
 		scene.free()
 
@@ -643,6 +668,14 @@ func _shape(entry: Array) -> void:
 
 ## A model from the rescue, shop or flat catalogues, standing at a point.
 func stand(model: String, at: Vector3, turn: float) -> Node3D:
+	if model in ["pavillon", "relais", "cairn", "rotor", "combine"]:
+		var piece: Node3D = load(SHAPES + model + ".glb").instantiate()
+		for part: MeshInstance3D in piece.find_children("*", "MeshInstance3D", true, false):
+			part.material_override = _materials["roche"] if model == "cairn" else _skin(part.mesh)
+		add_child(piece)
+		piece.position = at
+		piece.rotation.y = turn
+		return piece
 	for catalogue: GDScript in CATALOGUES:
 		if catalogue.MODELS.has(model):
 			var node: Node3D = catalogue.instantiate(model)
@@ -676,6 +709,8 @@ func _doors() -> void:
 		var at: Vector3 = carte.anchors[mark] + out * 0.42
 		var yaw := atan2(-out.x, -out.z)
 		_collide(at + Vector3.UP * 1.3, _turned(Vector3(1.4, 2.6, 0.14), along))
+		if point.get("bare", false):
+			continue
 		if is_instance_valid(_rock):
 			_box(at + out * 0.25 + Vector3.UP * 1.2, _turned(Vector3(1.9, 2.9, 0.3), along), "ombre")
 			for i in 2:
