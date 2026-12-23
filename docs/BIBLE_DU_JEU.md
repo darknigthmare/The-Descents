@@ -712,6 +712,8 @@ Aucun calendrier ni budget ferme n’est déduit de cette liste. Les estimations
 
 ## 25 Extension Mountain Hole
 
+**État :** six lieux jouables en première version depuis le menu. Voir [Mountain Hole](MOUNTAIN_HOLE.md).
+
 Mountain Hole reprend le vocabulaire de descente et de sauvetage dans un massif continental. Une cavité s’ouvre après un événement géologique et expose les vestiges d’une station liée au programme SILLAGE. L’opération commence en extérieur, avec camp de base, accès montagneux, entrée de grotte et descente vers un réseau plus ancien.
 
 L’extension doit apporter une géographie et des gestes nouveaux : parois naturelles, ponts de corde, communications interrompues par la roche, météo en surface et points d’appui moins réguliers. Elle conserve les refuges fiables, les personnes à retrouver et les règles observables des présences.

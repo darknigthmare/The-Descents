@@ -36,6 +36,7 @@ var props := {}
 var figures := {}
 ## Voice of the last message, if one was recorded.
 var holding := ""
+var _hung := 0.0
 var held := 0.0
 var force_hold := false
 var rope := {}
@@ -479,6 +480,8 @@ func _speak(mark: String) -> void:
 
 func _do(mark: String) -> void:
 	var point: Dictionary = place.points[mark]
+	if point.kind in ["act", "read", "exit", "door"]:
+		_player.hands.touch()
 	if point.has("guard"):
 		var keeper := _nearby(func(foe: Menace) -> bool: return foe.kind == point.guard and foe.flat_to(carte.anchors[mark]) < 4.0)
 		if keeper:
@@ -568,7 +571,11 @@ func tick(delta: float) -> void:
 	_sway(delta)
 	if not rope.is_empty():
 		_climb(delta)
+	var at: float = rope.get("at", 0.0)
+	_player.hang(not rope.is_empty(), at, absf(at - _hung) / delta)
+	_hung = at
 	_hold(delta)
+	_player.hands.reaching = held > 0.0 and rope.is_empty() and holding != "person"
 	_listen(delta)
 	_dangers(delta)
 	_threats(delta)

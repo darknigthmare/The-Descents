@@ -3,7 +3,10 @@ extends CharacterBody3D
 const WALK_SPEED := 4.15
 const LOOK_SPEED := 0.00215
 const ORIGIN := Vector3(-13.0, 0.07, 16.0)
+const Hands = preload("res://scripts/mains.gd")
 var camera := Camera3D.new()
+var hands: Node3D = Hands.new()
+var on_line := false
 var lamp := SpotLight3D.new()
 var pitch := 0.0
 var pace := WALK_SPEED
@@ -29,9 +32,11 @@ func _ready() -> void:
 	lamp.spot_attenuation = 0.78
 	lamp.light_color = Color("f8edd2")
 	lamp.light_energy = 2.0
-	lamp.position = Vector3(0.17, -0.16, 0)
+	lamp.position = Vector3(-0.20, -0.14, -0.28)
 	lamp.visible = false
 	camera.add_child(lamp)
+	hands.free_left = false
+	camera.add_child(hands)
 	floor_snap_length = 0.28
 	floor_max_angle = deg_to_rad(46)
 	position = ORIGIN
@@ -41,6 +46,7 @@ func apply_comfort(settings: Dictionary) -> void:
 	sensitivity = settings.mouse_sensitivity
 	invert_y = settings.invert_y
 	comfort_fov = settings.field_of_view
+	hands.reduced = settings.reduced_motion
 	camera.fov = comfort_fov
 
 func look(relative: Vector2) -> void:
@@ -56,6 +62,10 @@ func _key(keys: Array) -> float:
 		if Input.is_key_pressed(key) or Input.is_physical_key_pressed(key):
 			return 1.0
 	return 0.0
+
+func _process(_delta: float) -> void:
+	hands.free_left = lamp.visible and not on_line
+	hands.lit_by(lamp)
 
 func walk(delta: float) -> void:
 	var axis := Vector2(_key([KEY_D]) - _key([KEY_Q, KEY_A]), _key([KEY_S]) - _key([KEY_Z, KEY_W]))

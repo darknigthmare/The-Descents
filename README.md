@@ -26,6 +26,12 @@ Une seconde intervention s’ouvre depuis le menu : six lieux de montagne et de 
 
 Les options mesurent aussi la [fluidité du jeu sur votre machine](docs/FLUIDITE.md).
 
+## En développement · Des mains pour les outils
+
+![Hache en main, levier au Halligan, main tendue, mains sur la corde](docs/Nacre/mains/vue.webp)
+
+Hache, Halligan, coupe-boulon et extincteur sont tenus par de vraies mains gantées, chacun avec son geste. [Gestes et réglages](docs/MAINS_ET_OUTILS.md).
+
 ## En développement · La mer de Nacre
 
 ![Hauts-fonds, plage et chapelle du cap ouest](docs/Nacre/mer/apres-shore_sunny.webp)

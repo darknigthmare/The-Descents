@@ -15,6 +15,7 @@ var sway := 0.0
 ## Set by the tests, which have no keyboard.
 var force_low := false
 var _shape: CollisionShape3D
+var _descender: Node3D
 
 func _ready() -> void:
 	super()
@@ -24,6 +25,15 @@ func _ready() -> void:
 	collision_mask = 3
 	lamp.spot_range = 22.0
 	lamp.light_energy = 3.2
+
+## Hands on the strand: `at` metres down it, `speed` metres a second.
+func hang(active: bool, at := 0.0, speed := 0.0) -> void:
+	on_line = active
+	if active and _descender == null:
+		_descender = preload("res://scripts/rope_presentation.gd").new()
+		camera.add_child(_descender)
+	if _descender:
+		_descender.sample({"active": active, "deployed": at, "speed": speed}, hands.reduced)
 
 func walk(delta: float) -> void:
 	var pads := Input.get_connected_joypads()

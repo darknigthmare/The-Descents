@@ -448,6 +448,8 @@ func _build_world(seed_value: int) -> void:
 	aftershocks.trembled.connect(_on_tremor)
 	equipment_visuals = EquipmentPresentation.new()
 	world.add_child(equipment_visuals)
+	if not player.hands.impact.is_connected(_on_tool_impact):
+		player.hands.impact.connect(_on_tool_impact)
 	world_data["interactables"].append_array(equipment_visuals.build(world, player.camera, continuation.phase != "dormant"))
 	equipment_visuals.sample(equipment.snapshot(), false, incident.phase == "aftermath", reduced_motion)
 	rescue_visuals = RescuePresentation.new()
@@ -1350,6 +1352,8 @@ func _interact_node(object: Node3D) -> void:
 	if not is_instance_valid(object) or object.get_meta("used", false):
 		return
 	var kind: String = object.get_meta("kind", "")
+	if kind in ["beacon", "evidence", "supply"]:
+		player.hands.touch()
 	if kind in ["survivor", "beacon", "rappel", "evidence", "supply", "refuge", "observation"] and not _legacy_interaction_reachable(object):
 		return
 	var floor_number: int = int(object.get_meta("floor", 0))
@@ -2129,6 +2133,7 @@ func _use_passage(object: Node3D) -> void:
 		_play_effect("impact")
 	elif passage.closed and equipment.selected == "fire_axe":
 		_play_effect("impact")
+		player.hands.thrust()
 		if storekeeper.strike():
 			supplies_used.append(Retranche.CLEARED)
 			_play_effect("collapse")
@@ -2460,6 +2465,9 @@ func _update_soundscape(delta: float) -> void:
 		if not enabled and channel.volume_db <= -59.9:
 			channel.stop()
 
+func _on_tool_impact() -> void:
+	_play_effect("impact")
+
 func _play_effect(effect: String) -> void:
 	if sound_enabled and ResourceLoader.exists("res://assets/audio/%s.wav" % effect):
 		audio_effect.stream = load("res://assets/audio/%s.wav" % effect)
@@ -2544,7 +2552,15 @@ func _process_equipment(delta: float, held_override: int = -1) -> void:
 				"medical": health = minf(100.0, health + 20.0)
 		_save_checkpoint(player.nearest_floor())
 		_notify(str(result["message"]))
-	equipment_visuals.sample(equipment.snapshot(), available and commerce.active_action.is_empty() and residential.active_action.is_empty(), incident.phase == "aftermath", reduced_motion, elapsed)
+	var shown := equipment.snapshot()
+	var bare := false
+	for director in [commerce, residential]:
+		if not director.active_action.is_empty():
+			var action: Dictionary = director.ACTIONS[director.active_action]
+			bare = str(action.get("tool", "")).is_empty()
+			shown.merge({"active_id": director.active_action, "progress": director.progress, "ratio": director.progress / float(action.duration)}, true)
+	player.hands.reaching = bare
+	equipment_visuals.sample(shown, available and not bare, incident.phase == "aftermath", reduced_motion, elapsed)
 	equipment_visuals.aim_spray(player.camera.to_global(Vector3(0.25, -0.22, -0.5)))
 
 

@@ -475,8 +475,35 @@ def mountain():
     piece("rotor", ["7c4b2c", "5d6668", "6a6c66"], .06, .02, .5, .008, Body=cradle, Wheel=wheel)
 
 
+def hands():
+    """Right hand closed on an upright handle at the origin, the same hand open,
+    and the forearm that follows it. The game mirrors them for the left."""
+    # 0 glove, 1 leather, 2 armour, 3 jacket, 4 reflective band
+    tones = ["7d8b94", "4b5358", "e0642f", "e2622c", "f0f4dc", "343a3d"]
+    palm = [cap((.047, -.026, .052), (.043, .026, .012), .021, .019, 0), cap((.050, -.034, .040), (.040, -.022, -.006), .018, .018, 0), cap((.052, .012, .050), (.046, .036, .000), .019, .016, 0), cap((.040, .000, .040), (.034, .000, .008), .020, .018, 1),
+            cap((.054, -.006, .062), (.060, -.012, .100), .028, .030, 0), ring((.060, -.012, .092), .029, .0055, (.05, -.06, 1), 5)]
+    fist = list(palm)
+    for i, (y, r, reach) in enumerate(((.034, .0108, 1.0), (.012, .0115, 1.06), (-.011, .0110, 1.02), (-.033, .0095, .92))):
+        path = [(.046, y, -.004), (.030 * reach, y + .001, -.036 * reach), (-.006, y, -.043 * reach), (-.031 * reach, y - .001, -.022), (-.032, y - .002, .004)]
+        fist += [cap(a, b, r * (1 - .05 * j), r * (.95 - .05 * j), 0 if j < 3 else 1) for j, (a, b) in enumerate(zip(path, path[1:]))]
+        fist += [cap((.056, y, .000), (.046, y + .001, -.022), .0085, .0080, 2, (1, .9, 1))]
+    fist += [cap((.044, .030, .044), (.014, .050, .042), .0155, .0130, 0), cap((.014, .050, .042), (-.014, .052, .034), .0130, .0115, 0), cap((-.014, .052, .034), (-.031, .046, .014), .0112, .0095, 1)]
+    # Open hand: palm down, fingers towards -Z, wrist where the fist has it.
+    flat = [cap((.060, -.012, .100), (.056, -.008, .060), .030, .026, 0), ring((.060, -.012, .092), .029, .0055, (.05, -.06, 1), 5)]
+    for i, (x, long, r) in enumerate(((.026, .070, .0105), (.047, .078, .0112), (.068, .072, .0106), (.087, .056, .0092))):
+        root, bend = (x, -.004, -.022), .012 + .004 * i
+        mid, tip = (x + (x - .055) * .10, -.004 - bend * .4, -.022 - long * .55), (x + (x - .055) * .16, -.004 - bend * 1.7, -.022 - long)
+        flat += [cap((.058 + (x - .055) * .5, -.006, .056), root, .019, .0145, 0, (1, .8, 1)), cap(root, mid, r, r * .95, 0), cap(mid, tip, r * .95, r * .8, 1), cap((x, .0055, -.012), (x, .0045, -.030), .0085, .0075, 2)]
+    flat += [cap((.040, -.012, .050), (.014, -.018, .022), .0165, .0130, 0), cap((.014, -.018, .022), (.002, -.022, -.010), .0125, .0100, 1)]
+    # Forearm from the wrist along +Z: cuff, sleeve folds, reflective band.
+    sleeve = [cap((0, 0, .010), (0, 0, .05), .036, .040, 3), cap((0, 0, .05), (.004, -.004, .24), .041, .050, 3), cap((.004, -.004, .24), (0, 0, .52), .051, .062, 3), ring((0, 0, .014), .034, .0075, (0, 0, 1), 5), ring((0, 0, .120), .0415, .0065, (.05, .02, 1), 4), ring((0, 0, .131), .0420, .0065, (.05, .02, 1), 4)]
+    sleeve += [ring((.002, -.002, z), .036 + .055 * z, .0085, (.25 * np.sin(z * 90), .3 * np.cos(z * 70), 1), 3) for z in (.055, .080, .175, .205, .245, .290, .345)]
+    node = lambda add, k: {"at": (0, 0, 0), "add": add, "k": k}
+    sculpt("mains", tones, {"Fist": node(fist, .0032), "Open": node(flat, .0042), "Arm": {**node(sleeve, .006), "step": .006}}, .0032, .0032, .0004, .22, .35)
+
+
 if __name__ == "__main__":
     # Names on the command line limit the work to those families.
-    for make in (drowned, bearer, watcher, digger, penitent, blower, guardian, choir, scenery, furniture, mountain):
+    for make in (drowned, bearer, watcher, digger, penitent, blower, guardian, choir, scenery, furniture, mountain, hands):
         if len(sys.argv) < 2 or make.__name__ in sys.argv[1:]:
             make()
