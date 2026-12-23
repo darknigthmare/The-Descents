@@ -21,6 +21,14 @@ import build_intro_audio as studio
 OUT = Path(__file__).resolve().parents[1] / "prototype/assets/audio/voix"
 # First match wins: pace, pitch, throat length, liveliness.
 ROLES = [
+    ("MAUD", (0.98, 0.90, 1.03, 1.05)),
+    ("BASILE", (1.12, 0.53, 1.21, 0.95)),
+    ("ANOUK", (0.97, 1.02, 0.99, 1.10)),
+    ("BASTIEN", (0.93, 0.66, 1.14, 1.20)),
+    ("ROSE", (0.96, 1.08, 0.97, 1.05)),
+    ("ILAN", (0.95, 0.70, 1.12, 1.10)),
+    ("ALINE", (1.06, 0.92, 1.02, 0.95)),
+    ("SELIM", (1.00, 0.58, 1.18, 1.15)),
     ("ALMA|ENFANT", (0.94, 1.30, 0.87, 1.25)),
     ("SALOMÉ|DU 15", (1.02, 0.94, 1.02, 0.95)),
     ("MAËLLE", (0.95, 1.06, 0.98, 1.15)),

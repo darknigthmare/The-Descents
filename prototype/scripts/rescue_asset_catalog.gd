@@ -72,10 +72,9 @@ static func _apply_shared_albedos(node: Node) -> void:
 		var instance := node as MeshInstance3D
 		if instance.mesh != null:
 			for surface in range(instance.mesh.get_surface_count()):
-				var original := instance.get_surface_override_material(surface)
-				if original == null:
-					original = instance.mesh.surface_get_material(surface)
-				if not original is StandardMaterial3D:
+				# Kept on the shared mesh: one material for every copy of a model.
+				var original := instance.mesh.surface_get_material(surface)
+				if not original is StandardMaterial3D or original.uv1_triplanar:
 					continue
 				var texture_id: String = MATERIAL_ALBEDOS.get(original.resource_name, "")
 				if texture_id.is_empty():
@@ -93,6 +92,6 @@ static func _apply_shared_albedos(node: Node) -> void:
 				material.uv1_world_triplanar = false
 				var repeats := 6.0 if texture_id == "black_rubber" else 4.0
 				material.uv1_scale = Vector3.ONE * repeats
-				instance.set_surface_override_material(surface, material)
+				instance.mesh.surface_set_material(surface, material)
 	for child in node.get_children():
 		_apply_shared_albedos(child)

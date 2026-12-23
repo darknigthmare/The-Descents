@@ -9,8 +9,8 @@ const LIMIT := 32768
 static func path_for(campaign_key: String = "") -> String:
 	return PREFIX + (campaign_key.sha256_text() if not campaign_key.is_empty() else "autonome") + "_v1.json"
 
-static func initial() -> Dictionary:
-	return {"chapter": "DESCENTE", "version": 1, "place": "A14", "from": "", "visited": [], "facts": [], "health": 100.0, "ending": ""}
+static func initial(start := "A14") -> Dictionary:
+	return {"chapter": "DESCENTE", "version": 1, "place": start, "from": "", "visited": [], "facts": [], "health": 100.0, "ending": ""}
 
 static func normalize(value: Variant) -> Dictionary:
 	var model := initial()
@@ -33,6 +33,9 @@ static func normalize(value: Variant) -> Dictionary:
 			return {}
 		for entry: Variant in value[key]:
 			if typeof(entry) != TYPE_STRING or entry in model[key] or not (Places.has(entry) if key == "visited" else known.has(entry)):
+				return {}
+			# Two campaigns, two records: never a fact of one in the other.
+			if Places.on_mountain(entry) != Places.on_mountain(value.place):
 				return {}
 			model[key].append(entry)
 	model.merge({"place": value.place, "from": value.from, "ending": value.ending, "health": clampf(value.health, 1.0, 100.0)}, true)

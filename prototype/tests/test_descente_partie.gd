@@ -29,7 +29,7 @@ func _run() -> void:
 	await process_frame
 	_check(chapter.mode == "brief" and chapter.state.place == "A14", "Le 14 ne s’ouvre pas sur son briefing.")
 	chapter._action("enter")
-	var order: Array = Places.places().keys()
+	var order: Array = Places.campaign("A14").keys()
 	for id: String in order:
 		await _play(id, "" if id != "I04" else "Isoler")
 		if id == "A06":
@@ -87,14 +87,14 @@ func _records(key: String) -> void:
 	var state := Record.initial()
 	state.facts = ["A14.mesure", "I04.isole"]
 	_check(Record.save_checkpoint(path, state) == OK and Record.load_checkpoint(path).facts == state.facts, "Aller-retour du pointage.")
-	for bad: Dictionary in [{"facts": ["A14.invente"]}, {"facts": ["A14.mesure", "A14.mesure"]}, {"place": "A99"}, {"health": NAN}, {"ending": "autre"}, {"version": 2}, {"visited": "A14"}]:
+	for bad: Dictionary in [{"facts": ["A14.invente"]}, {"facts": ["A14.mesure", "A14.mesure"]}, {"place": "A99"}, {"health": NAN}, {"ending": "autre"}, {"version": 2}, {"visited": "A14"}, {"facts": ["M01.trace"]}, {"visited": ["M01"]}]:
 		var wrong := Record.initial()
 		wrong.merge(bad, true)
 		_check(Record.save_checkpoint(path, wrong) != OK, "Pointage invalide accepté : %s" % bad)
 	var everything := Record.initial()
-	everything.facts.append_array(Places.all_facts().keys())
-	everything.visited.append_array(Places.places().keys())
-	_check(Record.save_checkpoint(path, everything) == OK and Record.load_checkpoint(path).facts.size() == Places.all_facts().size(), "Une partie complète ne tient pas dans le fichier.")
+	everything.facts.append_array(Places.facts_in("A14"))
+	everything.visited.append_array(Places.campaign("A14").keys())
+	_check(Record.save_checkpoint(path, everything) == OK and Record.load_checkpoint(path).facts.size() == Places.facts_in("A14").size(), "Une partie complète ne tient pas dans le fichier.")
 	DirAccess.remove_absolute(path)
 
 func _tick(frames: int) -> void:
@@ -206,6 +206,10 @@ func _rope(mark: String, point: Dictionary) -> void:
 				mission._hold(DT)
 			mission.force_hold = false
 			_check(mission.has_fact(point.fact), mission.id + " : obstacle de ligne intact.")
+		if mission.rope.get("grip", -1) >= 0:
+			mission.force_hold = true
+			for j in int(mission.PROVE / DT) + 8: mission._hold(DT)
+			mission.force_hold = false
 	_check(mission.rope.is_empty() and chapter.player.global_position.distance_to(mission.carte.anchors[point.to]) < 0.6, "%s : %s n’arrive pas en bas de la ligne." % [mission.id, mark])
 	if point.has("fact"): mission.learn(point.fact)
 

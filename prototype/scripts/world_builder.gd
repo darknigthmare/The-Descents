@@ -162,6 +162,7 @@ func build(seed_value: int, floor_specs: Array, enable_continuation: bool = fals
 	ruins.set_damage(true)
 	interactables.append_array(ruins.targets)
 	_finalize_lighting_geometry()
+	DetailBudget.batch(self)
 	DetailBudget.apply(self)
 	apply_incident("intact", 0.0)
 	set_rescued_people([])
@@ -1508,3 +1509,39 @@ func _ceiling_practical(parent: Node3D, pos: Vector3, color: Color, portable_sha
 	light.set_meta(CinematicLighting.PRACTICAL_SHADOW, portable_shadow)
 	parent.add_child(light)
 	return light
+
+var _shown_near := 0
+var _storeys := {}
+
+## Nobody sees two storeys up or three down, yet all of it was drawn and cast
+## into the sun's shadow map. Slabs and walls stay: they hold the light out.
+## Layers, not visibility: rescue and damage read whether a thing is shown.
+## 0 shows every storey, for views from outside.
+func show_floors_near(number: int) -> void:
+	if number == _shown_near:
+		return
+	_shown_near = number
+	if _storeys.is_empty():
+		_sort_storeys()
+	for storey: int in _storeys:
+		var near: bool = number == 0 or (storey - number >= -2 and storey - number <= 1)
+		for piece: Array in _storeys[storey]:
+			if is_instance_valid(piece[0]):
+				piece[0].layers = piece[1] if near else 0
+
+func _sort_storeys() -> void:
+	for storey: Node in get_children():
+		var number := 31
+		if str(storey.name).begins_with("Floor"):
+			number = str(storey.name).trim_prefix("Floor").to_int()
+		elif storey.name != "RescueEquipment":
+			continue
+		for piece: GeometryInstance3D in storey.find_children("*", "GeometryInstance3D", true, false):
+			var box := piece.global_transform * piece.get_aabb()
+			var wide := box.get_longest_axis_size()
+			var group := str(storey.get_path_to(piece)).get_slice("/", 0)
+			if wide < DetailBudget.SHADOW_FROM and piece.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_ON:
+				piece.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			var home := number if number < 31 else roundi((box.position.y - 0.04) / 6.0) + 24
+			if piece.layers != 0 and (wide < DetailBudget.PIECE or str(piece.name).begins_with("LotPetit") or group in ["AileOuest", "CoreFurniture"]):
+				_storeys.get_or_add(home, []).append([piece, piece.layers])

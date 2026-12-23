@@ -57,6 +57,7 @@ func _drawing(id: String) -> void:
 		if point.kind == "exit":
 			_check(point.to == "A15" or Places.has(point.to), "%s sortie vers %s inconnue" % [id, point.to])
 			_check(point.has("sign"), "%s %s sortie sans panneau" % [id, mark])
+			_check(Places.on_mountain(id) == Places.on_mountain(point.to), "%s mène d’une campagne à l’autre" % id)
 			if Places.has(point.to) and not point.get("one_way", false):
 				_check(Places.get_place(point.to).points.values().any(func(p: Dictionary) -> bool: return p.kind == "exit" and p.to == id), "%s vers %s sans retour" % [id, point.to])
 		for need: String in point.get("needs", []) + ([point.after] if point.has("after") else []) + ([point.unless] if point.has("unless") else []):
@@ -112,6 +113,7 @@ func _has(id: String, name: String) -> bool:
 
 func _campaign() -> void:
 	reached["A14"] = ["S"]
+	reached["M01"] = ["S"]
 	var changed := true
 	while changed:
 		changed = false

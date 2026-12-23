@@ -3,6 +3,7 @@ extends RefCounted
 ## feeds walls, collisions, the player's plan, the threats' paths and the tests.
 ##
 ##   # wall   W window   % rubble or rock   . floor   _ crawl   ~ water   = grating
+##   - rope bridge over a pit
 ##   space , pit      | rope in a pit     1-9 gate    [ ] walls that trade places
 ##   * ceiling lamp   ! emergency lamp    ^ low flame o column  n low obstacle
 ##   lower case: furniture (see mobilier.gd)   upper case: named point, except W
@@ -61,7 +62,7 @@ func walkable(mark: String) -> bool:
 		return open_gates.has(mark)
 	if mark in "[]":
 		return (mark == "]") == (shift == 0)
-	return mark in "._~=*!^" or mark in FLAT or is_name(mark)
+	return mark in "._~=*!^-" or mark in FLAT or is_name(mark)
 
 func world(cell: Vector3i) -> Vector3:
 	return Vector3((cell.x - (size.x - 1) * 0.5) * CELL, layers[cell.z].y, (cell.y - (size.y - 1) * 0.5) * CELL)

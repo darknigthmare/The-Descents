@@ -10,6 +10,8 @@ var crouched := false
 ## 0 silent, 0.5 creeping, 1 walking, 1.6 running. What the burrowers feel.
 var noise := 0.0
 var wading := false
+## 0 still, 1 thrown down: what a rope bridge makes of each step.
+var sway := 0.0
 ## Set by the tests, which have no keyboard.
 var force_low := false
 var _shape: CollisionShape3D

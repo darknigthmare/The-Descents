@@ -28,6 +28,52 @@ static func apply(world: Node3D) -> Dictionary:
 				result.occluders += 1
 	return result
 
+## Things smaller than this throw no sun shadow worth a draw call.
+const SHADOW_FROM := 0.5
+## Below this size a piece leaves the picture with its storey.
+const PIECE := 3.0
+
+## Rails, treads, skirtings: hundreds of anonymous boxes, one draw call each and
+## as many again in the shadow map. They are drawn together, by material. The
+## boxes themselves stay for their collisions, on no layer. Slabs are left alone:
+## the tide leaves its residue on each of them.
+static func batch(world: Node3D) -> int:
+	var cube := BoxMesh.new()
+	var saved := 0
+	var groups: Array[Node] = world.get_children().filter(func(n: Node) -> bool: return str(n.name).begins_with("Floor"))
+	var network := world.get_node_or_null("TraversalNetwork")
+	if network:
+		groups.append_array(network.get_children())
+	for group: Node in groups:
+		var lots := {}
+		for box: Node in group.get_children():
+			if not box is MeshInstance3D or not str(box.name).begins_with("@") or not box.mesh is BoxMesh or not box.is_visible_in_tree() or box.layers != 1 or box.material_overlay != null:
+				continue
+			var size: Vector3 = box.mesh.size * box.scale
+			var wide := size[size.max_axis_index()]
+			var key := [box.material_override, box.gi_mode, box.cast_shadow if wide >= SHADOW_FROM else 0, wide < PIECE]
+			lots.get_or_add(key, []).append(box)
+		for key: Array in lots:
+			if lots[key].size() < 3 or key[0] == null:
+				continue
+			var lot := MultiMesh.new()
+			lot.transform_format = MultiMesh.TRANSFORM_3D
+			lot.mesh = cube
+			lot.instance_count = lots[key].size()
+			for i in lots[key].size():
+				var box: MeshInstance3D = lots[key][i]
+				lot.set_instance_transform(i, box.transform * Transform3D(Basis.from_scale(box.mesh.size), Vector3.ZERO))
+				box.layers = 0
+				saved += 1
+			var node := MultiMeshInstance3D.new()
+			node.name = "LotPetit" if key[3] else "Lot"
+			node.multimesh = lot
+			node.material_override = key[0]
+			node.gi_mode = key[1]
+			node.cast_shadow = key[2]
+			group.add_child(node)
+	return saved
+
 static func _set_range(node: MeshInstance3D, per_metre: float) -> bool:
 	var size := (node.global_transform * node.get_aabb()).size
 	var limit := maxf(NEAREST_CUTOFF, size[size.max_axis_index()] * per_metre)

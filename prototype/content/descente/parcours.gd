@@ -16,6 +16,10 @@ signal travel_requested(to: String)
 signal shaken(strength: float)
 const REACH := 1.9
 const CLIMB := 1.5
+## A hold: time to test it, time spent leaning on it untested, cost of a fall.
+const PROVE := 1.0
+const FORCE := 0.9
+const SLIP := 9.0
 ## damage, announce time. Accompanied, reference, pressure.
 ## What someone brought to a relay says when nothing else is written.
 const STAYS := "« Je reste ici. Je ne bouge plus. »"
@@ -48,6 +52,9 @@ var _follow := {}
 var _spoken := {}
 var _breath := 0.0
 var _wounded := false
+var _proved := {}
+## Someone leaving on the camp's cable: still in sight for a moment.
+var _hoisted := ""
 
 func setup(place_id: String, model: Dictionary, rooms: Node3D, difficulty: int) -> void:
 	id = place_id
@@ -190,6 +197,7 @@ func _dress(mark: String) -> void:
 			_piece(node, Vector3(0, 0.55, 0), Vector3(0.14, 1.1, 0.14), "trim")
 			_piece(node, Vector3(0, 1.08, 0), Vector3(0.3, 0.1, 0.3), "acier")
 			_hang(mark)
+			_stud(mark)
 		"rest":
 			for item: Array in [["folding_cot", Vector3.ZERO], ["trauma_bag", Vector3(0, 0, 0)]]:
 				var piece: Node3D = architecture.stand(item[0], Vector3.ZERO, 0.0)
@@ -241,6 +249,28 @@ func _hang(mark: String) -> void:
 		var axis := (points[i + 1] - points[i]).normalized()
 		cord.basis = Basis(Quaternion(Vector3.UP, axis)) if axis.dot(Vector3.UP) > -0.999 else Basis(Vector3.RIGHT, PI)
 
+## The holds of a face, seen from below: a loose one is pale, cracked, and has
+## already let some of itself fall.
+func _stud(mark: String) -> void:
+	if not place.points[mark].has("holds") or not _line.has(mark):
+		return
+	var way: PackedVector3Array = _line[mark]
+	for hold: Array in place.points[mark].holds:
+		var left: float = hold[0] * _length(way)
+		var at := way[0]
+		for i in way.size() - 1:
+			var part := way[i].distance_to(way[i + 1])
+			if left <= part or i == way.size() - 2:
+				at = way[i].lerp(way[i + 1], clampf(left / part, 0.0, 1.0))
+				break
+			left -= part
+		var stone := _piece(self, at + Vector3(0.32, 1.15, -0.30), Vector3(0.34, 0.20, 0.26), "papier" if hold[1] else "pierre", 0.25 if hold[1] else 0.0)
+		stone.rotation.y = 0.6
+		if hold[1]:
+			for i in 3:
+				_piece(self, at + Vector3(0.26 + 0.07 * i, 0.98 - 0.12 * i, -0.28), Vector3(0.05, 0.05, 0.05), "papier", i * 0.8)
+			_piece(self, at + Vector3(0.33, 1.16, -0.165), Vector3(0.02, 0.19, 0.02), "ombre", 0.25)
+
 func open_to(point: Dictionary) -> bool:
 	return point.get("needs", []).all(has_fact) and (not point.has("needs_any") or point.needs_any.any(has_fact))
 
@@ -263,7 +293,7 @@ func _refresh_points() -> void:
 		var point: Dictionary = place.points[mark]
 		var node: Node3D = props[mark]
 		var done: bool = point.has("fact") and has_fact(point.fact)
-		node.visible = not ((point.has("after") and not has_fact(point.after)) or (point.has("unless") and has_fact(point.unless)) or (point.kind == "mark" and not done))
+		node.visible = not ((point.has("after") and not has_fact(point.after)) or (point.has("unless") and has_fact(point.unless)) or (point.kind == "mark" and not done) or (point.get("saved", false) and done and mark != _hoisted))
 		var light := node.get_node_or_null("Temoin") as MeshInstance3D
 		if light:
 			light.material_override = architecture._materials["vert" if done else "ambre"]
@@ -368,6 +398,8 @@ func prompt() -> String:
 		var point: Dictionary = place.points[rope.mark]
 		if rope.blocked:
 			return "Maintenir : %s%s" % [point.block.title, _percent(point.block.get("time", 3.0))]
+		if rope.get("grip", -1) >= 0:
+			return "Maintenir : Éprouver la prise%s     Forcer : continuer sans vérifier" % _percent(PROVE)
 		return "Descendre : S     Remonter : Z     Bloquer : relâcher"
 	if _nearby(func(foe: Menace) -> bool: return foe.can_push(_player.global_position)):
 		return "Repousser, ou reculer"
@@ -466,12 +498,26 @@ func _do(mark: String) -> void:
 		lure = {"at": carte.anchors[mark], "time": 9.0}
 	if point.has("text"):
 		_say(point.text)
+	if point.get("saved", false):
+		_hoist(mark)
 	if point.has("fact"):
 		learn(point.fact)
 	if point.has("calm"):
 		for foe in foes:
 			foe.grace = maxf(foe.grace, point.calm)
 			if foe.hostile(): foe._enter(Menace.State.RETURN)
+
+## Up the shaft when there is one above, else straight onto the stretcher.
+func _hoist(mark: String) -> void:
+	var cell: Vector3i = carte.cells[mark][0]
+	if cell.z == 0 or carte.at(cell + Vector3i(0, 0, -1)) not in ",|-":
+		return
+	_hoisted = mark
+	var lift := create_tween()
+	lift.tween_property(props[mark], "position:y", props[mark].position.y + 14.0, 7.0).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_SINE)
+	lift.tween_callback(func() -> void:
+		_hoisted = ""
+		_refresh_points())
 
 func _measure(mark: String) -> void:
 	var point: Dictionary = place.points[mark]
@@ -519,6 +565,7 @@ func _pressing() -> bool:
 
 func tick(delta: float) -> void:
 	_player.wading = carte.mark_at(_player.global_position) == "~"
+	_sway(delta)
 	if not rope.is_empty():
 		_climb(delta)
 	_hold(delta)
@@ -538,6 +585,19 @@ func tick(delta: float) -> void:
 			var to: Vector3 = _player.global_position - figures[mark].global_position
 			figures[mark].global_rotation.y = lerp_angle(figures[mark].global_rotation.y, atan2(-to.x, -to.z), minf(1.0, delta * 2.5))
 
+## A rope bridge answers to the way it is crossed: walk and it breathes, run
+## and it throws you down.
+func _sway(delta: float) -> void:
+	var on_it: bool = carte.mark_at(_player.global_position) == "-" and rope.is_empty()
+	var before: float = _player.sway
+	_player.sway = clampf(before + delta * ((0.75 if _player.noise > 1.2 else (-0.15 if _player.noise > 0.0 else -0.5)) if on_it else -1.5), 0.0, 1.0)
+	if on_it and before < 0.5 and _player.sway >= 0.5:
+		_say("La passerelle prend votre pas et le rend plus fort. Ralentissez.")
+	if _player.sway >= 1.0:
+		_player.sway = 0.0
+		_player.velocity = Vector3.ZERO
+		_hurt(10.0, "La passerelle vous jette contre les cordes. Au pas, elle vous aurait porté.")
+
 func _hold(delta: float) -> void:
 	var key := ""
 	var time := 0.0
@@ -545,6 +605,9 @@ func _hold(delta: float) -> void:
 		if rope.blocked:
 			key = "rope"
 			time = place.points[rope.mark].block.get("time", 3.0)
+		elif rope.get("grip", -1) >= 0:
+			key = "grip"
+			time = PROVE
 	elif _answerable() and not _player.lamp.visible:
 		key = "person"
 		time = 2.5
@@ -567,6 +630,10 @@ func _hold(delta: float) -> void:
 			_say(place.points[rope.mark].block.get("text", "La voie est libre."))
 			learn(place.points[rope.mark].fact)
 			rope.blocked = false
+		"grip":
+			_proved[_hold_key(rope.grip)] = true
+			_say("Elle bouge. Vous la laissez, et vous trouvez une fissure franche à côté." if place.points[rope.mark].holds[rope.grip][1] else "Elle tient. Vous chargez dessus.")
+			rope.grip = -1
 		"person":
 			var person := _answerable()
 			person.settle()
@@ -597,6 +664,10 @@ func climb(step: float) -> void:
 		var bar: float = point.block.at * rope.length
 		if (before - bar) * (next - bar) <= 0.0 and absf(step) > 0.0:
 			next = bar
+	if point.has("holds"):
+		next = _against_hold(point.holds, before, next)
+		if rope.is_empty():
+			return
 	var way: PackedVector3Array = rope.way
 	var first := way[0].distance_to(way[1])
 	var last: float = rope.length - way[2].distance_to(way[3])
@@ -617,6 +688,37 @@ func climb(step: float) -> void:
 	if (rope.at <= 0.0 and step <= 0.0 and before < first) or (rope.at >= rope.length and step >= 0.0):
 		if before != rope.at or step != 0.0:
 			rope = {}
+
+func _hold_key(index: int) -> String:
+	var mark: String = rope.mark
+	var other: String = place.points[mark].to
+	return "%s%d" % [mark if carte.anchors[mark].y > carte.anchors[other].y else other, index]
+
+## A rock face is climbed hold by hold: each untested one stops the hand. Lean
+## on it anyway and a sound one passes; a loose one comes away.
+func _against_hold(holds: Array, before: float, next: float) -> float:
+	for i in holds.size():
+		var bar: float = holds[i][0] * rope.length
+		if _proved.has(_hold_key(i)) or before == next or (before - bar) * (next - bar) > 0.0:
+			continue
+		var way := signf(next - before)
+		if rope.get("grip", -1) != i:
+			rope.merge({"grip": i, "came": way, "push": 0.0}, true)
+			return bar
+		if way != rope.came:
+			rope.grip = -1
+			return next
+		rope.push += get_physics_process_delta_time()
+		if rope.push < FORCE:
+			return bar
+		rope.grip = -1
+		_proved[_hold_key(i)] = true
+		if not holds[i][1]:
+			return next
+		_proved.erase(_hold_key(i))
+		_hurt(SLIP, "La prise part avec votre main. La corde vous rattrape deux mètres plus bas.")
+		return minf(before + 2.0, rope.length * 0.9) if not rope.is_empty() else before
+	return next
 
 func _lead(delta: float) -> void:
 	var mark: String = _follow.mark
@@ -701,7 +803,7 @@ func _dangers(delta: float) -> void:
 			if entry.phase == 2: shaken.emit(0.25)
 		architecture.veil(data.cells, data.look, entry.phase, sin(entry.clock / limits[entry.phase] * PI) if entry.phase == 2 else 0.5 + 0.5 * sin(entry.clock * 7.0))
 		if entry.phase == 2 and not entry.struck and entry.clock > 0.25 and carte.mark_at(_player.global_position) == data.cells and rope.is_empty():
-			if data.has("shelter") and _sheltered(data.shelter):
+			if (data.has("shelter") and _sheltered(data.shelter)) or (data.get("crouch", false) and _player.crouched):
 				continue
 			entry.struck = true
 			_hurt(data.get("damage", 12.0), data.get("hit", "Le souffle vous renverse."))

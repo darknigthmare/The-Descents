@@ -4,7 +4,7 @@ extends Node3D
 ## never chase and never strike. Each shows, all the time, the rule that beats it.
 ## Values: docs/ENNEMIS_STATISTIQUES.md.
 const Geometry = preload("res://scripts/presentation_geometry.gd")
-const NAMES := {"E02": "LE RÉPONDANT", "E09": "LA CHAMBRE QUI ÉCOUTE", "E10": "LE CHŒUR BAS"}
+const NAMES := {"E02": "LE RÉPONDANT", "E09": "LA CHAMBRE QUI ÉCOUTE", "E10": "LE CHŒUR BAS", "F01": "LA COLONIE", "F02": "LA ROUE"}
 ## E02: length of a call, silence between two, distance at which it is not there.
 const CALL := 8.0
 const BETWEEN := 90.0
@@ -35,6 +35,11 @@ var _clock := 0.0
 var _ears: Array[Node3D] = []
 var _cords := {}
 var _flesh: Array[StandardMaterial3D] = []
+## F01: 0 asleep, 1 in the air. They warn at a third.
+var stir := 0.0
+var flying := 0.0
+var _swarm: MultiMesh
+var _warned := false
 
 func setup(presence: Dictionary, course: Node3D) -> void:
 	kind = presence.id
@@ -45,6 +50,8 @@ func setup(presence: Dictionary, course: Node3D) -> void:
 		"E02": _voice()
 		"E09": _handsets()
 		"E10": _choir()
+		"F01": _colony()
+		"F02": _wheel()
 
 func tick(delta: float, player: CharacterBody3D) -> void:
 	_clock += delta
@@ -52,6 +59,8 @@ func tick(delta: float, player: CharacterBody3D) -> void:
 		"E02": _answer(delta, player)
 		"E09": _listen(delta, player)
 		"E10": _sing(delta)
+		"F01": _roost(delta, player)
+		"F02": _spin(delta)
 
 # --- E02 ------------------------------------------------------------------------
 
@@ -197,3 +206,88 @@ func _sing(delta: float) -> void:
 	# It draws breath before it pushes: the announcement can be seen from anywhere.
 	var breath: float = 1.0 + (0.06 * _course.wave() + 0.012 * sin(_clock * 1.3)) * (0.0 if over else 1.0)
 	_figure.scale = Vector3(breath, 2.0 - breath, breath)
+
+# --- F01, the colony ---------------------------------------------------------------
+
+const BATS := 60
+const FLIGHT := 9.0
+
+## Animals, not a threat: they sleep, and leave when woken. Two folded wings each.
+func _colony() -> void:
+	var skin := SurfaceTool.new()
+	skin.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for side: float in [-1.0, 1.0]:
+		for corner: Vector3 in [Vector3(0, 0, 0.09), Vector3(side * 0.24, 0.03, 0.05), Vector3(0, 0, -0.10), Vector3(side * 0.24, 0.03, 0.05), Vector3(side * 0.17, 0.0, -0.10), Vector3(0, 0, -0.10)]:
+			skin.add_vertex(corner)
+	skin.generate_normals()
+	_swarm = MultiMesh.new()
+	_swarm.transform_format = MultiMesh.TRANSFORM_3D
+	_swarm.mesh = skin.commit()
+	_swarm.instance_count = BATS
+	var node := MultiMeshInstance3D.new()
+	node.multimesh = _swarm
+	var fur := StandardMaterial3D.new()
+	fur.albedo_color = Color("2b211d")
+	fur.roughness = 1.0
+	fur.cull_mode = BaseMaterial3D.CULL_DISABLED
+	node.material_override = fur
+	node.custom_aabb = AABB(Vector3(-9, -4, -9), Vector3(18, 9, 18))
+	add_child(node)
+	position = _course.carte.anchors[data.at] + Vector3.UP * (minf(_course.architecture.height_of(0), 3.6) - 0.35)
+	_pose_colony()
+
+func _roost(delta: float, player: CharacterBody3D) -> void:
+	var to: Vector3 = global_position - player.camera.global_position
+	var near := Vector2(to.x, to.z).length()
+	if flying > 0.0:
+		flying -= delta
+		# In the middle of them nobody keeps a light on.
+		if near < 6.0 and flying > FLIGHT - 5.0:
+			player.lamp.visible = false
+		if flying <= 0.0:
+			stir = 0.0
+			_warned = false
+	else:
+		var lit: bool = player.lamp.visible and near < 10.0 and (-player.camera.global_basis.z).angle_to(to) < deg_to_rad(30.0)
+		var loud: bool = player.noise > 1.2 and near < 8.0
+		stir = move_toward(stir, 1.0 if lit or loud else 0.0, delta * (0.55 if lit or loud else 0.3))
+		if stir > 0.33 and not _warned:
+			_warned = true
+			_course.notice.emit("Au-dessus, le plafond bruisse. Baissez la lampe, marchez.")
+		elif stir <= 0.0:
+			_warned = false
+		if stir >= 1.0:
+			flying = FLIGHT
+			if near < 7.0:
+				_course._hurt(4.0, "Le plafond entier se décroche. Des ailes partout, puis plus de lumière.")
+	_pose_colony()
+
+func _pose_colony() -> void:
+	var out := sin(clampf(flying / FLIGHT, 0.0, 1.0) * PI)
+	for i in BATS:
+		var angle := i * 2.399
+		var spread := 0.12 * sqrt(float(i)) * 1.6
+		var hung := Vector3(cos(angle) * spread, sin(i * 1.7) * 0.06, sin(angle) * spread)
+		var turn := _clock * (2.6 + 0.02 * i) + angle
+		var loose := Vector3(cos(turn) * (2.0 + 0.07 * i), -0.9 + sin(_clock * 3.1 + i) * 0.7, sin(turn) * (2.0 + 0.05 * i))
+		var asleep := Basis.from_euler(Vector3(-PI * 0.5, angle, 0)) * Basis.from_scale(Vector3(0.45, 1, 1))
+		var beat := 1.0 - 0.6 * absf(sin(_clock * 21.0 + i))
+		var awake := Basis(Vector3.UP, -turn) * Basis.from_scale(Vector3(beat, 1, 1))
+		var shiver := Vector3(sin(_clock * 31.0 + i), 0, cos(_clock * 27.0 + i)) * 0.015 * stir
+		_swarm.set_instance_transform(i, Transform3D(awake if out > 0.05 else asleep, hung.lerp(loose, minf(1.0, out * 1.6)) + shiver))
+
+# --- F02, the wheel ----------------------------------------------------------------
+
+## Six pushes, then six seconds of rest: what shook the mountain, in plain sight.
+func _wheel() -> void:
+	_figure = _course.architecture.get_node("Repere_rotor").find_child("Wheel", true, false)
+
+func _spin(delta: float) -> void:
+	var push := 0.0
+	for entry in _course._hazards:
+		if entry.data.look == "secousse":
+			push = [0.12, 0.45, 1.0][entry.phase]
+	_lit = move_toward(_lit, 0.0 if _course.has_fact(data.stop) else push, delta * 0.5)
+	var hub := Vector3(0, 1.7, 0)
+	_hidden += delta * _lit * 3.2
+	_figure.transform = Transform3D(Basis(Vector3.BACK, _hidden), hub - Basis(Vector3.BACK, _hidden) * hub)

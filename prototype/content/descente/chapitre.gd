@@ -9,10 +9,16 @@ const Dimensions = preload("res://scripts/tower_dimensions.gd")
 var state := {}
 ## The way down chosen at the refuge decides which door of the 14 opens.
 var by_service := false
+## What the mountain says otherwise: where it starts and the words around it.
+var start_place := "A14"
+var banner := "OPÉRATION ORPHÉE"
+var leave_text := "Retour au bilan du 17"
+var stay_text := "Regarder l’île encore un moment"
 var _page := ""
 var _status: Label
 var _alert: Label
 var _shake := 0.0
+var _swing := 0.0
 var _resume := false
 
 func _init() -> void:
@@ -22,7 +28,7 @@ func _init() -> void:
 func _ready() -> void:
 	checkpoint_path = record.path_for(campaign_key)
 	checkpoint = record.load_checkpoint(checkpoint_path)
-	state = checkpoint.duplicate(true) if not checkpoint.is_empty() else record.initial()
+	state = checkpoint.duplicate(true) if not checkpoint.is_empty() else record.initial(start_place)
 	super()
 	ui.more_hints = ["       C   Se baisser       Maj   Courir       R   Radio", "       B   Se baisser       L3   Courir       Croix haut   Radio"]
 	ui.show_controls(ui.pad_active)
@@ -109,7 +115,7 @@ func _save_checkpoint() -> void:
 func _brief() -> void:
 	_menu_mode("brief")
 	var place := Places.get_place(state.place)
-	ui.panel(place.title, "OPÉRATION ORPHÉE     /     %s" % place.group.to_upper(), 560)
+	ui.panel(place.title, "%s     /     %s" % [banner, place.group.to_upper()], 560)
 	for line: String in place.intro:
 		ui.paragraph(line)
 	if not checkpoint.is_empty() and checkpoint.visited.is_empty() == false and not _resume:
@@ -135,7 +141,7 @@ func can_climb_back() -> bool:
 func _ways_out() -> void:
 	if embedded:
 		if can_climb_back(): ui.button("Remonter au refuge du 15", "level_15")
-		ui.button("Retour au bilan du 17", "return")
+		ui.button(leave_text, "return")
 	else:
 		ui.button("Quitter le chapitre", "return")
 
@@ -166,7 +172,7 @@ func _setting(key: String, value: Variant) -> void:
 
 func _notes() -> void:
 	_menu_mode("recording")
-	ui.panel("Carnet des preuves", "%d SUR %d" % [Places.proofs(state.facts), Places.proofs_total()], 640)
+	ui.panel("Carnet des preuves", "%d SUR %d" % [Places.proofs(state.facts), Places.proofs_total(start_place)], 640)
 	for id: String in Places.places():
 		for point: Dictionary in Places.get_place(id).points.values():
 			if point.get("proof", false) and Places.fact(id, point.fact) in state.facts:
@@ -207,11 +213,11 @@ func _report() -> void:
 	var ending: String = Places.ending(state.facts)
 	state.ending = ending
 	_save_checkpoint()
-	ui.panel(Places.ENDINGS[ending], "OPÉRATION ORPHÉE     /     ÉPILOGUE", 640)
+	ui.panel(Places.ENDINGS[ending], banner + "     /     ÉPILOGUE", 640)
 	for line in Places.epilogue(ending, state.facts, campaign_record):
 		ui.paragraph(line)
-	ui.button("Regarder l’île encore un moment", "play", true)
-	ui.button("Retour au bilan du 17" if embedded else "Quitter le chapitre", "return")
+	ui.button(stay_text, "play", true)
+	ui.button(leave_text if embedded else "Quitter le chapitre", "return")
 
 func _action(chosen: String) -> void:
 	if chosen.begins_with("option_"):
@@ -237,12 +243,18 @@ func _physics_process(delta: float) -> void:
 	_shake = move_toward(_shake, 0.0, delta * 1.8)
 	player.camera.h_offset = sin(notice_time * 91.0 + _shake * 40.0) * 0.05 * _shake
 	player.camera.v_offset = cos(_shake * 53.0) * 0.04 * _shake
+	_swing += delta * 3.4
+	player.camera.rotation.z = 0.0 if comfort.reduced_motion else sin(_swing) * 0.07 * player.sway
+	var snow: Node3D = architecture.get_node_or_null("Neige")
+	if snow: snow.position = player.position + Vector3.UP * 5.0
 
 func _refresh() -> void:
 	super()
 	if not is_instance_valid(_status):
 		return
-	_status.text = "ÉTAT %d %%     RADIO %s     %d PREUVES" % [ceili(player.health), "ALLUMÉE" if player.radio else "COUPÉE", Places.proofs(state.facts)]
+	var reach: String = Places.get_place(state.place).get("radio", "")
+	var radio := "COUPÉE" if not player.radio else ("ALLUMÉE" if reach.is_empty() or mission.has_fact(reach) else "SANS RELAIS")
+	_status.text = "ÉTAT %d %%     RADIO %s     %d PREUVES" % [ceili(player.health), radio, Places.proofs(state.facts)]
 	_alert.text = mission.danger()
 
 func _input(event: InputEvent) -> void:

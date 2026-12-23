@@ -17,10 +17,10 @@ func _draw() -> void:
 	var layer := maxi(carte.cell_at(player.position).z, 0)
 	for rect: Rect2i in carte.rectangles(layer, func(mark: String, _c: Vector3i) -> bool: return mark in "#%W[]" and not (mark in "[]" and carte.walkable(mark)), 99):
 		_fill(rect, Color("78908c"))
-	for pair: Array in [["~", "2b5663"], ["=", "5b6c50"], ["_", "6b5a3c"], [",|", "05090b"]]:
+	for pair: Array in [["~", "2b5663"], ["=", "5b6c50"], ["-", "8a6a3c"], ["_", "6b5a3c"], [",|", "05090b"]]:
 		for rect: Rect2i in carte.rectangles(layer, func(mark: String, _c: Vector3i) -> bool: return mark in pair[0], 99):
 			_fill(rect, Color(pair[1]))
-	for rect: Rect2i in carte.rectangles(layer, func(mark: String, _c: Vector3i) -> bool: return mark not in " #%W[]~=_,|" and not carte.FLAT.contains(mark) and not carte.is_furniture(mark) and mark not in "on", 99):
+	for rect: Rect2i in carte.rectangles(layer, func(mark: String, _c: Vector3i) -> bool: return mark not in " #%W[]~=_,|-" and not carte.FLAT.contains(mark) and not carte.is_furniture(mark) and mark not in "on", 99):
 		_fill(rect, Color("20353b"))
 	for rect: Rect2i in carte.rectangles(layer, func(mark: String, _c: Vector3i) -> bool: return carte.FLAT.contains(mark), 99):
 		_fill(rect, Color("20353b"))

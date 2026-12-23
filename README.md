@@ -18,6 +18,14 @@ La mission se déroule dans les pièces endommagées, du toit A31 jusqu’au pal
 
 Quarante lieux s’ouvrent sous le refuge du 15 : bureaux qui changent hors de vue, clinique, Hespérie, bains anciens, bunker et seuil. Quatre fins dépendent des preuves et des choix. [Commandes, lieux et limites](docs/DESCENTE_A14_SORTIE.md).
 
+## En développement · Mountain Hole
+
+![La roue de la station oubliée, au fond du puits](docs/Nacre/montagne/roue.webp)
+
+Une seconde intervention s’ouvre depuis le menu : six lieux de montagne et de grotte, une passerelle qui se balance, une paroi à éprouver prise par prise, trois fins. Sa sauvegarde est à part. [Lieux, gestes et limites](docs/MOUNTAIN_HOLE.md).
+
+Les options mesurent aussi la [fluidité du jeu sur votre machine](docs/FLUIDITE.md).
+
 ## En développement · La mer de Nacre
 
 ![Hauts-fonds, plage et chapelle du cap ouest](docs/Nacre/mer/apres-shore_sunny.webp)

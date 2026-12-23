@@ -5,6 +5,8 @@ signal start_requested(seed_value: int)
 signal continue_requested
 signal prologue_requested
 signal comparison_requested
+signal mountain_requested
+signal bench_requested
 signal replay_requested
 signal help_requested
 signal setting_changed(setting: String, value: Variant)
@@ -22,6 +24,8 @@ const TEAL: Color = Color("7caeb5")
 const MAIN_DESIGN_SIZE := Vector2(1440, 900)
 
 var start_button: Button
+var mountain_button: Button
+var bench_button: Button
 var comparison_button: Button
 var continue_button: Button
 var seed_input: SpinBox
@@ -162,6 +166,9 @@ func _build_main() -> void:
 	actions.add_child(continue_button)
 	start_button = _button("NOUVELLE INTERVENTION",func(): _open_modal(new_panel),true)
 	actions.add_child(start_button)
+	mountain_button = _button("MOUNTAIN HOLE",func(): mountain_requested.emit())
+	mountain_button.tooltip_text = "Un autre massif, la même nuit. Intervention indépendante, avec sa propre sauvegarde."
+	actions.add_child(mountain_button)
 	actions.add_child(_button("DOSSIER DE MISSION",func(): _open_modal(dossier)))
 	actions.add_child(_button("OPTIONS",func(): _open_modal(options)))
 	actions.add_child(_button("REVOIR L’INTRODUCTION",func(): prologue_requested.emit()))
@@ -260,6 +267,10 @@ func _build_options() -> void:
 	_add_toggle(settings_col, "reduced_motion", "Réduire les mouvements de caméra")
 	_add_toggle(settings_col, "flashes", "Activer les éclairs lumineux")
 	_add_toggle(settings_col, "volumetric_clouds", "Nuages volumétriques (couper si l’image ralentit)")
+	_add_slider(settings_col, "render_scale", "Finesse de l’image (baisser si l’image ralentit)")
+	bench_button = _button("MESURER LA FLUIDITÉ", func(): bench_requested.emit())
+	bench_button.tooltip_text = "Une minute de mesure sur votre machine, puis un conseil et un rapport à copier."
+	settings_col.add_child(bench_button)
 	_add_toggle(settings_col, "startup_intro", "Afficher l’introduction au lancement")
 	var detail: Label = _label("Les sous-titres restent affichés. Toutes les introductions peuvent être passées.\nLe champ de vision règle le regard en jeu et le dernier raccord mobile de l’arrivée.\nMouvements réduits : plans fixes et pluie en voile, sans traînées mobiles.\nLe regard inversé s’applique à la souris et aux flèches. Les éclairs sont facultatifs.", 16, MUTED)
 	detail.add_theme_constant_override("line_spacing", 5)
@@ -341,7 +352,7 @@ func _add_slider(parent: VBoxContainer, key: String, title: String) -> void:
 
 func _update_value_label(key: String, value: float) -> void:
 	match key:
-		"master_volume":
+		"master_volume", "render_scale":
 			value_labels[key].text = "%d %%" % roundi(value * 100.0)
 		"mouse_sensitivity":
 			value_labels[key].text = "× %.2f" % value
@@ -356,6 +367,8 @@ func _reset_settings() -> void:
 func open_settings_from_pause() -> void:
 	close_modals(false)
 	standalone_settings = true
+	# The bench needs the menu's own world: not during a mission.
+	bench_button.hide()
 	z_index = 20
 	enter_time = 1.0
 	modulate.a = 1.0
@@ -433,6 +446,7 @@ func close_modals(focus: bool = true) -> void:
 		panel.hide()
 	if standalone_settings:
 		standalone_settings = false
+		bench_button.show()
 		z_index = 0
 		hide()
 		if focus:

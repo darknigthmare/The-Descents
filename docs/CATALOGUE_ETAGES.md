@@ -12,7 +12,7 @@ Ce catalogue développe les lieux de la [Bible du jeu](BIBLE_DU_JEU.md). Chaque 
 
 **Continuation 0.12 :** A22 Galerie, A21 Cuisines et A20 Refuge deviennent jouables après le bilan du 23. Trois escortes individuelles rejoignent les places du refuge 20 ; le volet, le circuit du réchauffeur, la couverture et le relais ont des actions contextuelles. Le [supplément A22–A20](CONTINUATION_A22_A20_V0.12.md) distingue cette tranche des variantes de campagne. Le Retranché du prototype est installé au 22, sans combat ; le premier ennemi E11 prévu au 21 reste une cible de production.
 
-Les étages 19 à 1, la traversée d’Hespérie, les sous-sols, le seuil 666, les secteurs infernaux et Mountain Hole restent conçus pour la campagne. Les variantes, personnes et incidents supplémentaires décrits dans leurs fiches ne sont pas des acteurs déjà intégrés au prototype. Les figures et décors de la continuation restent procéduraux.
+Les étages 19 à 1, la traversée d’Hespérie, les sous-sols, le seuil 666, les secteurs infernaux et Mountain Hole étaient alors conçus pour la campagne. Tous sont jouables depuis décembre 2026 : voir [la descente](DESCENTE_A14_SORTIE.md) et [Mountain Hole](MOUNTAIN_HOLE.md). Les variantes, personnes et incidents supplémentaires décrits dans leurs fiches ne sont pas des acteurs déjà intégrés au prototype. Les figures et décors de la continuation restent procéduraux.
 
 ## 1 Règles communes de variation
 
@@ -649,7 +649,7 @@ Le joueur retrouve une météo améliorée, sans effacer les dégâts. Une arriv
 
 ## 11 Extension Mountain Hole
 
-Cette extension est une piste distincte. Elle ne fait partie ni du prototype ni du chemin critique de la campagne de Nacre.
+Cette extension est une piste distincte. Elle ne fait pas partie du chemin critique de la campagne de Nacre. Ses six zones sont [jouables en première version](MOUNTAIN_HOLE.md).
 
 | Zone | Scène et actions | Variations | Invariant |
 |---|---|---|---|

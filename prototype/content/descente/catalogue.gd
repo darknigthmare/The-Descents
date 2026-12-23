@@ -4,9 +4,10 @@ extends RefCounted
 const GROUPS := [
 	preload("res://content/descente/lieux/aube.gd"), preload("res://content/descente/lieux/hesperie.gd"),
 	preload("res://content/descente/lieux/souterrains.gd"), preload("res://content/descente/lieux/bunker.gd"),
-	preload("res://content/descente/lieux/enfer.gd")]
+	preload("res://content/descente/lieux/enfer.gd"), preload("res://content/descente/lieux/montagne.gd")]
 const ENDINGS := {
-	"jour": "Le jour revient", "remontent": "Ceux qui remontent", "porte": "La porte fermée", "voix": "Une voix de plus"}
+	"jour": "Le jour revient", "remontent": "Ceux qui remontent", "porte": "La porte fermée", "voix": "Une voix de plus",
+	"cordee": "La cordée au complet", "silence": "La montagne se tait", "scelles": "Sous scellés"}
 ## Independent proofs needed before an inquiry can no longer be buried.
 const ENOUGH := 8
 static var _places := {}
@@ -17,6 +18,17 @@ static func places() -> Dictionary:
 		for group: GDScript in GROUPS:
 			_places.merge(group.PLACES)
 	return _places
+
+## The places of the campaign a place belongs to: Nacre, or the mountain.
+static func campaign(id: String) -> Dictionary:
+	var result := {}
+	for other: String in places():
+		if on_mountain(other) == on_mountain(id):
+			result[other] = places()[other]
+	return result
+
+static func on_mountain(id: String) -> bool:
+	return id.begins_with("M0")
 
 static func has(id: String) -> bool:
 	return places().has(id)
@@ -57,21 +69,28 @@ static func proofs(facts: Array) -> int:
 			count += int(point.get("proof", false) and fact(id, point.fact) in facts)
 	return count
 
-static func proofs_total() -> int:
-	return proofs(all_facts().keys())
+static func proofs_total(id := "A14") -> int:
+	return proofs(facts_in(id))
 
-## People handed over to a relay below the 15.
+static func facts_in(id: String) -> Array:
+	return all_facts().keys().filter(func(name: String) -> bool: return on_mountain(name) == on_mountain(id))
+
+## People handed over to a relay, or hoisted from where they lay.
 static func people(facts: Array) -> Array[String]:
 	var result: Array[String] = []
 	for id: String in places():
 		for point: Dictionary in places()[id].points.values():
-			if point.kind == "escort" and fact(id, point.fact) in facts:
+			if (point.kind == "escort" or point.get("saved", false)) and fact(id, point.fact) in facts:
 				result.append(point.who)
 	return result
 
 ## Holding the door from inside or giving the network to Sorel are choices the
 ## player was told about; the other two depend on what was brought back.
 static func ending(facts: Array) -> String:
+	if "M06.tourne" in facts:
+		return "scelles"
+	if "M06.arret" in facts:
+		return "cordee" if people(facts).size() == people(facts_in("M01")).size() and proofs(facts) == proofs_total("M01") else "silence"
 	if "I04.tenir" in facts:
 		return "porte"
 	if "B06.livre" in facts and "I04.maintenu" in facts:
@@ -87,6 +106,8 @@ static func epilogue(chosen: String, facts: Array, upstairs: Dictionary) -> Arra
 	var named := "%s dans les étages hauts, %s plus bas" % [_count(above, "personne secourue", "Personne de secouru"), _count(found.size(), "personne confiée à un relais", "personne")]
 	var shown := proofs(facts)
 	var lines: Array[String] = []
+	if chosen in ["cordee", "silence", "scelles"]:
+		return _mountain(chosen, found, shown)
 	match chosen:
 		"jour":
 			lines.append("Le jour se lève sur une mer plate. Le canot de Varga vient jusqu’au bord ; Alma est debout à l’avant, une main dans celle de Farida, et compte les vagues.")
@@ -107,6 +128,22 @@ static func epilogue(chosen: String, facts: Array, upstairs: Dictionary) -> Arra
 	lines.append("%s.%s" % [named, " Dont %s." % ", ".join(found) if not found.is_empty() else ""])
 	if "S06.secouriste" in facts or "A06.equipe" in facts:
 		lines.append("Au registre du toit, l’équipe %s n’est plus portée disparue." % ("Relais" if "A06.equipe" in facts else "Bravo") + (" Tomas, de Bravo, non plus." if "A06.equipe" in facts and "S06.secouriste" in facts else ""))
+	return lines
+
+static func _mountain(chosen: String, found: Array[String], shown: int) -> Array[String]:
+	var lines: Array[String] = []
+	match chosen:
+		"cordee":
+			lines.append("Le treuil vous sort dans une lumière si blanche qu’il faut fermer les yeux. Maud compte à voix haute. Elle recommence, et le compte est bon.")
+			lines.append("La commande est cassée, le dossier est complet. Aline Keller garde le tracé de 1987 plié dans sa poche, et ne le donne qu’au juge.")
+		"silence":
+			lines.append("La montagne ne gronde plus. Le trou restera sur les cartes, avec une date et sans explication.")
+			lines.append("Maud a laissé une tente, un thermos et un relais allumé au bord. Au cas où.")
+		"scelles":
+			lines.append("Trois freins, trois scellés, un gendarme qui s’ennuie. La roue n’a pas bougé depuis.")
+			lines.append("Un ingénieur est venu la voir. Il a demandé pourquoi elle était tiède.")
+	lines.append("%s. Pièces ramenées : %d sur %d." % ["Remontés : " + ", ".join(found) if not found.is_empty() else "Personne n’est remonté avec vous", shown, proofs_total("M01")])
+	lines.append("Au camp, la radio longue distance crache des mots hachés : une île, deux tours, la même heure. Personne ici ne sait encore comment cela finit.")
 	return lines
 
 static func _count(number: int, one: String, none: String) -> String:

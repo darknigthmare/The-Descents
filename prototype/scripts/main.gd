@@ -140,6 +140,7 @@ func _ready() -> void:
 	sound_enabled = sound_enabled and bool(preferences["audio"])
 	AudioServer.set_bus_mute(0,not sound_enabled)
 	_apply_master_volume()
+	get_tree().root.scaling_3d_scale = float(preferences["render_scale"])
 	_make_audio()
 	hud = HUD.new()
 	add_child(hud)
@@ -155,6 +156,8 @@ func _ready() -> void:
 	hud.replay_intro_requested.connect(_start_studio_intro)
 	hud.menu.prologue_requested.connect(_replay_deployment)
 	hud.menu.comparison_requested.connect(_open_comparison)
+	hud.menu.mountain_requested.connect(_open_mountain)
+	hud.menu.bench_requested.connect(_open_bench)
 	hud.cinematic_skip_requested.connect(_skip_cinematic)
 	hud.epilogue_replay_requested.connect(_replay_epilogue)
 	hud.descent_requested.connect(_begin_continuation)
@@ -168,6 +171,25 @@ func _ready() -> void:
 		_start_studio_intro()
 	else:
 		_prepare_menu()
+
+func _open_mountain() -> void:
+	if not started and not boot_playing:
+		preload("res://content/a16/campaign_bridge.gd").open_mountain(hud, hud.menu.mountain_button)
+
+## The bench borrows the menu's world and gives it back as it was.
+func _open_bench() -> void:
+	if started or boot_playing or is_instance_valid(comparison):
+		return
+	hud.menu.hide()
+	comparison = preload("res://scripts/banc.gd").new()
+	comparison.setup(self)
+	comparison.closed.connect(func():
+		comparison.queue_free()
+		comparison = null
+		hud.menu.show()
+		hud.menu.bench_button.grab_focus()
+	, CONNECT_ONE_SHOT)
+	hud.root.add_child(comparison)
 
 func _open_comparison() -> void:
 	if started or boot_playing or is_instance_valid(comparison) or not hud.menu.is_visible_in_tree() or hud.menu.has_modal() or hud.help_panel.visible:
@@ -755,6 +777,9 @@ func _unhandled_input(event: InputEvent) -> void:
 func _process(delta: float) -> void:
 	if paused or is_instance_valid(comparison):
 		return
+	if is_instance_valid(world):
+		var playing: bool = started and not completed and not boot_playing and not arrival_playing and not epilogue_playing and is_instance_valid(player)
+		world.show_floors_near(player.nearest_floor() if playing else 0)
 	if epilogue_playing:
 		_process_epilogue(delta)
 		return
@@ -2333,6 +2358,7 @@ func _setting_changed(setting: String, value: Variant) -> void:
 	reduced_motion = bool(preferences["reduced_motion"])
 	flashes_enabled = bool(preferences["flashes"])
 	sound_enabled = bool(preferences["audio"])
+	get_tree().root.scaling_3d_scale = float(preferences["render_scale"])
 	if is_instance_valid(player):
 		player.apply_comfort(preferences)
 	if is_instance_valid(world):

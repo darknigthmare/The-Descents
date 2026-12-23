@@ -7,6 +7,7 @@ const Store = preload("res://scripts/save_store.gd")
 const REFUGE = preload("res://content/a15/chapitre.gd")
 const REFUGE_RECORD = preload("res://content/a15/pointage.gd")
 const DESCENT = preload("res://content/descente/chapitre.gd")
+const MOUNTAIN = preload("res://content/descente/montagne.gd")
 const BUTTON_NAME := &"DescendreAu16"
 const OVERLAY_NAME := &"ChapitreSportsA16"
 
@@ -18,6 +19,7 @@ var previous_visibility: bool
 var view: SubViewport
 var chapter: Node
 var closing := false
+var drawing := false
 
 static func attach(hud: CanvasLayer) -> void:
 	var panel: Control = hud.get("end_panel")
@@ -67,6 +69,14 @@ static func _open(hud: CanvasLayer, button: Button) -> void:
 		instance.free()
 		push_error("Le chapitre A16 ne fournit pas son point de retour.")
 		return
+	_show(hud, button, instance)
+
+## Mountain Hole, from the main menu: same viewport, another record.
+static func open_mountain(hud: CanvasLayer, button: Button) -> void:
+	if not hud.get_tree().root.has_node(NodePath(OVERLAY_NAME)):
+		_show(hud, button, MOUNTAIN.new())
+
+static func _show(hud: CanvasLayer, button: Button, instance: Node) -> void:
 	var overlay := new()
 	overlay.name = OVERLAY_NAME
 	overlay.layer = 100
@@ -75,7 +85,9 @@ static func _open(hud: CanvasLayer, button: Button) -> void:
 	overlay.return_button = button
 	overlay.chapter = instance
 	overlay._equip(instance)
-	window.add_child(overlay)
+	if instance is MOUNTAIN:
+		instance.campaign_key = MOUNTAIN.KEY
+	hud.get_tree().root.add_child(overlay)
 
 func _equip(instance: Node) -> void:
 	instance.embedded = true
@@ -130,6 +142,9 @@ func _ready() -> void:
 	previous_visibility = campaign_hud.visible
 	campaign_hud.hide()
 	campaign.process_mode = Node.PROCESS_MODE_DISABLED
+	# The tower above keeps its state but is no longer drawn behind the chapter.
+	drawing = get_tree().root.disable_3d
+	get_tree().root.disable_3d = true
 	var container := SubViewportContainer.new()
 	container.name = "Ecran"
 	container.stretch = true
@@ -142,6 +157,7 @@ func _ready() -> void:
 	view.world_3d = World3D.new()
 	view.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	view.audio_listener_enable_3d = true
+	view.scaling_3d_scale = get_tree().root.scaling_3d_scale
 	container.add_child(view)
 	container.grab_focus()
 	# If the host is closed by another system, release this secondary viewport.
@@ -150,6 +166,8 @@ func _ready() -> void:
 
 func _on_host_exit() -> void:
 	closing = true
+	# Closing the game: this node may already be out of the tree.
+	(Engine.get_main_loop() as SceneTree).root.disable_3d = drawing
 	queue_free()
 
 func _on_return() -> void:
@@ -165,10 +183,12 @@ func _close() -> void:
 	# current camera must not be able to override the restored state.
 	if is_instance_valid(chapter):
 		_keep_weather()
+		view.remove_child(chapter)
 		chapter.free()
 	if is_instance_valid(campaign) and campaign.is_inside_tree():
 		campaign.tree_exiting.disconnect(_on_host_exit)
 		campaign.process_mode = previous_mode
+		get_tree().root.disable_3d = drawing
 		campaign_hud.visible = previous_visibility
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 		if return_button.is_visible_in_tree():

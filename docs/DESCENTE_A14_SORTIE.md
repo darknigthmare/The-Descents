@@ -94,14 +94,14 @@ Chaque lieu est un dessin en texte dans `prototype/content/descente/lieux/`. Le 
 | `menace.gd` | Règles des menaces, valeurs de la [fiche des ennemis](ENNEMIS_STATISTIQUES.md) |
 | `catalogue.gd`, `pointage.gd` | Faits, preuves, fins, sauvegarde |
 
-Les créatures, la voiture et les palmiers viennent de `tools/build_creatures.py`. Les 89 répliques parlées viennent de `tools/build_voices.py` : une même voix de synthèse, recomposée pour chaque personne. Un fichier porte l’empreinte de son texte, donc une phrase modifiée reste muette jusqu’au nouvel enregistrement.
+Les créatures, la voiture et les palmiers viennent de `tools/build_creatures.py`. Les 107 répliques parlées viennent de `tools/build_voices.py` : une même voix de synthèse, recomposée pour chaque personne. Un fichier porte l’empreinte de son texte, donc une phrase modifiée reste muette jusqu’au nouvel enregistrement.
 
 Vérifications : `test_descente_lieux` résout les dessins, `test_descente_marche` parcourt chaque lieu avec le vrai corps du joueur, `test_descente_partie` joue du 14 aux quatre fins, `test_descente_menaces` éprouve les menaces et les dangers, `test_voix` contrôle les enregistrements.
 
 ## Limites connues
 
 - Personne n’a encore joué cette descente à la main d’un bout à l’autre. Rythme, lisibilité et difficulté restent à régler en jeu.
-- Les lieux partagent un même jeu de murs et de mobilier : ils sont habillés par thème, sans décor propre à chaque pièce.
+- Les lieux partagent un même jeu de murs et de mobilier : ils sont habillés par thème. Cinq ont un décor propre : clinique, salon d’Hespérie, bassin, 666 et nœud I04.
 - Les personnages ont des gestes simples. Les menaces ont une silhouette modelée par programme, sans animation capturée.
 - Hespérie s’ouvre depuis le 6 et reste facultative, comme la fiche le prévoit.
-- L’extension Mountain Hole reste hors de la campagne principale. Elle n’est pas construite.
+- L’extension Mountain Hole reste hors de la campagne principale. Elle se joue à part : [Mountain Hole](MOUNTAIN_HOLE.md).

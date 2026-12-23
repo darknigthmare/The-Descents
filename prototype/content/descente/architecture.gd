@@ -90,6 +90,7 @@ func _finishes() -> void:
 		_rock.set_shader_parameter("surface", _library.get_surface("salt_concrete").albedo_texture)
 		_rock.set_shader_parameter("tint", Color(mood.rock))
 		_rock.set_shader_parameter("wet", mood.wet)
+		_rock.set_shader_parameter("snow", mood.get("snow", 0.0))
 		_rock.set_shader_parameter("ember", Color(mood.get("ember", "000000")))
 		for key: String in ["floor", "wall", "ceil", "roche"]:
 			_materials[key] = _rock
@@ -138,9 +139,10 @@ func _light() -> void:
 	var env := Environment.new()
 	env.background_mode = Environment.BG_COLOR
 	env.background_color = Color("05070a")
-	if mood.get("sky", false):
+	var alpine: bool = mood.get("sky") is String
+	if mood.has("sky"):
 		var burning := ShaderMaterial.new()
-		burning.shader = preload("res://content/descente/enfer_ciel.gdshader")
+		burning.shader = preload("res://content/descente/montagne_ciel.gdshader") if alpine else preload("res://content/descente/enfer_ciel.gdshader")
 		env.sky = Sky.new()
 		env.sky.sky_material = burning
 		env.background_mode = Environment.BG_SKY
@@ -157,14 +159,49 @@ func _light() -> void:
 	var node := WorldEnvironment.new()
 	node.environment = env
 	exterior.add_child(node)
-	if mood.get("sky", false):
+	if mood.has("sky"):
 		var furnace := DirectionalLight3D.new()
 		furnace.rotation_degrees = Vector3(-24, 205, 0)
 		furnace.light_color = Color("ffb48a")
 		furnace.light_energy = 0.85
 		furnace.shadow_enabled = true
 		furnace.directional_shadow_max_distance = 45.0
+		furnace.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
 		add_child(furnace)
+		if alpine:
+			furnace.rotation_degrees = Vector3(-32, 148, 0)
+			furnace.light_color = Color("ffe6c8")
+			furnace.light_energy = 1.05
+			_snowfall()
+
+## Flakes around whoever walks; the course moves the emitter with the player.
+func _snowfall() -> void:
+	var flakes := CPUParticles3D.new()
+	flakes.name = "Neige"
+	flakes.amount = 420
+	flakes.lifetime = 5.0
+	flakes.preprocess = 5.0
+	flakes.local_coords = false
+	flakes.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+	flakes.emission_box_extents = Vector3(13, 1.0, 13)
+	flakes.direction = Vector3(1, -0.7, 0.3)
+	flakes.spread = 14.0
+	flakes.gravity = Vector3(0.5, -0.5, 0.1)
+	flakes.initial_velocity_min = 1.4
+	flakes.initial_velocity_max = 2.6
+	flakes.scale_amount_min = 0.5
+	flakes.scale_amount_max = 1.3
+	var flake := QuadMesh.new()
+	flake.size = Vector2(0.035, 0.035)
+	var white := StandardMaterial3D.new()
+	white.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	white.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+	white.albedo_color = Color(0.93, 0.96, 1.0)
+	flake.material = white
+	flakes.mesh = flake
+	flakes.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	flakes.position = arrival + Vector3.UP * 5.0
+	add_child(flakes)
 
 ## The island, both towers and the weather, seen from the right height.
 func _view(data: Dictionary) -> void:
@@ -232,7 +269,7 @@ func _storey(index: int) -> void:
 	var roofed: bool = index > 0 or not mood.get("open", false)
 	var natural := is_instance_valid(_rock)
 	# Floors: a hidden slab under rock, tiles elsewhere.
-	for rect in carte.rectangles(index, func(mark: String, _c: Vector3i) -> bool: return mark not in Carte.PITS and mark != "="):
+	for rect in carte.rectangles(index, func(mark: String, _c: Vector3i) -> bool: return mark not in Carte.PITS and mark not in "=-"):
 		var box: Array[Vector3] = carte.rect_box(rect, index, -0.3, 0.0)
 		if natural: _collide(box[0], box[1])
 		else: _box(box[0], box[1], "floor", true)
@@ -243,6 +280,8 @@ func _storey(index: int) -> void:
 			_box(box[0] + Vector3(-box[1].x * 0.5 + 0.07 + i * 0.15, 0, 0), Vector3(0.035, 0.08, box[1].z), "acier")
 		for side: float in [-1.0, 1.0]:
 			_box(box[0] + Vector3(0, -0.06, side * (box[1].z * 0.5 - 0.05)), Vector3(box[1].x, 0.16, 0.08), "trim")
+	for cell: Vector3i in carte.cells.get("-", []):
+		if cell.z == index: _bridge(cell)
 	if roofed and not natural:
 		for rect in carte.rectangles(index, func(mark: String, c: Vector3i) -> bool: return mark != " " and not (index > 0 and carte.at(Vector3i(c.x, c.y, index - 1)) in ",|")):
 			var box: Array[Vector3] = carte.rect_box(rect, index, tall, tall + 0.12)
@@ -285,9 +324,25 @@ func _storey(index: int) -> void:
 						_box(at + Vector3(0, 0.008, -0.45 + i * 0.3), Vector3(1.1, 0.012, 0.12), "ambre" if not natural else "ombre", false, Basis(Vector3.UP, 0.5))
 			if mark in ",|":
 				_pit_edges(cell)
-	for mark: String in ["z", "~", "="]:
+	for mark: String in ["z", "~", "=", "-"]:
 		if carte.cells.has(mark) and not veils.has(mark):
 			veils[mark] = []
+
+## One square of a rope bridge: planks across the way, cords on both sides.
+func _bridge(cell: Vector3i) -> void:
+	var at := carte.world(cell)
+	_collide(at + Vector3.DOWN * 0.05, Vector3(carte.CELL, 0.1, carte.CELL))
+	var along_x := carte.at(cell + Vector3i.LEFT) == "-" or carte.at(cell + Vector3i.RIGHT) == "-"
+	for i in 5:
+		var turn := Basis.from_euler(Vector3(_rng.randf_range(-0.03, 0.03), _rng.randf_range(-0.05, 0.05), _rng.randf_range(-0.03, 0.03)))
+		_box(at + _turned(Vector3(-0.48 + i * 0.24, -0.02 + _rng.randf_range(-0.012, 0.012), 0), along_x), _turned(Vector3(0.19, 0.035, 1.02), along_x), "bois", false, turn)
+	for side: float in [-1.0, 1.0]:
+		_bar(at + _turned(Vector3(-0.6, -0.06, side * 0.44), along_x), at + _turned(Vector3(0.6, -0.06, side * 0.44), along_x), 0.045, 0.045, "terre")
+		_bar(at + _turned(Vector3(-0.6, 1.02, side * 0.52), along_x), at + _turned(Vector3(0.0, 0.94, side * 0.54), along_x), 0.032, 0.032, "trim")
+		_bar(at + _turned(Vector3(0.0, 0.94, side * 0.54), along_x), at + _turned(Vector3(0.6, 1.02, side * 0.52), along_x), 0.032, 0.032, "trim")
+		_bar(at + _turned(Vector3(0.0, -0.05, side * 0.46), along_x), at + _turned(Vector3(0.0, 0.94, side * 0.54), along_x), 0.018, 0.018, "terre")
+		var out := _turned(Vector3(0, 0, side * 0.60), along_x)
+		_collide(at + out + Vector3.UP * 0.55, _turned(Vector3(carte.CELL, 1.1, 0.06), along_x))
 
 func _rock_storey(index: int, tall: float, roofed: bool) -> void:
 	for skin: ArrayMesh in Rock.new().build(carte, index, tall, roofed, hash(id) + index):
@@ -380,7 +435,7 @@ func _pit_edges(cell: Vector3i) -> void:
 	var deep: float = (carte.layers[cell.z].y - carte.layers[cell.z + 1].y - height_of(cell.z + 1)) if cell.z + 1 < carte.layers.size() else 9.0
 	for side in Carte.SIDES:
 		var mark := carte.at(cell + Vector3i(side.x, side.y, 0))
-		if mark in ",| ":
+		if mark in ",|- ":
 			continue
 		var out := Vector3(side.x, 0, side.y)
 		var along := side.y != 0
@@ -434,6 +489,7 @@ const HABITS := {
 	"hesperie": [["cadre", "applique", "arrache", "miroir", "cadre"], "boiserie", "poutres"],
 	"bains": [["tuyau", "miroir", "aeration", "tuyau"], "main", "poutres"],
 	"conduites": [["tuyau", "tuyau", "coffret", "cable"], "bande", "gaines"],
+	"station": [["arrache", "coffret", "tuyau", "cable", "arrache"], "bande", "gaines"],
 	"bunker": [["coffret", "aeration", "panneau", "rail", "extincteur"], "bande", "gaines"],
 	"chambre": [["cable", "applique", "cadre", "aeration"], "joints", "poutres"]}
 
@@ -934,6 +990,9 @@ func _wear() -> void:
 func veil(mark: String, look: String, phase: int, strength: float) -> void:
 	if not veils.has(mark):
 		return
+	if look == "rafale":
+		_gust(mark, phase)
+		return
 	if veils[mark].is_empty():
 		var multi := MultiMesh.new()
 		multi.transform_format = MultiMesh.TRANSFORM_3D
@@ -964,3 +1023,38 @@ func veil(mark: String, look: String, phase: int, strength: float) -> void:
 		var at: Vector3 = carte.world(carte.cells[mark][i])
 		var tall := high * (strength * (0.8 + 0.2 * sin(i * 1.7 + strength * 9.0)) if live else 0.04)
 		node.multimesh.set_instance_transform(i, Transform3D(Basis.IDENTITY.scaled(Vector3(1.19, maxf(tall, 0.03), 1.19)), at + Vector3.UP * (tall * 0.5 + 0.05)))
+
+## Wind across a rope bridge: thin streaks while it rises, a wall of them after.
+func _gust(mark: String, phase: int) -> void:
+	if veils[mark].is_empty():
+		var area := AABB(carte.world(carte.cells[mark][0]), Vector3.ZERO)
+		for cell: Vector3i in carte.cells[mark]:
+			area = area.expand(carte.world(cell))
+		var streaks := CPUParticles3D.new()
+		streaks.name = "Rafale"
+		streaks.amount = 220
+		streaks.lifetime = 0.7
+		streaks.local_coords = false
+		streaks.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+		streaks.emission_box_extents = Vector3(area.size.x * 0.5 + 1.0, 1.1, 1.0)
+		streaks.direction = Vector3(0.1, 0.0, 1.0)
+		streaks.spread = 4.0
+		streaks.gravity = Vector3.ZERO
+		streaks.initial_velocity_min = 12.0
+		streaks.initial_velocity_max = 18.0
+		streaks.particle_flag_align_y = true
+		var streak := QuadMesh.new()
+		streak.size = Vector2(0.018, 0.9)
+		var pale := StandardMaterial3D.new()
+		pale.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		pale.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		pale.cull_mode = BaseMaterial3D.CULL_DISABLED
+		streak.material = pale
+		streaks.mesh = streak
+		streaks.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		streaks.emitting = false
+		add_child(streaks)
+		streaks.position = area.get_center() + Vector3(0, 1.2, -5.0)
+		veils[mark] = [streaks, pale]
+	veils[mark][0].emitting = phase > 0
+	veils[mark][1].albedo_color = Color(0.93, 0.96, 1.0, [0.0, 0.14, 0.55][phase])

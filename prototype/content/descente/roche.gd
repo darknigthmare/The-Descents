@@ -104,7 +104,7 @@ func _sheet(vault: bool, height: float) -> ArrayMesh:
 			var here: Vector3i = _carte.cell_at(Vector3(middle.x, _carte.layers[_layer].y, middle.y))
 			if vault and _carte.mouth > 0 and here.y >= _carte.mouth:
 				continue
-			if (not vault and _carte.at(Vector3i(here.x, here.y, _layer)) in ",|") or (vault and _layer > 0 and _carte.at(Vector3i(here.x, here.y, _layer - 1)) in ",|"):
+			if (not vault and _carte.at(Vector3i(here.x, here.y, _layer)) in ",|-") or (vault and _layer > 0 and _carte.at(Vector3i(here.x, here.y, _layer - 1)) in ",|-"):
 				continue
 			var quad: Array[int] = []
 			for corner: Vector2i in [Vector2i(x, y), Vector2i(x + 1, y), Vector2i(x + 1, y + 1), Vector2i(x, y + 1)]:

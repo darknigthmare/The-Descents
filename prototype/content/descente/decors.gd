@@ -12,6 +12,9 @@ static func build(a: Node3D) -> void:
 		"S01": _basin(a)
 		"P666": _listening_room(a)
 		"I04": _knot(a)
+		"M01": _camp(a)
+		"M02": _slope(a)
+		"M03": _mouth(a)
 
 # --- tools -------------------------------------------------------------------
 
@@ -367,3 +370,33 @@ static func _knot(a: Node3D) -> void:
 		_put(a, "aiguille", heart + Vector3(cos(angle), 0, sin(angle) * 0.4) * 3.6 + Vector3.DOWN * 0.8, i * 1.3, 0.55)
 	a._lamp(heart + Vector3(-2.2, 1.4, -1.9), Color("ff8a4a"), 6.0, 10.0)
 	a._lamp(heart + Vector3(2.4, 4.0, -2.2), Color("ffb487"), 5.5, 10.0)
+
+# --- the mountain ------------------------------------------------------------------
+
+## Firs on the rock around a place, never on a square one can walk.
+static func _firs(a: Node3D, every: int) -> void:
+	var index := 0
+	for r in a.carte.size.y:
+		for c in a.carte.size.x:
+			var cell := Vector3i(c, r, 0)
+			if a.carte.at(cell) != "#" or not a._touches_open(cell):
+				continue
+			index += 1
+			if index % every == 0:
+				var h := absi(hash(cell))
+				_put(a, "sapin", _at(a, c + (h % 5) * 0.12 - 0.24, r, a.height_of(0) - 0.9 - (h % 4) * 0.15), h % 7, 0.55 + (h % 9) * 0.07, Color.WHITE)
+
+static func _camp(a: Node3D) -> void:
+	_firs(a, 4)
+	_put(a, "tente", _at(a, 6.5, 2.5), 0.15, 1.5, Color("ffb27a"))
+	_put(a, "tente", _at(a, 17.5, 8.5), PI * 0.5, 1.2, Color("9fd0e6"))
+	a._lamp(_at(a, 6.5, 2.5, 1.2), Color("ffb060"), 1.8, 5.0)
+	a.stand("relais", _at(a, 24.0, 2.0), 0.6)
+
+static func _slope(a: Node3D) -> void:
+	_firs(a, 6)
+
+static func _mouth(a: Node3D) -> void:
+	# The last daylight, coming in from behind the way back.
+	_shaft(a, _at(a, 1.0, 2.0, 6.0), _at(a, 7.0, 3.6, 0.1), 2.6, Color(0.30, 0.36, 0.42))
+	a._lamp(_at(a, 2.0, 3.0, 3.0), Color("cfe2f5"), 3.2, 12.0)
