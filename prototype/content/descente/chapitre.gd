@@ -24,6 +24,8 @@ func _ready() -> void:
 	checkpoint = record.load_checkpoint(checkpoint_path)
 	state = checkpoint.duplicate(true) if not checkpoint.is_empty() else record.initial()
 	super()
+	ui.more_hints = ["       C   Se baisser       Maj   Courir       R   Radio", "       B   Se baisser       L3   Courir       Croix haut   Radio"]
+	ui.show_controls(ui.pad_active)
 	_status = ui._label(ui.hud, "", 16, Interface.TEXT, true)
 	_status.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
 	_status.grow_horizontal = Control.GROW_DIRECTION_BEGIN

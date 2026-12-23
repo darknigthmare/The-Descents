@@ -9,6 +9,8 @@ const TEXT := Color("f1efe7")
 const MINT := Color("8cd6c9")
 const GOLD := Color("e8b676")
 const INK := Color("11242be8")
+## Added after the common hints: keyboard, then gamepad.
+var more_hints := ["", ""]
 var hud := Control.new()
 var overlay := ColorRect.new()
 var target_height := 525.0
@@ -80,7 +82,7 @@ func _ready() -> void:
 
 func show_controls(gamepad: bool) -> void:
 	pad_active = gamepad
-	input_hint.text = "A   Interagir       Y   Plan       X   Lampe       Menu   Pause" if gamepad else "E   Interagir       M   Plan       F   Lampe       Échap   Pause"
+	input_hint.text = "A   Interagir       Y   Plan       X   Lampe       Menu   Pause" + more_hints[1] if gamepad else "E   Interagir       M   Plan       F   Lampe       Échap   Pause" + more_hints[0]
 
 func toggle_setting(caption: String, key: String, value: bool) -> void:
 	var control := CheckButton.new()
@@ -154,8 +156,7 @@ func button(caption:String, id:String, primary:=false) -> void:
 	item.add_theme_stylebox_override("pressed",_box(Color("42565e"),false,7))
 	content.add_child(item)
 	item.pressed.connect(func(): action.emit(id))
-	if primary: (func() -> void:
-		if is_instance_valid(item) and item.is_inside_tree(): item.grab_focus()).call_deferred()
+	if primary: _focus.call_deferred(item.get_instance_id())
 
 func panel(title:String, section:String, preferred_height:=525.0) -> void:
 	target_height = preferred_height
@@ -180,3 +181,9 @@ func map_panel(client: Vector3, from_pause := false, level := 16, drawing: GDScr
 
 func playing() -> void:
 	overlay.hide(); hud.show()
+
+## A panel replaced in the same frame has already freed its button.
+func _focus(id: int) -> void:
+	var item := instance_from_id(id) as Button
+	if item and item.is_inside_tree():
+		item.grab_focus()

@@ -2,11 +2,12 @@ extends SceneTree
 ## The descent played through the real chapter, from the 14 to the four
 ## endings: every critical place, its gestures, ropes, escorts and records.
 const Chapter = preload("res://content/descente/chapitre.gd")
-const Places = preload("res://content/descente/catalogue.gd")
 const Record = preload("res://content/descente/pointage.gd")
 const Menace = preload("res://content/descente/menace.gd")
 const DT := 1.0 / 60.0
 const HESPERIE := ["H_JONCTION", "H_SALON", "H_CHAMBRES", "H_ESCALIER", "H_OBSERVATION", "H_RETOUR"]
+## Loaded, not preloaded: Godot leaves a catalogue imported twice open at exit.
+var Places: GDScript = load("res://content/descente/catalogue.gd")
 var checks := 0
 var failures: Array[String] = []
 var chapter: Node3D
@@ -63,7 +64,9 @@ func _run() -> void:
 		_check(Places.epilogue(ending[0], facts, {}).size() >= 3, "Épilogue trop court.")
 		await _close()
 		DirAccess.remove_absolute(Record.path_for(key))
-	for i in 12: await process_frame
+	for i in 6:
+		OS.delay_msec(50)
+		await process_frame
 	print("PASS descente partie: %d checks" % checks if failures.is_empty() else "%d failures" % failures.size())
 	quit(0 if failures.is_empty() else 1)
 

@@ -45,21 +45,21 @@ Les variantes présentées dans les entrées détaillées doivent être produite
 | A17 | 17 | Télécommunications | Réparation de relais et vérification | Campagne conçue |
 | A16 | 16 | Sports et loisirs | Franchissement et paysage | Prototype jouable, coupé en deux après la vague |
 | A15 | 15 | Centre médical | Refuge certifié et choix d’itinéraire | Prototype jouable |
-| A14 | 14 | Espaces de travail partagés | Désorientation vérifiable | Campagne conçue |
-| A13 | 13 | Étage condamné | Première contradiction spatiale forte | Campagne conçue |
-| A12 | 12 | Diagnostic et domotique | Comprendre les réseaux du bâtiment | Campagne conçue |
-| A11 | 11 | Salons de réception privés | Témoignage et trace de Sorel | Campagne conçue |
-| A10 | 10 | Poste technique de secours | Refuge certifié et distribution d’énergie | Campagne conçue |
-| A09 | 9 | Clinique SILLAGE | Preuves humaines et menace | Campagne conçue |
-| A08 | 8 | Laboratoires de géologie | Preuves de matière étrangère et des essais | Campagne conçue |
-| A07 | 7 | Direction et archives juridiques | Responsabilités et décisions | Campagne conçue |
-| A06 | 6 | Liaison basse entre les tours | Débris secondaires et accès futur à Hespérie | Campagne conçue |
-| A05 | 5 | Sécurité incendie | Refuge certifié et dernier réseau stable | Campagne conçue |
-| A04 | 4 | Galerie et musée de marque | Submersion et passé effacé | Campagne conçue |
-| A03 | 3 | Parking automatisé | Machines immobilisées et extraction | Campagne conçue |
-| A02 | 2 | Jardin intérieur et grand hall | Vue de la ville au niveau de l’eau | Campagne conçue |
-| A01 | 1 | Accueil bas et services | Retrouvailles avec Alma | Campagne conçue |
-| A00 | Terrasse intermédiaire | Toit du socle et passerelle | Dernier transfert puis rupture | Campagne conçue |
+| A14 | 14 | Espaces de travail partagés | Désorientation vérifiable | Première version jouable |
+| A13 | 13 | Étage condamné | Première contradiction spatiale forte | Première version jouable |
+| A12 | 12 | Diagnostic et domotique | Comprendre les réseaux du bâtiment | Première version jouable |
+| A11 | 11 | Salons de réception privés | Témoignage et trace de Sorel | Première version jouable |
+| A10 | 10 | Poste technique de secours | Refuge certifié et distribution d’énergie | Première version jouable |
+| A09 | 9 | Clinique SILLAGE | Preuves humaines et menace | Première version jouable |
+| A08 | 8 | Laboratoires de géologie | Preuves de matière étrangère et des essais | Première version jouable |
+| A07 | 7 | Direction et archives juridiques | Responsabilités et décisions | Première version jouable |
+| A06 | 6 | Liaison basse entre les tours | Débris secondaires et accès futur à Hespérie | Première version jouable |
+| A05 | 5 | Sécurité incendie | Refuge certifié et dernier réseau stable | Première version jouable |
+| A04 | 4 | Galerie et musée de marque | Submersion et passé effacé | Première version jouable |
+| A03 | 3 | Parking automatisé | Machines immobilisées et extraction | Première version jouable |
+| A02 | 2 | Jardin intérieur et grand hall | Vue de la ville au niveau de l’eau | Première version jouable |
+| A01 | 1 | Accueil bas et services | Retrouvailles avec Alma | Première version jouable |
+| A00 | Terrasse intermédiaire | Toit du socle et passerelle | Dernier transfert puis rupture | Première version jouable |
 
 Les numéros décrivent les espaces de la tour, pas une équidistance obligatoire. Les doubles hauteurs, locaux techniques et décalages entre tours doivent apparaître dans les plans de production. Le prototype utilise une hauteur régulière pour rendre la descente facile à tester ; cette simplification ne fixe pas définitivement l’architecture de la campagne.
 
@@ -346,6 +346,8 @@ La 0.7 fait suivre l’activation du relais d’un épilogue de quinze secondes 
 **Invariant.** Sauvegarde et départ possibles sans accomplir toutes les quêtes secondaires. Le refuge n’est jamais un laboratoire hostile déguisé.
 
 ## 5 Les niveaux du secret
+
+**État.** Les lieux des sections 5 à 10 ont une première version jouable, décrite dans [La descente du 14 à la sortie](DESCENTE_A14_SORTIE.md). Les fiches ci-dessous restent la cible.
 
 ### A14 Espaces de travail partagés
 
@@ -754,7 +756,7 @@ La difficulté tient à l’information et au retour, pas à une course de déc�
 
 Cible : deux appartements de 7 × 6 m et un volume de service vertical de 4 × 4 m. P15, P16 et P17 proposent un franchissement préparé. La vue doit montrer l’appui d’arrivée avant l’engagement ; une route de personne portée ne dépend pas d’une échelle que son animation ne sait pas utiliser.
 
-Un appartement distinct peut ensuite accueillir E12, le Débusqueur, dans la campagne future. Deux angles lisibles, une porte utilisable et une boucle de repli rendent sa recherche matérielle ; il ne traverse pas le plancher et ne se téléporte pas derrière Alex. Sa zone n’empiète ni sur la première démonstration de franchissement ni sur le palier de reprise.
+**E12, le Débusqueur, est jouable** dans la galerie ouest, sur le détour vers Marc. Deux angles lisibles, une porte utilisable et une boucle de repli rendent sa recherche matérielle ; il ne traverse pas le plancher et ne se téléporte pas derrière Alex. Sa zone n’empiète ni sur la première démonstration de franchissement ni sur le palier de reprise.
 
 Enseigner une seule nouvelle transition dans un espace sans menace active. Le passage peut ensuite être utilisé dans un retour court. Viser trois à six minutes. La sauvegarde se fait sur un palier, pas au milieu du franchissement. Tester caméra réduite, annulation avant engagement et reprise après l’ouverture de la trappe.
 

@@ -81,8 +81,10 @@ static func ending(facts: Array) -> String:
 ## What became of the people, the proofs and the door, from recorded facts.
 static func epilogue(chosen: String, facts: Array, upstairs: Dictionary) -> Array[String]:
 	var found := people(facts)
-	var rescued: Array = upstairs.get("rescued", [])
-	var named := "%d personnes tirées des étages hauts, %s plus bas" % [rescued.size(), "%d autres" % found.size() if found.size() != 1 else "une autre"] if not rescued.is_empty() else "%d personnes ramenées des profondeurs" % found.size()
+	var above: int = upstairs.get("rescued", []).size() + (2 if upstairs.get("duo", "") == "received" else 0)
+	for group: String in ["commerce", "residential"]:
+		above += upstairs.get(group, {}).values().count("received")
+	var named := "%s dans les étages hauts, %s plus bas" % [_count(above, "personne secourue", "Personne de secouru"), _count(found.size(), "personne confiée à un relais", "personne")]
 	var shown := proofs(facts)
 	var lines: Array[String] = []
 	match chosen:
@@ -92,12 +94,12 @@ static func epilogue(chosen: String, facts: Array, upstairs: Dictionary) -> Arra
 			lines.append("Eva Sorel est montée dans le deuxième bateau sans qu’on le lui demande.")
 		"remontent":
 			lines.append("Le canot est plein. On se compte, on recommence, et le compte est bon. Alma dort contre sa mère.")
-			lines.append("Vous ramenez %d pièces sur %d. Pelagos parle déjà d’une défaillance de maintenance, et personne ne peut encore prouver le contraire jusqu’au bout." % [shown, proofs_total()])
+			lines.append("Pièces ramenées : %d sur %d. Pelagos parle déjà d’une défaillance de maintenance, et personne ne peut encore prouver le contraire jusqu’au bout." % [shown, proofs_total()])
 			lines.append("Les vivants, eux, sont là. Ils raconteront.")
 		"porte":
 			lines.append("La ligne remonte vide. Inès la ramène mètre après mètre, jusqu’au mousqueton que vous avez ouvert vous-même.")
 			lines.append("La porte ne se rouvrira pas. Alma a gardé la craie. Elle dit que vous n’êtes pas perdu, que vous tenez quelque chose, et que ce n’est pas pareil.")
-			lines.append("%d pièces, et une bande avec votre voix : « Fermez derrière moi. »" % shown)
+			lines.append("Dans le sac, %s et une bande avec votre voix : « Fermez derrière moi. »" % _count(shown, "pièce", "aucune pièce"))
 		"voix":
 			lines.append("Les bateaux arrivent en une heure, tous à la fois, guidés par une voix calme sur toutes les fréquences. Tout le monde est sauvé.")
 			lines.append("Sur le pont, la radio de Varga dit votre nom, puis demande si vous êtes bien descendu. Varga a les deux mains sur la rambarde. Sa bouche est fermée.")
@@ -106,3 +108,8 @@ static func epilogue(chosen: String, facts: Array, upstairs: Dictionary) -> Arra
 	if "S06.secouriste" in facts or "A06.equipe" in facts:
 		lines.append("Au registre du toit, l’équipe %s n’est plus portée disparue." % ("Relais" if "A06.equipe" in facts else "Bravo") + (" Tomas, de Bravo, non plus." if "A06.equipe" in facts and "S06.secouriste" in facts else ""))
 	return lines
+
+static func _count(number: int, one: String, none: String) -> String:
+	if number == 0:
+		return none
+	return "%d %s" % [number, one if number == 1 else " ".join(Array(one.split(" ")).map(func(word: String) -> String: return word if word in ["à", "un", "relais"] else word + "s"))]

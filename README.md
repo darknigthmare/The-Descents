@@ -8,9 +8,15 @@ Depuis le menu, appuyez sur **V**. Parcourez les **22 vues** avec **←** et **�
 | --- | --- |
 | ![Bar du Belvédère, éclairé et dressé](docs/Nacre/deux-etats/avant-03.webp) | ![Enseigne de travers, câbles arrachés, table renversée et gravats dans le restaurant](docs/Nacre/deux-etats/apres-03.webp) |
 
-La mission se déroule dans les pièces endommagées, du toit A31 jusqu’au palier sportif A16, puis au refuge médical A15. Observez le nombre de couverts au Belvédère. Dans la galerie des suites, regardez où s’arrêtent les pas mouillés.
+La mission se déroule dans les pièces endommagées, du toit A31 jusqu’au palier sportif A16 et au refuge médical A15, puis sous la tour jusqu’à la galerie de sortie. Observez le nombre de couverts au Belvédère. Dans la galerie des suites, regardez où s’arrêtent les pas mouillés.
 
 [Consulter les 22 paires de vues et réutiliser les deux états dans Godot](docs/Nacre/DEUX_ETATS.md) · [Guide du jeu](docs/Nacre/JOUER.md)
+
+## En développement · La descente jusqu’à la sortie
+
+![La mer, l’île et les deux tours au bout de la galerie de sortie](docs/Nacre/descente/sortie.webp)
+
+Quarante lieux s’ouvrent sous le refuge du 15 : bureaux qui changent hors de vue, clinique, Hespérie, bains anciens, bunker et seuil. Quatre fins dépendent des preuves et des choix. [Commandes, lieux et limites](docs/DESCENTE_A14_SORTIE.md).
 
 ## En développement · La mer de Nacre
 

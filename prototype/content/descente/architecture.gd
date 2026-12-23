@@ -587,7 +587,7 @@ func _furnish() -> void:
 			else:
 				# Cars take several squares: only the first letter of a block carries one.
 				if kind == "voiture":
-					if carte.at(cell + Vector3i.LEFT) == mark or carte.at(cell + Vector3i.UP) == mark:
+					if carte.at(cell + Vector3i.LEFT) == mark or carte.at(cell - Vector3i(0, 1, 0)) == mark:
 						continue
 					var wide := carte.at(cell + Vector3i.RIGHT) == mark and carte.at(cell + Vector3i(2, 0, 0)) == mark
 					at = carte.world(cell) + (Vector3(1.2, 0, 0.6) if wide else Vector3(0.6, 0, 1.2))
@@ -688,6 +688,9 @@ func _doors() -> void:
 			_box(at - out * 0.05 + Vector3.UP * 0.2, _turned(Vector3(1.0, 0.24, 0.02), along), "acier")
 			_box(at - out * 0.05 + Vector3.UP * 1.62, _turned(Vector3(0.3, 0.42, 0.02), along), "verre")
 			for wall: float in [-1.0, 1.0]:
+				# No jamb across an open side of the threshold.
+				if carte.walkable(carte.at(cell + (Vector3i(int(wall), 0, 0) if along else Vector3i(0, int(wall), 0)))):
+					continue
 				_box(carte.anchors[mark] + out * 0.2 + _turned(Vector3(wall * 0.62, DOOR * 0.5, 0), along), _turned(Vector3(0.1, DOOR, 0.5), along), "wall", true)
 		_sign(carte.anchors[mark] - out * 0.16 + Vector3.UP * 2.62, yaw, point.get("sign", "SORTIE"), maxf(1.3, point.get("sign", "SORTIE").length() * 0.17 + 0.3))
 	for entry: Array in place.get("signs", []):

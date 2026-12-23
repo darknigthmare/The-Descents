@@ -4,6 +4,7 @@ extends SceneTree
 ## This script is excluded from the exported resources and is counted separately.
 
 const Store = preload("res://scripts/save_store.gd")
+const Voix = preload("res://scripts/voix.gd")
 const Preferences = preload("res://scripts/preferences_store.gd")
 const TowerSurvey = preload("res://scripts/tower_dimensions.gd")
 const CoastalIsland = preload("res://scripts/nacre_island.gd")
@@ -43,7 +44,7 @@ func _initialize() -> void:
 
 func _run() -> void:
 	_cleanup()
-	for resource: String in ["res://content/a15/chapitre.gd", "res://scripts/retranche.gd", "res://scripts/aftershocks.gd", "res://content/a16/chapitre.tscn", "res://content/a16/campaign_bridge.gd", "res://content/a16/pointage.gd", "res://scripts/floor_wing.gd"]:
+	for resource: String in ["res://content/descente/chapitre.gd", "res://content/descente/catalogue.gd", "res://content/descente/formes/palmier.glb", "res://content/descente/roche.gdshader", "res://scripts/debusqueur.gd", "res://scripts/voix.gd", Voix.path("Je vous entends respirer."), "res://content/a15/chapitre.gd", "res://scripts/retranche.gd", "res://scripts/aftershocks.gd", "res://content/a16/chapitre.tscn", "res://content/a16/campaign_bridge.gd", "res://content/a16/pointage.gd", "res://scripts/floor_wing.gd"]:
 		_check(ResourceLoader.exists(resource), "Missing Aube resource in mounted pack: " + resource)
 	for path: String in [
 		"res://scripts/coastal_scope.gd", "res://scripts/nacre_island.gd", "res://scripts/nacre_water_surface.gd",

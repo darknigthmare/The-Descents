@@ -16,6 +16,8 @@ signal shaken(strength: float)
 const REACH := 1.9
 const CLIMB := 1.5
 ## damage, announce time. Accompanied, reference, pressure.
+## What someone brought to a relay says when nothing else is written.
+const STAYS := "« Je reste ici. Je ne bouge plus. »"
 const PROFILES := [[0.65, 1.4], [1.0, 1.0], [1.2, 0.9]]
 var id := ""
 var place: Dictionary
@@ -634,7 +636,7 @@ func _lead(delta: float) -> void:
 	if arriving and Vector2(goal.x - figure.global_position.x, goal.z - figure.global_position.z).length() < 0.9:
 		var point: Dictionary = place.points[mark]
 		_follow = {}
-		_say("%s\n%s" % [point.who.to_upper(), point.get("thanks", "« Je reste ici. Je ne bouge plus. »")])
+		_say("%s\n%s" % [point.who.to_upper(), point.get("thanks", STAYS)])
 		learn(point.fact)
 
 ## The room that listens: partitions change only behind the visitor's back.

@@ -10,7 +10,7 @@ La 0.8 conserve le périmètre jouable toit–25 et ralentit la révélation de 
 
 ## Périmètre des présences dans la candidature v0.12
 
-Le [supplément A22–A20](CONTINUATION_A22_A20_V0.12.md) étend le secours jusqu’au refuge 20. Les fiches E01–E16 ci-dessous conservent leurs valeurs et implantations **proposées pour la campagne**. Seuls les comportements explicitement intégrés sont décrits comme tels ; le nom d’un archétype ne livre pas l’ensemble de sa fiche.
+Le [supplément A22–A20](CONTINUATION_A22_A20_V0.12.md) étend le secours jusqu’au refuge 20. Les fiches E01–E16 ci-dessous conservent leurs valeurs et implantations **proposées pour la campagne**. Sous le 15, les valeurs jouées sont dans `content/descente/menace.gd`. Seuls les comportements explicitement intégrés sont décrits comme tels ; le nom d’un archétype ne livre pas l’ensemble de sa fiche.
 
 | Présence intégrée | Comportement limité au prototype | Ce qui reste une spécification |
 | --- | --- | --- |
@@ -33,22 +33,22 @@ Les points de vie de combat ne sont pas un champ obligatoire pour une présence 
 | Code | Famille | Rôle principal | Statut |
 | --- | --- | --- | --- |
 | E00 | Rémanence du spa | Présence récurrente encore interprétable, sans contact hostile | Présentation jouable v0.8 |
-| E01 | Rémanence | Observer une routine et lire une route | Campagne |
-| E02 | Répondant | Vérifier une voix et son contexte | Campagne ; échos radio préparatoires présents |
-| E03 | Noyé sec | Retirer un bruit qui masque l’approche | Campagne |
-| E04 | Porteur | Protéger une personne et préparer un détour | Campagne |
-| E05 | Veilleur | Gérer une émission et un cône d’observation | Campagne |
-| E06 | Creuseur | Traverser un territoire sans l’agresser | Campagne |
-| E07 | Délié | Reconnaître une personne dans une crise | Campagne |
-| E08 | Contremaître | Comprendre puis modifier une ronde | Campagne |
-| E09 | Chambre qui écoute | Maintenir des repères dans un espace réactif | Campagne |
-| E10 | Chœur bas | Rompre les liaisons du seuil | Campagne |
+| E01 | Rémanence | Observer une routine et lire une route | Jouable au 13 et dans Hespérie ; présence sans attaque au 23 |
+| E02 | Répondant | Vérifier une voix et son contexte | Jouable comme décision d’appel, aux S06 et 666 ; aucun corps |
+| E03 | Noyé sec | Retirer un bruit qui masque l’approche | Jouable au 11 et dans les vestiaires S02 |
+| E04 | Porteur | Protéger une personne et préparer un détour | Jouable au bassin S01 et aux galeries S03 |
+| E05 | Veilleur | Gérer une émission et un cône d’observation | Jouable au 9 et au sas S07 |
+| E06 | Creuseur | Traverser un territoire sans l’agresser | Jouable aux cavernes S05 |
+| E07 | Délié | Reconnaître une personne dans une crise | Jouable au 9 |
+| E08 | Contremaître | Comprendre puis modifier une ronde | Jouable au bunker B04 |
+| E09 | Chambre qui écoute | Maintenir des repères dans un espace réactif | Jouable comme règle de lieu, au 14, B02 et 666 |
+| E10 | Chœur bas | Rompre les liaisons du seuil | Jouable au nœud I04 : vagues annoncées et trois stations |
 | E11 | Retranché | Désamorcer ou contourner une violence humaine territoriale | Jouable au 21, humain |
-| E12 | Débusqueur | Lire les angles et rompre une poursuite humaine limitée | Campagne, humain |
-| E13 | Fidèle du protocole | Isoler une menace humaine liée aux essais | Campagne, humain |
-| E14 | Pénitent des chaînes | Lire une attaque matérielle et exploiter ses attaches | Campagne, Enfer |
-| E15 | Souffleur de scories | Traverser une zone de projection annoncée | Campagne, Enfer |
-| E16 | Gardien de brèche | Ouvrir le retour par trois objectifs de liaison | Campagne, Enfer |
+| E12 | Débusqueur | Lire les angles et rompre une poursuite humaine limitée | Jouable au 18, humain |
+| E13 | Fidèle du protocole | Isoler une menace humaine liée aux essais | Jouable au 9 et au dispositif B06, humain |
+| E14 | Pénitent des chaînes | Lire une attaque matérielle et exploiter ses attaches | Jouable aux galeries I02 |
+| E15 | Souffleur de scories | Traverser une zone de projection annoncée | Jouable aux ouvrages I03 |
+| E16 | Gardien de brèche | Ouvrir le retour par trois objectifs de liaison | Jouable au nœud I04 |
 
 ## E00 Présence perceptive du spa
 
@@ -192,7 +192,7 @@ La mise en scène n’atteste pas un exorcisme lorsqu’une fusée masque la for
 
 ## E11 Le Retranché — humain
 
-**Statut : jouable.** Un magasinier garde la réserve du **21**, sur le chemin de la descente. `scripts/retranche.gd` applique les valeurs ci-dessous. Quatre façons de passer : parler (à moins de 6,5 m, lampe baissée, E maintenu 3 s, ou 1,5 s avec le registre du 22), le repousser trois fois pendant son geste annoncé, longer l’allée latérale hors de sa vue, ou descendre par le rappel. Il ne s’approche qu’en deçà de 4,5 m, ou si la lampe l’éblouit 2,5 s. Il n’attaque jamais pendant un travail, un portage ou une escorte. L’issue est sauvegardée et figure au registre du 15. Restent à produire : la porte qu’il barricade lui-même et l’objet personnel à lui rapporter.
+**Statut : jouable.** Un magasinier garde la réserve du **21**, sur le chemin de la descente. `scripts/retranche.gd` applique les valeurs ci-dessous. Quatre façons de passer : parler (à moins de 6,5 m, lampe baissée, E maintenu 3 s, ou 1,5 s avec le registre du 22), le repousser trois fois pendant son geste annoncé, longer l’allée latérale hors de sa vue, ou descendre par le rappel. Il ne s’approche qu’en deçà de 4,5 m, ou si la lampe l’éblouit 2,5 s. Il n’attaque jamais pendant un travail, un portage ou une escorte. L’issue est sauvegardée et figure au registre du 15. La photo de sa fille, tombée au 22, le fait parler plus vite. Reste à produire : la porte qu’il barricade lui-même.
 
 **Rencontre du 22, v0.12.** Le dialogue facultatif du prototype au **22**, décrit en tête de ce document et dans le [supplément A22–A20](CONTINUATION_A22_A20_V0.12.md), n’active ni ses dommages, ni sa poursuite, ni sa santé de confrontation.
 
@@ -206,9 +206,13 @@ La mise en scène n’atteste pas un exorcisme lorsqu’une fusée masque la for
 
 ## E12 Le Débusqueur — humain
 
+**Statut : jouable.** Il attend au **18**, à l’angle du passage ouest que le détour emprunte. `scripts/debusqueur.gd` applique les valeurs ci-dessous, avec un geste annoncé de 0,8 s après sa sortie. Trois issues : éclairer son angle avant de passer, trois fois, l’amène à renoncer ; le repousser trois fois ; ou le distancer, car il s’arrête après 4 s de course. Deux recherches manquées suffisent aussi. Il n’attaque pas pendant un travail, un portage ou une conduite. L’issue est sauvegardée et figure au registre du 15.
+
+Il manque la porte que le joueur pourrait refermer entre eux.
+
 **Rôle et silhouette.** Ancien intervenant de sécurité exposé aux événements du complexe, il se déplace entre des locaux connus et tente de prendre l’avantage sur une personne isolée. Il utilise les angles et le mobilier. Son comportement inquiétant tient à ses actes et à son objectif ; le récit n’emploie pas un diagnostic médical comme explication automatique de sa violence.
 
-**Valeurs proposées.** Santé de confrontation 80 ; marche 1,1 m/s, course 3,1 m/s limitée à 4 s ; vision 11 m dans 90°, investigation d’un bruit jusqu’à 10 m ; annonce de sortie du couvert 1,2 s, portée 1,4 m, dommage 14, récupération 4 s. Recherche après perte 8 s ; territoire de 16 m, une seule relance après désengagement.
+**Valeurs appliquées.** Santé de confrontation 80 ; marche 1,1 m/s, course 3,1 m/s limitée à 4 s ; vision 11 m dans 90°, investigation d’un bruit jusqu’à 10 m ; annonce de sortie du couvert 1,2 s, portée 1,4 m, dommage 14, récupération 4 s. Recherche après perte 8 s ; territoire de 16 m, une seule relance après désengagement.
 
 **États et contrejeu.** Observation depuis une poche autorisée, changement de couvert, sortie annoncée, attaque, recherche, repli. Il ne se téléporte pas derrière la caméra. Une lampe révèle son déplacement mais ne l’évapore pas. Maintenir une distance, fermer une séparation, éclairer un angle avant de passer ou effectuer une poussée défensive ouvre une sortie. Son endurance limitée permet la fuite sans course infinie.
 
