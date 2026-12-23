@@ -153,7 +153,8 @@ func wall_off(library: RefCounted, cuts: Array, seed_value: int, ceiling: float)
 	_rng.seed = 77003 + seed_value
 	var site := _root(self, "Effondrements", global_position.y)
 	for cut: Array in cuts:
-		_mass(site, cut[0], cut[1], 0.0, THICKNESS)
+		# An optional third value leaves that much clearance under the slabs.
+		_mass(site, cut[0], cut[1], cut[2] if cut.size() > 2 else 0.0, THICKNESS)
 	_flush(site)
 	_apply()
 

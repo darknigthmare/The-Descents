@@ -281,6 +281,9 @@ func _build_gallery(parent: Node3D) -> void:
 	_world._label(parent, Vector3(8, y + 3.55, -6.18), "RÉSERVE · VOLET COINCÉ", 26, Color("ead5a4"), 0.006, false)
 	_world._light(parent, Vector3(8, y + 3.0, -8.5), Color("b2c9bf"), 0.85, 4.6)
 	_clue(parent, "commerce_deliveries_22", Vector3(10.2, y, 8.15))
+	var portrait: Node3D = _world._interaction(parent, Vector3(7.4, y, 8.6), "portrait", "portrait_22", 22, "La photo tombée", "Une photo d’école, face contre terre.")
+	_world._box(portrait, Vector3(0, 0.012, 0), Vector3(0.20, 0.018, 0.26), m["wood"])
+	_world._box(portrait, Vector3(0, 0.023, 0), Vector3(0.15, 0.006, 0.21), m["cream"])
 	# The resident has an authored protected alcove, not a random enemy spawn.
 	resident = _world._human(parent, Vector3(-8.4, y, -8.1), m["dark"], false)
 	resident.name = "LeRetranche"

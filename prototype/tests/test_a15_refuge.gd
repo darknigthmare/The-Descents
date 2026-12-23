@@ -2,6 +2,8 @@ extends SceneTree
 ## Refuge médical, par la vraie campagne : pont, soins, registre, choix gardé.
 const Host = preload("res://scenes/main.tscn")
 const Store = preload("res://scripts/save_store.gd")
+const Descent = preload("res://content/descente/chapitre.gd")
+const DescentRecord = preload("res://content/descente/pointage.gd")
 const Residential = preload("res://scripts/residential_director.gd")
 const Fixture = preload("res://tests/visual_residential_preview.gd")
 const Record15 = preload("res://content/a15/pointage.gd")
@@ -103,6 +105,21 @@ func _run() -> void:
 	overlay.chapter._action("map")
 	await process_frame
 	_check(overlay.chapter.mode == "map" and overlay.chapter.ui.map_view.obstacles.size() > 20, "Le plan du refuge est vide.")
+	overlay.chapter._action("play")
+	# The way down really opens, at the door that was chosen, and leads back.
+	overlay.chapter._report()
+	_check(_has("Descendre au 14"), "Le bilan du refuge ne mène pas au 14.")
+	overlay.chapter._action("level_14")
+	await process_frame
+	var descent: Node = overlay.chapter
+	_check(descent is Descent and overlay.view.get_child_count() == 1 and descent.state.place == "A14", "Le 14 ne s’ouvre pas depuis le refuge.")
+	_check(descent.by_service and descent.player.position.distance_to(descent.mission.carte.anchors["V"]) < 1.0, "Le détour de service n’arrive pas à sa porte.")
+	descent._action("enter")
+	descent._save_checkpoint()
+	descent._action("level_15")
+	await process_frame
+	_check(overlay.chapter is Chapter, "Le 14 ne remonte pas au refuge.")
+	DirAccess.remove_absolute(DescentRecord.path_for(overlay.chapter.campaign_key))
 	overlay.chapter._action("return")
 	for i in 3: await process_frame
 	_check(not root.has_node("ChapitreSportsA16") and host.hud.visible and button.is_visible_in_tree(), "Le retour au bilan du 17 est incomplet.")

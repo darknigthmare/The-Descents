@@ -27,6 +27,9 @@ const PASSAGE := Vector2(1.55, 3.05)
 const PASSAGE_EDGES := [1.55, 3.05]
 var ruins: Node3D
 var arrival := Vector3(-13.0, 0.07, 16.0)
+## Below this height the visitor has left the floor.
+var lowest := -4.0
+var level := 16
 const HALF_EXTENT := 24.0
 const DECK_Y := 5.8
 const HOLE := Rect2(9.0, -3.0, 15.0, 6.0)
@@ -592,7 +595,7 @@ func _horizon() -> void:
 	TowerExterior.add_hesperie(twin)
 	# Only this active sport storey is hollow. Lower terraces and the shaft
 	# above the gym use the same plate survey and island chart as the campaign.
-	TowerExterior.add_aube(exterior, 16, true)
+	TowerExterior.add_aube(exterior, level, true)
 	if exterior.has_node("environment"):
 		weather = Weather.new()
 		exterior.add_child(weather)

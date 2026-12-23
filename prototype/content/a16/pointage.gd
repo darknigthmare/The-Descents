@@ -62,14 +62,14 @@ static func save_checkpoint(path: String, snapshot: Dictionary) -> Error:
 	var checked := normalize(snapshot)
 	return ERR_INVALID_DATA if checked.is_empty() else write_json(path, checked)
 
-static func read_json(path: String) -> Variant:
+static func read_json(path: String, limit := MAX_BYTES) -> Variant:
 	if not FileAccess.file_exists(path):
 		return null
 	var file := FileAccess.open(path, FileAccess.READ)
 	if file == null:
 		return null
 	var size := file.get_length()
-	if size <= 0 or size > MAX_BYTES:
+	if size <= 0 or size > limit:
 		file.close()
 		return null
 	var bytes := file.get_buffer(size)

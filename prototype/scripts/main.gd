@@ -27,6 +27,10 @@ const Equipment = preload("res://scripts/equipment_director.gd")
 const EquipmentPresentation = preload("res://scripts/rescue_equipment.gd")
 const Commerce = preload("res://scripts/commerce_director.gd")
 const Retranche = preload("res://scripts/retranche.gd")
+const Debusqueur = preload("res://scripts/debusqueur.gd")
+const Voix = preload("res://scripts/voix.gd")
+const KEEPER := "LE MAGASINIER  /  RÉSERVE DU 21"
+const FLUSHER := "L’HOMME DE LA SÉCURITÉ  /  18"
 const Aftershocks = preload("res://scripts/aftershocks.gd")
 const Residential = preload("res://scripts/residential_director.gd")
 const RelayPanel = preload("res://scripts/relay_verification_panel.gd")
@@ -55,6 +59,8 @@ var blank_preview: bool = false
 var player: CharacterBody3D
 var aftershocks: Node3D
 var storekeeper: CharacterBody3D
+var flusher: CharacterBody3D
+var audio_voice: AudioStreamPlayer
 var scope_from_lookout := false
 var coastal_scope: Control
 var comparison: Control
@@ -352,6 +358,7 @@ func _build_world(seed_value: int) -> void:
 	residential.cancel()
 	commerce_visuals = null
 	storekeeper = null
+	flusher = null
 	residential_visuals = null
 	residential_retry_timer = 0.0
 	if is_instance_valid(relay_panel): relay_panel.hide()
@@ -388,6 +395,9 @@ func _build_world(seed_value: int) -> void:
 	residential_visuals = world_data.get("residential_visuals")
 	if is_instance_valid(residential_visuals):
 		residential_visuals.apply_state(residential.snapshot())
+		flusher = Debusqueur.new()
+		world.add_child(flusher)
+		flusher.build(world)
 	if is_instance_valid(commerce_visuals):
 		commerce_visuals.apply_state(commerce.snapshot())
 		storekeeper = Retranche.new()
@@ -550,6 +560,8 @@ func _restore(data: Dictionary) -> void:
 	world.ruins.sync(supplies_used)
 	if is_instance_valid(storekeeper):
 		storekeeper.restore(supplies_used)
+	if is_instance_valid(flusher):
+		flusher.restore(supplies_used)
 	seen_floors = data["seen_floors"].duplicate()
 	# Atmospheric cues are not mission receipts. Loading does not invent an
 	# observation or replay the initial fleeting cue on already visited floors.
@@ -1169,9 +1181,10 @@ func _find_nearest() -> void:
 		if is_instance_valid(active_worksite) and _equipment_target_visible(active_worksite):
 			nearest = active_worksite
 			return
-	if _faces_storekeeper():
-		nearest = storekeeper.target
-		return
+	for person: CharacterBody3D in [storekeeper, flusher]:
+		if _faces(person):
+			nearest = person.target
+			return
 	var best: float = 3.0
 	var inspection: Node3D
 	var inspection_distance: float = 2.4
@@ -1181,7 +1194,7 @@ func _find_nearest() -> void:
 		if not is_instance_valid(object) or object.get_meta("used", false) or not object.is_visible_in_tree():
 			continue
 		var floor_number: int = int(object.get_meta("floor", 0))
-		if floor_number != player.nearest_floor() or object.get_meta("kind") == "retranche":
+		if floor_number != player.nearest_floor() or object.get_meta("kind") in ["retranche", "debusqueur"]:
 			continue
 		var distance: float = Vector2(player.position.x - object.global_position.x, player.position.z - object.global_position.z).length()
 		if str(object.get_meta("kind", "")) == "equipment":
@@ -1413,10 +1426,16 @@ func _interact_node(object: Node3D) -> void:
 			_complete_continuation(object)
 		"residential_action", "residential_person", "residential_clue", "residential_finish":
 			_interact_residential(object)
-		"retranche":
-			if storekeeper.can_push(player.global_position):
-				storekeeper.push()
+		"retranche", "debusqueur":
+			var person: CharacterBody3D = object.get_parent()
+			if person.can_push(player.global_position):
+				person.push()
 				_play_effect("impact")
+		"portrait":
+			supplies_used.append(Retranche.PORTRAIT)
+			object.set_meta("used", true)
+			object.hide()
+			_notify("Une photo d’école, au dos : « Pour papa, à la réserve. » Quelqu’un la cherche peut-être plus bas.")
 		"commerce_action", "commerce_person", "commerce_clue", "commerce_finish":
 			_interact_commerce(object)
 
@@ -1720,8 +1739,10 @@ func _update_hud() -> void:
 			hud.prompt_label.text = "E · Transmettre le bilan du refuge 20"
 		elif kind == "equipment":
 			hud.prompt_label.text = equipment.prompt(_key(nearest)) if world.ruins.can_reach(_key(nearest), player.global_position) else BLOCKED_SIDE
-		elif kind == "retranche":
-			hud.prompt_label.text = storekeeper.prompt(player.global_position, player.lamp_enabled, "commerce_deliveries_22" in clues)
+		elif kind in ["retranche", "debusqueur"]:
+			hud.prompt_label.text = nearest.get_parent().prompt(player.global_position, player.lamp_enabled, _knows_storekeeper())
+		elif kind == "portrait":
+			hud.prompt_label.text = "E · Ramasser la photo tombée"
 		elif kind == "inspect":
 			hud.prompt_label.text = "E  Examiner · " + str(nearest.get_meta("title", "Objet d’intervention"))
 		elif kind == "observation":
@@ -2040,44 +2061,77 @@ func _physics_process(delta: float) -> void:
 	_process_commerce(delta)
 	_process_residential(delta)
 	_process_storekeeper(delta)
+	_process_flusher(delta)
 
-## The people being escorted and any work in hand come first: he waits.
-func _process_storekeeper(delta: float, held_override: int = -1) -> void:
-	if not is_instance_valid(storekeeper) or not started or paused or completed or arrival_playing or incident.is_active():
-		return
-	var calm: bool = player.is_at_landing() and not player.on_rope and not is_instance_valid(carried) and commerce.active_action.is_empty() and residential.active_action.is_empty() and equipment.active_id.is_empty()
+## The people being escorted and any work in hand come first: they wait.
+func _undisturbed() -> bool:
+	if not player.is_at_landing() or player.on_rope or is_instance_valid(carried) or not commerce.active_action.is_empty() or not residential.active_action.is_empty() or not equipment.active_id.is_empty():
+		return false
 	for chapter: Node3D in [commerce_visuals, residential_visuals]:
 		if is_instance_valid(chapter):
 			for id: String in chapter.people:
-				calm = calm and not (chapter.statuses[id] == "following" and chapter.people[id].global_position.distance_to(player.global_position) < chapter.LEAD_DISTANCE)
+				if chapter.statuses[id] == "following" and chapter.people[id].global_position.distance_to(player.global_position) < chapter.LEAD_DISTANCE:
+					return false
+	return true
+
+func _knows_storekeeper() -> bool:
+	return "commerce_deliveries_22" in clues or Retranche.PORTRAIT in supplies_used
+
+func _process_storekeeper(delta: float, held_override: int = -1) -> void:
+	if not is_instance_valid(storekeeper) or not started or paused or completed or arrival_playing or incident.is_active():
+		return
 	var held: bool = nearest == storekeeper.target and (Input.is_action_pressed("interact") if held_override < 0 else held_override == 1)
-	match storekeeper.advance(delta, player, player.lamp_enabled, held, calm, "commerce_deliveries_22" in clues):
+	match storekeeper.advance(delta, player, player.lamp_enabled, held, _undisturbed(), _knows_storekeeper()):
 		"warned":
 			stress = minf(100, stress + 6)
-			_say("LE MAGASINIER  /  RÉSERVE DU 21", "Reculez ! C’est tout ce qui reste à manger ici. Baissez cette lampe, et ne venez pas plus près.", 7, true)
+			_say(KEEPER, Retranche.LINES.warned, 7, true)
 		"hit":
-			health = maxf(0.0, health - Retranche.DAMAGE)
-			stress = minf(100, stress + 8)
-			var away: Vector3 = player.global_position - storekeeper.global_position
-			player.velocity += Vector3(away.x, 0, away.z).normalized() * 5.0
-			_play_effect("impact")
+			_take_blow(storekeeper, Retranche.DAMAGE)
 			_notify("Il vous a frappé. Reculez : il ne quitte pas sa réserve.")
 		Retranche.TALKED:
-			_settle_storekeeper(Retranche.TALKED, "Le registre… C’est ma signature. Ces caisses n’étaient pas pour nous. Passez, la porte de la galerie est ouverte." if "commerce_deliveries_22" in clues else "Vous êtes vraiment des secours ? Passez. La porte de la galerie est ouverte. Moi, je reste jusqu’à ce qu’on m’appelle.")
+			var words: String = Retranche.LINES.talked
+			if Retranche.PORTRAIT in supplies_used:
+				words = Retranche.LINES.portrait
+			elif "commerce_deliveries_22" in clues:
+				words = Retranche.LINES.register
+			_settle_person(Retranche.TALKED, KEEPER, words)
 		Retranche.YIELDED:
-			_settle_storekeeper(Retranche.YIELDED, "Assez… Prenez votre passage. Laissez-moi ce coin.")
+			_settle_person(Retranche.YIELDED, KEEPER, Retranche.LINES.yielded)
 
-func _settle_storekeeper(outcome: String, words: String) -> void:
+func _process_flusher(delta: float) -> void:
+	if not is_instance_valid(flusher) or not started or paused or completed or arrival_playing or incident.is_active():
+		return
+	match flusher.advance(delta, player, player.lamp_enabled, false, _undisturbed(), false):
+		"warned":
+			stress = minf(100, stress + 8)
+			_say(FLUSHER, Debusqueur.SAID.warned, 4, true)
+		"found":
+			_say(FLUSHER, Debusqueur.SAID.found, 4, true)
+		"hit":
+			_take_blow(flusher, Debusqueur.HARM)
+			_notify("Il frappe et s’essouffle. Passez pendant qu’il récupère.")
+		Debusqueur.EXPOSED:
+			_settle_person(Debusqueur.EXPOSED, FLUSHER, Debusqueur.SAID.exposed)
+		Debusqueur.BEATEN:
+			_settle_person(Debusqueur.BEATEN, FLUSHER, Debusqueur.SAID.beaten)
+
+func _take_blow(person: CharacterBody3D, harm: float) -> void:
+	health = maxf(0.0, health - harm)
+	stress = minf(100, stress + 8)
+	var away: Vector3 = player.global_position - person.global_position
+	player.velocity += Vector3(away.x, 0, away.z).normalized() * 5.0
+	_play_effect("impact")
+
+func _settle_person(outcome: String, speaker: String, words: String) -> void:
 	supplies_used.append(outcome)
-	_say("LE MAGASINIER  /  RÉSERVE DU 21", words, 9, true)
+	_say(speaker, words, 9, true)
 	_save_checkpoint(player.nearest_floor())
 
-func _faces_storekeeper() -> bool:
-	if not is_instance_valid(storekeeper) or not storekeeper.hostile() or not _can_inspect():
+func _faces(person: CharacterBody3D) -> bool:
+	if not is_instance_valid(person) or not person.hostile() or not _can_inspect():
 		return false
-	var toward: Vector3 = storekeeper.global_position + Vector3.UP * 1.3 - player.camera.global_position
-	return toward.length() < 9.0 and (-player.camera.global_basis.z).dot(toward.normalized()) > 0.8 and storekeeper.sees(player.global_position, PI, 9.0)
-
+	var toward: Vector3 = person.global_position + Vector3.UP * 1.3 - player.camera.global_position
+	return toward.length() < 9.0 and (-player.camera.global_basis.z).dot(toward.normalized()) > 0.8 and person.sees(player.global_position, PI, 9.0)
 
 func _complete_continuation(object: Node3D) -> void:
 	if not _valid_continuation_interaction(object):
@@ -2211,6 +2265,20 @@ func _sync_radio(play_chirp: bool = false) -> void:
 		hud.radio_panel.hide()
 	if play_chirp and radio.is_busy() and sound_enabled and not arrival_playing and is_instance_valid(audio_radio):
 		audio_radio.play()
+	if play_chirp and radio.is_busy():
+		_voice_line(str(radio.current["message"]))
+
+## Lines with a recorded voice are heard as well as read.
+func _voice_line(message: String) -> void:
+	var stream := Voix.of(message)
+	if stream == null or not sound_enabled:
+		return
+	if not is_instance_valid(audio_voice):
+		audio_voice = AudioStreamPlayer.new()
+		audio_voice.volume_db = -3.0
+		add_child(audio_voice)
+	audio_voice.stream = stream
+	audio_voice.play()
 
 func _setting_changed(setting: String, value: Variant) -> void:
 	if not Preferences.valid_value(setting, value):

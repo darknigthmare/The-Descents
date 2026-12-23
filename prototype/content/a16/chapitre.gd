@@ -3,6 +3,7 @@ signal return_requested
 signal level_requested(floor_number: int)
 signal comfort_changed(key: String, value: Variant)
 const Pointage = preload("res://content/a16/pointage.gd")
+const Voix = preload("res://scripts/voix.gd")
 const Preferences = preload("res://scripts/preferences_store.gd")
 const MARKER_NAMES := {
 	"repli": "point de repli sud", "ancrage_nord": "ancrage nord",
@@ -40,6 +41,7 @@ var sound_enabled := true
 var ambient := AudioStreamPlayer.new()
 var step_sound := AudioStreamPlayer.new()
 var cue := AudioStreamPlayer.new()
+var speech := AudioStreamPlayer.new()
 var step_distance := 0.0
 
 func set_tsunami_damage(enabled: bool) -> void:
@@ -59,7 +61,7 @@ func _ready() -> void:
 	architecture.set_tsunami_damage(_damaged)
 	architecture.weather_start = exterior_time
 	add_child(architecture)
-	player = Explorer.new()
+	player = _new_player()
 	add_child(player)
 	mission = _new_mission()
 	mission.visible = _damaged
@@ -81,7 +83,11 @@ func _ready() -> void:
 	_audio(ambient,preload("res://content/a16/sound/mer.wav"),-19.0)
 	_audio(step_sound,preload("res://content/a16/sound/pas.wav"),-17.0)
 	_audio(cue,preload("res://content/a16/sound/radio.wav"),-19.0)
+	_audio(speech, null, -3.0)
 	_brief()
+
+func _new_player() -> CharacterBody3D:
+	return Explorer.new()
 
 func _new_architecture() -> Node3D:
 	return Architecture.new()
@@ -143,6 +149,7 @@ func _apply_comfort() -> void:
 	if not sound_enabled:
 		ambient.stop()
 		cue.stop()
+		speech.stop()
 		step_sound.stop()
 	if not embedded:
 		var volume: float = comfort.master_volume
@@ -229,8 +236,7 @@ func _action(chosen:String) -> void:
 		"resume_save":
 			if mission.restore_checkpoint(checkpoint):
 				_action("play")
-		"level_15": level_requested.emit(15)
-		"level_16": level_requested.emit(16)
+		"level_14", "level_15", "level_16": level_requested.emit(chosen.get_slice("_", 1).to_int())
 		"confirm_new": _confirm_new()
 		"brief": _brief()
 		"settings": _settings()
@@ -246,7 +252,12 @@ func _action(chosen:String) -> void:
 func _notice(message:String) -> void:
 	ui.message_label.text = message
 	notice_time = clampf(message.length() * 0.069,4.0,17.0)
-	if sound_enabled: cue.play()
+	var line := Voix.of(message)
+	if line and sound_enabled:
+		speech.stream = line
+		speech.play()
+		notice_time = maxf(notice_time, line.get_length() + 1.5)
+	elif sound_enabled: cue.play()
 
 func _physics_process(delta:float) -> void:
 	if mode!="play": return
@@ -260,7 +271,7 @@ func _physics_process(delta:float) -> void:
 	if not mission.is_traversing(): player.walk(delta)
 	mission.tick(delta)
 	if mode!="play": return
-	if player.position.y < -4: player.position=architecture.arrival; player.velocity=Vector3.ZERO
+	if player.position.y < architecture.lowest: player.position=architecture.arrival; player.velocity=Vector3.ZERO
 	# Le ressac prend de la présence à l'approche de la façade ouverte.
 	var exposure := smoothstep(-4.0,18.0,player.position.x)
 	var wind := float(architecture.weather.wind_level()) if is_instance_valid(architecture.weather) else 0.5
@@ -319,7 +330,7 @@ func _input(event: InputEvent) -> void:
 		_pause()
 	elif mode=="confirm_new" and (key==KEY_ESCAPE or pad==JOY_BUTTON_B):
 		_brief()
-	elif (mode=="pause" or mode=="map" or mode=="recording") and (key==KEY_ESCAPE or pad==JOY_BUTTON_B or pad==JOY_BUTTON_START or (mode=="map" and (key==KEY_M or pad==JOY_BUTTON_Y))):
+	elif (mode=="pause" or mode=="map" or mode=="recording" or mode=="choice") and (key==KEY_ESCAPE or pad==JOY_BUTTON_B or pad==JOY_BUTTON_START or (mode=="map" and (key==KEY_M or pad==JOY_BUTTON_Y))):
 		_action("close_map" if mode=="map" else "play")
 	else: return
 	get_viewport().set_input_as_handled()

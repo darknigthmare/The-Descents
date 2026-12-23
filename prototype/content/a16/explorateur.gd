@@ -6,6 +6,7 @@ const ORIGIN := Vector3(-13.0, 0.07, 16.0)
 var camera := Camera3D.new()
 var lamp := SpotLight3D.new()
 var pitch := 0.0
+var pace := WALK_SPEED
 var comfort_fov := 72.0
 var sensitivity := 1.0
 var invert_y := false
@@ -66,8 +67,8 @@ func walk(delta: float) -> void:
 		keys_look += _stick(pad, JOY_AXIS_RIGHT_X, JOY_AXIS_RIGHT_Y)
 	look(keys_look * delta * 1.9 / LOOK_SPEED)
 	var direction := global_transform.basis * Vector3(axis.x, 0, axis.y).limit_length(1.0)
-	velocity.x = direction.x * WALK_SPEED
-	velocity.z = direction.z * WALK_SPEED
+	velocity.x = direction.x * pace
+	velocity.z = direction.z * pace
 	if is_on_floor():
 		velocity.y = -0.6
 	else:

@@ -19,7 +19,9 @@ const TIER_STARTS: Array[int] = [1, 43, 77, 98, 108, CROWN_FIRST]
 const PLATES: Array[Vector2] = [Vector2(120,90), Vector2(114,86), Vector2(106,80), Vector2(96,74), Vector2(84,66)]
 
 static func physical_storey(sector: int) -> int:
-	return 100 + sector
+	# The express shaft joins 106 to the fire station of the 5: the lowest
+	# sectors keep the ground numbering, just above the drowned streets.
+	return 100 + sector if sector > 5 else sector
 
 static func floor_y(storey: int) -> float:
 	var n := clampi(storey, 1, STOREYS + 1)

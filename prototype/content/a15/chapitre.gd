@@ -66,8 +66,10 @@ func _report() -> void:
 	_menu_mode("report")
 	ui.panel("Bilan du refuge","OPÉRATION ORPHÉE     /     COMPTE RENDU",582)
 	ui.paragraph(mission.report())
-	ui.paragraph("Le 14 n’est pas encore ouvert. Votre choix d’itinéraire est gardé pour la suite de la descente.",Interface.GOLD)
-	ui.button("Revenir au refuge","play",true)
+	if embedded and not mission.snapshot().route.is_empty():
+		ui.paragraph("L’accès au 14 est ouvert. Vous pourrez remonter ici jusqu’à la terrasse du socle.",Interface.GOLD)
+		ui.button("Descendre au 14","level_14",true)
+	ui.button("Revenir au refuge","play",not embedded)
 	_ways_out(false)
 
 func _ways_out(primary: bool) -> void:

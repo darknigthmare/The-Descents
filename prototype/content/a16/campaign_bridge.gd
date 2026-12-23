@@ -6,6 +6,7 @@ const CHAPTER_PATH := "res://content/a16/chapitre.tscn"
 const Store = preload("res://scripts/save_store.gd")
 const REFUGE = preload("res://content/a15/chapitre.gd")
 const REFUGE_RECORD = preload("res://content/a15/pointage.gd")
+const DESCENT = preload("res://content/descente/chapitre.gd")
 const BUTTON_NAME := &"DescendreAu16"
 const OVERLAY_NAME := &"ChapitreSportsA16"
 
@@ -87,16 +88,21 @@ func _equip(instance: Node) -> void:
 	instance.comfort_changed.connect(campaign._setting_changed)
 	instance.return_requested.connect(_on_return)
 	instance.level_requested.connect(_change_level, CONNECT_DEFERRED)
+	if instance is DESCENT:
+		instance.by_service = REFUGE_RECORD.load_checkpoint(REFUGE_RECORD.path_for(instance.campaign_key)).get("route", "") == "service"
 	if instance is REFUGE:
 		instance.resupply = _resupply
 
-## Both floors share this viewport. The one being left is freed first.
+## All chapters share this viewport. The one being left is freed first.
 func _change_level(floor_number: int) -> void:
 	if closing:
 		return
 	_keep_weather()
 	chapter.free()
-	chapter = REFUGE.new() if floor_number == 15 else (load(CHAPTER_PATH) as PackedScene).instantiate()
+	match floor_number:
+		14: chapter = DESCENT.new()
+		15: chapter = REFUGE.new()
+		_: chapter = (load(CHAPTER_PATH) as PackedScene).instantiate()
 	_equip(chapter)
 	view.add_child(chapter)
 

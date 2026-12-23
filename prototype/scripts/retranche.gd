@@ -7,6 +7,14 @@ enum State { WATCH, WARN, HOLD, APPROACH, WINDUP, RECOVER, STAGGER, RETURN, SETT
 
 const TALKED := "retranche_21_parole"
 const YIELDED := "retranche_21_repousse"
+## His daughter's portrait, dropped at the 22: he listens to whoever brings it back.
+const PORTRAIT := "portrait_22"
+const LINES := {
+	"warned": "Reculez ! C’est tout ce qui reste à manger ici. Baissez cette lampe, et ne venez pas plus près.",
+	"talked": "Vous êtes vraiment des secours ? Passez. La porte de la galerie est ouverte. Moi, je reste jusqu’à ce qu’on m’appelle.",
+	"register": "Le registre… C’est ma signature. Ces caisses n’étaient pas pour nous. Passez, la porte de la galerie est ouverte.",
+	"portrait": "C’est Lina. Je l’avais perdue en montant les caisses. Passez. Et prenez à manger, il y en a assez pour vous.",
+	"yielded": "Assez… Prenez votre passage. Laissez-moi ce coin."}
 const WALK := 0.8
 const RUSH := 2.4
 const SIGHT := 9.0
@@ -48,8 +56,14 @@ var _figure: Node3D
 var _caption: Label3D
 
 func build(world: Node3D) -> void:
-	_world = world
 	name = "Magasinier"
+	_embody(world, POST, "orange", "magasinier")
+	target = world._interaction(self, Vector3.ZERO, "retranche", "retranche_21", 21, "Le magasinier", "Il garde la réserve du 21.")
+	_face(Vector3.LEFT, 1.0)
+	_camp()
+
+func _embody(world: Node3D, post: Vector3, cloth: String, person: String) -> void:
+	_world = world
 	collision_layer = 2
 	collision_mask = 1
 	floor_snap_length = 0.25
@@ -59,13 +73,10 @@ func build(world: Node3D) -> void:
 	shape.shape.height = 1.72
 	shape.position.y = 0.87
 	add_child(shape)
-	global_position = POST
-	_figure = world._human(self, Vector3.ZERO, world.materials["orange"], false, "magasinier")
-	_face(Vector3.LEFT, 1.0)
+	global_position = post
+	_figure = world._human(self, Vector3.ZERO, world.materials[cloth], false, person)
 	world._box(_figure.get_node("RightArm"), Vector3(0, -0.60, -0.26), Vector3(0.035, 0.035, 0.78), world.materials["black_metal"])
-	target = world._interaction(self, Vector3.ZERO, "retranche", "retranche_21", 21, "Le magasinier", "Il garde la réserve du 21.")
 	_caption = world._label(self, Vector3(0, 2.15, 0), "", 23, Color("e5bd8c"), 0.0048, true)
-	_camp()
 
 ## A blanket, a lantern and a hand-painted board: someone lives here.
 func _camp() -> void:
@@ -198,6 +209,11 @@ func advance(delta: float, person: CharacterBody3D, lamp: bool, talking: bool, c
 					_stuck = 0.0
 			elif distance < 6.0:
 				_face(at - global_position, minf(1.0, delta * 3.0))
+	_move(move, delta)
+	_show_state(distance)
+	return event
+
+func _move(move: Vector3, delta: float) -> void:
 	velocity = Vector3(move.x, 0.0 if is_on_floor() else velocity.y - 16.0 * delta, move.z)
 	var before := global_position
 	move_and_slide()
@@ -205,8 +221,6 @@ func advance(delta: float, person: CharacterBody3D, lamp: bool, talking: bool, c
 	_stuck = _stuck + delta if move.length() > 0.1 and walked < move.length() * delta * 0.3 else 0.0
 	_stride += walked * 5.2
 	_world._pose_human_walk(_figure, _stride, clampf(walked / delta / 1.2, 0.0, 1.0))
-	_show_state(distance)
-	return event
 
 func can_talk(at: Vector3, lamp: bool) -> bool:
 	return state == State.HOLD and not lamp and distance_to(at) <= EARSHOT and sees(at, PI, EARSHOT + 0.5)

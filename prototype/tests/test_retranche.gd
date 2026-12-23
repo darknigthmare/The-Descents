@@ -44,6 +44,7 @@ func _run() -> void:
 	await _blow()
 	await _limits()
 	await _outcomes()
+	_portrait()
 	mission.free()
 	for i in 3:
 		OS.delay_msec(60)
@@ -210,6 +211,22 @@ func _outcomes() -> void:
 			break
 	_check(shoves == 3 and Retranche.YIELDED in mission.supplies_used and mission.health == 100.0, "Three shoves do not end the confrontation (%d)." % shoves)
 	_check(Retranche.YIELDED in Store.load_data(SAVE).get("supplies_used", []), "The outcome is not saved.")
+
+## The photo of the 22 is picked up once, kept, and halves the talk.
+func _portrait() -> void:
+	var photo: Node3D
+	for object: Node3D in mission.world_data.interactables:
+		if is_instance_valid(object) and object.get_meta("kind") == "portrait":
+			photo = object
+	_check(photo != null, "The photo is not at the 22.")
+	mission.clues.erase("commerce_deliveries_22")
+	_check(not mission._knows_storekeeper(), "He is known without a clue.")
+	mission.player.global_position = photo.global_position + Vector3(0.9, 0.06, 0)
+	mission._find_nearest()
+	_check(mission.nearest == photo, "The photo cannot be reached.")
+	mission._interact_node(photo)
+	mission._interact_node(photo)
+	_check(mission.supplies_used.count(Retranche.PORTRAIT) == 1 and not photo.visible and mission._knows_storekeeper(), "The photo is not kept.")
 
 func _clean() -> void:
 	for path in [SAVE, PREFS]:

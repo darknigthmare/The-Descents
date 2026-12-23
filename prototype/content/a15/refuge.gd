@@ -2,6 +2,13 @@ extends Node3D
 ## Ce que l’on fait au refuge. Aucun danger, aucune étape obligatoire.
 const Record = preload("res://content/a15/pointage.gd")
 const Storekeeper = preload("res://scripts/retranche.gd")
+const WORDS := {
+	"first": "« Posez tout ça ici, je note. Vos blessés sont des gens fatigués et effrayés, rien d’autre. Ce qui rôde autour d’eux, c’est une autre question. »",
+	"forms": "« SILLAGE, seuil, rémanence… Ces mots étaient sur des formulaires qu’on nous faisait signer pour des malaises sans cause. Je n’ai jamais su où partaient les copies. »",
+	"papers": "« Si vous trouvez des papiers avec le mot SILLAGE, gardez-les. On nous en faisait signer, sans dire pourquoi. »",
+	"remi": "« J’ai fait les deux vestiaires à pied. Je ne regarde plus par les fenêtres, et ça me va très bien. »",
+	"maelle": "« J’ai fermé la salle derrière nous. La silhouette de la caméra, je l’ai vue aussi. Hespérie était évacuée depuis une heure. »"}
+const Flusher = preload("res://scripts/debusqueur.gd")
 const Geometry = preload("res://scripts/presentation_geometry.gd")
 signal notice(message: String)
 signal completed
@@ -98,8 +105,8 @@ func interact() -> void:
 		"register":
 			_mark("read", true)
 			notice.emit("REGISTRE DES ARRIVÉES\n" + "\n".join(register_lines()))
-		"remi": notice.emit("RÉMI LACOSTE\n« J’ai fait les deux vestiaires à pied. Je ne regarde plus par les fenêtres, et ça me va très bien. »")
-		"maelle": notice.emit("MAËLLE · MONITRICE\n« J’ai fermé la salle derrière nous. La silhouette de la caméra, je l’ai vue aussi. Hespérie était évacuée depuis une heure. »")
+		"remi": notice.emit("RÉMI LACOSTE\n" + WORDS.remi)
+		"maelle": notice.emit("MAËLLE · MONITRICE\n" + WORDS.maelle)
 		"direct", "service":
 			if _state.route == target:
 				completed.emit()
@@ -117,10 +124,10 @@ func _mark(key: String, value: Variant) -> void:
 func _nurse_words() -> String:
 	var clues: Array = campaign_record.get("clues", [])
 	if not _state.briefed:
-		return "« Posez tout ça ici, je note. Vos blessés sont des gens fatigués et effrayés, rien d’autre. Ce qui rôde autour d’eux, c’est une autre question. »"
+		return WORDS.first
 	if clues.any(func(id: String) -> bool: return "deliveries" in id or id.begins_with("evidence_")):
-		return "« SILLAGE, seuil, rémanence… Ces mots étaient sur des formulaires qu’on nous faisait signer pour des malaises sans cause. Je n’ai jamais su où partaient les copies. »"
-	return "« Si vous trouvez des papiers avec le mot SILLAGE, gardez-les. On nous en faisait signer, sans dire pourquoi. »"
+		return WORDS.forms
+	return WORDS.papers
 
 ## One line per operation, from what really happened. Nobody is listed twice.
 func register_lines() -> Array[String]:
@@ -145,6 +152,10 @@ func register_lines() -> Array[String]:
 		lines.append("A21 : le magasinier refuse toute visite depuis l’altercation.")
 	else:
 		lines.append("A21 : un homme seul garde une réserve. Personne ne lui a parlé.")
+	if Flusher.EXPOSED in ledger:
+		lines.append("A18 : un ancien de la sécurité s’est laissé convaincre par la lumière. Il n’attaque plus.")
+	elif Flusher.BEATEN in ledger:
+		lines.append("A18 : un ancien de la sécurité a lâché sa barre après l’altercation.")
 	lines.append("A16 : Rémi Lacoste et Maëlle, ici, alcôves 1 et 2.")
 	return lines
 

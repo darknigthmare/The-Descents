@@ -5,13 +5,15 @@ class_name DescentPreferences
 # for every added setting, without touching a mission checkpoint.
 const DEFAULTS: Dictionary = {
 	"audio": true, "reduced_motion": false, "flashes": false, "startup_intro": true, "volumetric_clouds": true,
-	"master_volume": 1.0, "mouse_sensitivity": 1.0, "field_of_view": 77.0, "invert_y": false
+	"master_volume": 1.0, "mouse_sensitivity": 1.0, "field_of_view": 77.0, "invert_y": false, "difficulty": 1.0
 }
 const LEGACY_KEYS: Array[String] = ["audio", "reduced_motion", "flashes", "startup_intro"]
 const LIMITS: Dictionary = {
 	"master_volume": Vector2(0.0, 1.0),
 	"mouse_sensitivity": Vector2(0.25, 2.5),
-	"field_of_view": Vector2(65.0, 100.0)
+	"field_of_view": Vector2(65.0, 100.0),
+	# Accompanied, reference, pressure: damage and warning times, never content.
+	"difficulty": Vector2(0.0, 2.0)
 }
 const FILE: String = "user://preferences.cfg"
 

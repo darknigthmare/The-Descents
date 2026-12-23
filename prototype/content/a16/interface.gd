@@ -154,7 +154,8 @@ func button(caption:String, id:String, primary:=false) -> void:
 	item.add_theme_stylebox_override("pressed",_box(Color("42565e"),false,7))
 	content.add_child(item)
 	item.pressed.connect(func(): action.emit(id))
-	if primary: item.grab_focus.call_deferred()
+	if primary: (func() -> void:
+		if is_instance_valid(item) and item.is_inside_tree(): item.grab_focus()).call_deferred()
 
 func panel(title:String, section:String, preferred_height:=525.0) -> void:
 	target_height = preferred_height
