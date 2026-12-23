@@ -14,6 +14,14 @@ var start_place := "A14"
 var banner := "OPÉRATION ORPHÉE"
 var leave_text := "Retour au bilan du 17"
 var stay_text := "Regarder l’île encore un moment"
+## What is heard of a place itself, where walls keep the sea out.
+const AIRS := {
+	"neige": [preload("res://assets/audio/gestes/vent.ogg"), -13.0], "gouffre": [preload("res://assets/audio/gestes/cavite.ogg"), -11.0],
+	"grotte": [preload("res://assets/audio/gestes/cavite.ogg"), -14.0], "station": [preload("res://assets/audio/gestes/station.ogg"), -20.0],
+	"bunker": [preload("res://assets/audio/gestes/station.ogg"), -23.0]}
+const STEPS := {"neige": preload("res://assets/audio/gestes/neige.ogg"), "gouffre": preload("res://assets/audio/gestes/pierre.ogg"), "grotte": preload("res://assets/audio/gestes/pierre.ogg")}
+var _air := AudioStreamPlayer.new()
+var _gust := AudioStreamPlayer.new()
 var _page := ""
 var _status: Label
 var _alert: Label
@@ -29,7 +37,12 @@ func _ready() -> void:
 	checkpoint_path = record.path_for(campaign_key)
 	checkpoint = record.load_checkpoint(checkpoint_path)
 	state = checkpoint.duplicate(true) if not checkpoint.is_empty() else record.initial(start_place)
+	for sound: AudioStreamPlayer in [_air, _gust]:
+		sound.add_to_group("boucles")
+		add_child(sound)
+	_gust.stream = AIRS.neige[0]
 	super()
+	_listen()
 	ui.more_hints = ["       C   Se baisser       Maj   Courir       R   Radio", "       B   Se baisser       L3   Courir       Croix haut   Radio"]
 	ui.show_controls(ui.pad_active)
 	_status = ui._label(ui.hud, "", 16, Interface.TEXT, true)
@@ -68,6 +81,26 @@ func _new_mission() -> Node3D:
 func _on_promenade() -> bool:
 	return false
 
+func _exit_tree() -> void:
+	_air.stop()
+	_gust.stop()
+
+func _theme() -> String:
+	return Places.get_place(state.place).theme
+
+func _listen() -> void:
+	var air: Array = AIRS.get(_theme(), [null, 0.0])
+	if _air.stream != air[0]: # Two caves in a row share one breath.
+		_air.stream = air[0]
+		if air[0]: _air.play()
+		_air.stream_paused = mode != "play"
+	_air.volume_db = air[1]
+	step_sound.stream = STEPS.get(_theme(), preload("res://content/a16/sound/pas.wav"))
+
+func _menu_mode(value: String) -> void:
+	super(value)
+	get_tree().call_group("boucles", "set_stream_paused", true)
+
 func _title() -> void:
 	var floor_number: int = Places.get_place(state.place).get("floor", 0)
 	ui.compass.text = "%s     •     %s" % [Dimensions.wayfinding_label(floor_number).to_upper() if floor_number > 0 else state.place.replace("_", " "), Places.get_place(state.place).title.to_upper()]
@@ -101,6 +134,7 @@ func _go(to: String) -> void:
 	mission.start(player)
 	_apply_comfort()
 	_title()
+	_listen()
 	_save_checkpoint()
 	if known: _action("play")
 	else: _brief()
@@ -233,6 +267,8 @@ func _action(chosen: String) -> void:
 		"notes": _notes()
 		"ending": _report()
 		_: super(chosen)
+	if mode == "play":
+		get_tree().call_group("boucles", "set_stream_paused", false)
 
 func _physics_process(delta: float) -> void:
 	super(delta)
@@ -240,6 +276,7 @@ func _physics_process(delta: float) -> void:
 		return
 	if not Places.get_place(state.place).has("view"):
 		ambient.volume_db = -40.0
+	_blow(delta)
 	_shake = move_toward(_shake, 0.0, delta * 1.8)
 	player.camera.h_offset = sin(notice_time * 91.0 + _shake * 40.0) * 0.05 * _shake
 	player.camera.v_offset = cos(_shake * 53.0) * 0.04 * _shake
@@ -247,6 +284,14 @@ func _physics_process(delta: float) -> void:
 	player.camera.rotation.z = 0.0 if comfort.reduced_motion else sin(_swing) * 0.07 * player.sway
 	var snow: Node3D = architecture.get_node_or_null("Neige")
 	if snow: snow.position = player.position + Vector3.UP * 5.0
+
+## A gust is heard rising before it throws anyone down.
+func _blow(delta: float) -> void:
+	var phase: int = mission.gust()
+	_gust.volume_db = move_toward(_gust.volume_db, [-60.0, -12.0, -2.0][phase], delta * (30.0 if phase > 0 else 14.0))
+	_gust.pitch_scale = move_toward(_gust.pitch_scale, [1.0, 1.15, 1.4][phase], delta * 0.5)
+	if _gust.volume_db > -45.0 and not _gust.playing: _gust.play()
+	elif _gust.volume_db <= -59.0: _gust.stop()
 
 func _refresh() -> void:
 	super()

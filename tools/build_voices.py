@@ -1,4 +1,4 @@
-"""Spoken lines of the human threats, the refuge and the descent.
+"""Spoken lines of the tower radio, the human threats, the refuge and the descent.
 
     godot --headless --path prototype --script tests/test_voix.gd -- /tmp/lines.json
     python3 tools/build_voices.py <folder with the Piper voices> /tmp/lines.json [part/parts]
@@ -21,6 +21,13 @@ import build_intro_audio as studio
 OUT = Path(__file__).resolve().parents[1] / "prototype/assets/audio/voix"
 # First match wins: pace, pitch, throat length, liveliness.
 ROLES = [
+    ("^CANAL", (1.10, 0.72, 1.12, 0.45)),
+    ("^BRAVO", (0.90, 0.60, 1.24, 1.20)),
+    ("^HÉLIX", (0.92, 0.53, 1.19, 1.15)),
+    ("^ANA RIOS", (0.96, 1.05, 0.98, 1.20)),
+    ("^SAMUEL", (0.92, 0.64, 1.14, 1.25)),
+    ("^NORA", (1.06, 0.97, 1.01, 1.10)),
+    ("^LÉA", (0.98, 1.03, 0.99, 1.05)),
     ("MAUD", (0.98, 0.90, 1.03, 1.05)),
     ("BASILE", (1.12, 0.53, 1.21, 0.95)),
     ("ANOUK", (0.97, 1.02, 0.99, 1.10)),
@@ -72,6 +79,9 @@ def role(line):
 
 def readable(text):
     text = re.sub(r"(\d+) h (\d+)", r"\1 heures \2", text)
+    text = re.sub(r" · (\d) / (\d)", r", \1 sur \2", text)
+    text = re.sub(r"\bA(\d\d)\b", r"A \1", text)
+    text = text.replace("AUBE-20", "Aube vingt").replace("NACRE-204", "Nacre deux cent quatre").replace("0 sur 3", "aucun sur 3")
     text = text.replace("SILLAGE", "Sillage").replace("’", "'").replace("“", "").replace("”", "")
     text = text.replace("mbre, sept, quai", "mbre. Sept. Quai").replace("c'est Varga", "c'est Vargâ").replace("Hespérie était", "Hespérie, était")
     return re.sub(r"^…\s*", "", text)
@@ -86,7 +96,7 @@ def main():
         target = OUT / line["file"]
         if target.exists():
             continue
-        studio.CAST["line"] = (*role(line), "radio" if line["radio"] else "room")
+        studio.CAST["line"] = (*role(line), "storm" if re.search("DÉGRADÉ|SATURÉE|ÉCHO|CANAL", line["who"]) else "radio" if line["radio"] else "room")
         x = studio.speak(folder, "line", readable(line["said"]), 30.0)
         x = x.mean(axis=0) if x.ndim == 2 else x
         x = x / np.abs(x).max() * 0.82

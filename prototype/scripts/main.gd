@@ -448,8 +448,6 @@ func _build_world(seed_value: int) -> void:
 	aftershocks.trembled.connect(_on_tremor)
 	equipment_visuals = EquipmentPresentation.new()
 	world.add_child(equipment_visuals)
-	if not player.hands.impact.is_connected(_on_tool_impact):
-		player.hands.impact.connect(_on_tool_impact)
 	world_data["interactables"].append_array(equipment_visuals.build(world, player.camera, continuation.phase != "dormant"))
 	equipment_visuals.sample(equipment.snapshot(), false, incident.phase == "aftermath", reduced_motion)
 	rescue_visuals = RescuePresentation.new()
@@ -2132,7 +2130,6 @@ func _use_passage(object: Node3D) -> void:
 		passage.set_closed(not passage.closed)
 		_play_effect("impact")
 	elif passage.closed and equipment.selected == "fire_axe":
-		_play_effect("impact")
 		player.hands.thrust()
 		if storekeeper.strike():
 			supplies_used.append(Retranche.CLEARED)
@@ -2263,6 +2260,8 @@ func _open_journal() -> void:
 	hud.show_journal(_dossier_snapshot())
 
 func _pause(show_panel: bool = true) -> void:
+	if is_instance_valid(audio_voice):
+		audio_voice.stream_paused = true
 	if is_instance_valid(prologue_set):
 		hud.cinematic.stop_soundtrack()
 	coastal_scope.close_scope()
@@ -2291,6 +2290,8 @@ func _pause(show_panel: bool = true) -> void:
 
 func _resume() -> void:
 	paused = false
+	if is_instance_valid(audio_voice):
+		audio_voice.stream_paused = false
 	for channel: AudioStreamPlayer in [audio_wind,audio_radio,audio_effect,audio_score,audio_rotors]:
 		if is_instance_valid(channel):
 			channel.stream_paused = false
@@ -2328,6 +2329,9 @@ func _notify(message: String) -> void:
 
 func _say(speaker: String, message: String, seconds: float = 8.0, priority: bool = false) -> void:
 	var before: Dictionary = radio.current.duplicate(true)
+	var line := Voix.of(message)
+	if line: # The words stay up as long as they are being said.
+		seconds = maxf(seconds, line.get_length() + 0.6)
 	var accepted: bool = radio.submit(speaker, message, seconds, elapsed, priority, incident.is_active() and not priority)
 	if accepted:
 		radio_quiet_time = 0.0
@@ -2353,6 +2357,7 @@ func _voice_line(message: String) -> void:
 		audio_voice = AudioStreamPlayer.new()
 		audio_voice.volume_db = -3.0
 		add_child(audio_voice)
+	audio_voice.stream_paused = false
 	audio_voice.stream = stream
 	audio_voice.play()
 
@@ -2464,9 +2469,6 @@ func _update_soundscape(delta: float) -> void:
 		channel.volume_db = move_toward(channel.volume_db,target,maxf(0.0,delta) * 28.0)
 		if not enabled and channel.volume_db <= -59.9:
 			channel.stop()
-
-func _on_tool_impact() -> void:
-	_play_effect("impact")
 
 func _play_effect(effect: String) -> void:
 	if sound_enabled and ResourceLoader.exists("res://assets/audio/%s.wav" % effect):
@@ -2670,7 +2672,7 @@ func _process_commerce(delta: float) -> void:
 	for id: String in Commerce.PERSON_IDS:
 		if commerce.receive(id, player.nearest_floor(), commerce_visuals.physically_arrived(id)):
 			commerce_visuals.apply_state(commerce.snapshot())
-			_say("VARGA  /  RÉCEPTION AU REFUGE 20", "%s est reçu·e au refuge 20. %d sur 3 nouvelles personnes à l’abri." % [Commerce.PEOPLE[id]["name"], commerce.received_count()], 9, true)
+			_say("VARGA  /  RÉCEPTION AU REFUGE 20", "%s est au refuge 20. %d sur 3 nouvelles personnes à l’abri." % [Commerce.PEOPLE[id]["name"], commerce.received_count()], 9, true)
 			_save_checkpoint(20)
 
 

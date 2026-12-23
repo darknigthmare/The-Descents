@@ -3,6 +3,10 @@ class_name DescentRopePresentation
 ## Camera-space descender and gloved hands. Sampling has no gameplay effects.
 
 const Hands = preload("res://scripts/mains.gd")
+const SLIDE := preload("res://assets/audio/gestes/corde.ogg")
+var _rope := AudioStreamPlayer.new()
+## How fast the strand runs, forgotten as soon as nobody says so any more.
+var _running := 0.0
 var lever: Node3D
 var left_hand: Node3D
 var right_hand: Node3D
@@ -36,7 +40,21 @@ func _ready() -> void:
 	left_hand = _hand(Vector3(0.08, -0.13, -0.51), -1.0, Vector3(0.25, -0.35, 0.0))
 	right_hand = _hand(Vector3(0.085, -0.44, -0.50), 1.0, Vector3(0.45, 0.40, 0.0))
 	position.y = 0.09
+	_rope.stream = SLIDE
+	add_child(_rope)
 	hide()
+
+func _process(delta: float) -> void:
+	_running = move_toward(_running, 0.0, delta * 12.0)
+	if _running < 0.05:
+		_rope.stop()
+		return
+	_rope.volume_db = -30.0 + 12.0 * minf(1.0, _running / 2.5)
+	_rope.pitch_scale = 0.75 + 0.14 * _running
+	if not _rope.playing: _rope.play()
+
+func _exit_tree() -> void:
+	_rope.stop()
 
 func _material(color: Color, metallic_value: float) -> StandardMaterial3D:
 	var result := StandardMaterial3D.new()
@@ -51,6 +69,7 @@ func _hand(point: Vector3, side: float, palm: Vector3) -> Node3D:
 	add_child(hand)
 	var worn := Hands.glove(side)
 	worn.basis = Basis.from_euler(palm) * Basis.from_scale(Vector3(side, 1, 1))
+	worn.position = worn.basis * Vector3(-0.010, 0.0, 0.003)
 	hand.add_child(worn)
 	return hand
 
@@ -90,5 +109,12 @@ func sample(state: Dictionary, reduced_motion: bool) -> void:
 	var motion: float = 0.0 if reduced_motion else sin(float(state.get("deployed", 0.0)) * 5.0) * 0.012 * minf(speed_value, 1.0)
 	left_hand.position.y = -0.13 + motion
 	right_hand.position.y = -0.44 - motion * 0.5
+	_running = maxf(_running, speed_value)
+	# The guide hand lets the strand run; the brake hand tightens to stop it.
+	var loose := 0.0 if locked else minf(1.0, speed_value)
+	var guide := 1.30 - 0.14 * loose
+	var brake := 1.32 - 0.12 * loose
+	Hands.curl(left_hand.get_child(0), [guide, guide, guide, guide], minf(guide, 1.0))
+	Hands.curl(right_hand.get_child(0), [brake, brake, brake, brake], minf(brake, 1.0))
 	Hands.bend(left_hand.get_child(0), self, Vector3(-0.30, -0.55, 0.05))
 	Hands.bend(right_hand.get_child(0), self, Vector3(0.38, -0.85, 0.02))

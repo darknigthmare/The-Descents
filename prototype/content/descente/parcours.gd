@@ -822,6 +822,12 @@ func wave() -> float:
 			return 1.0 if entry.phase == 2 else 0.2 + 0.3 * minf(1.0, entry.clock)
 	return 0.0
 
+## The wind across a bridge: 0 still, 1 rising, 2 blowing.
+func gust() -> int:
+	for entry in _hazards:
+		if entry.data.look == "rafale": return entry.phase
+	return 0
+
 func _sheltered(from: String) -> bool:
 	var eye: Vector3 = _player.global_position + Vector3.UP * 0.8
 	var query := PhysicsRayQueryParameters3D.create(carte.anchors[from] + Vector3.UP * 2.2, eye, 1, [_player.get_rid()])

@@ -40,6 +40,8 @@ var stir := 0.0
 var flying := 0.0
 var _swarm: MultiMesh
 var _warned := false
+## F01 and F02 are heard before they are seen.
+var _heard: Array[AudioStreamPlayer3D] = []
 
 func setup(presence: Dictionary, course: Node3D) -> void:
 	kind = presence.id
@@ -61,6 +63,22 @@ func tick(delta: float, player: CharacterBody3D) -> void:
 		"E10": _sing(delta)
 		"F01": _roost(delta, player)
 		"F02": _spin(delta)
+
+## A loop held in place. Its group is silenced with the menus (chapitre.gd).
+func _loop(stream: AudioStream, at: Vector3, reach: float) -> void:
+	var sound := AudioStreamPlayer3D.new()
+	sound.stream = stream
+	sound.unit_size = 4.0
+	sound.max_distance = reach
+	sound.volume_db = -60.0
+	sound.position = at
+	sound.autoplay = true
+	sound.add_to_group("boucles")
+	add_child(sound)
+	_heard.append(sound)
+
+func _exit_tree() -> void:
+	for sound in _heard: sound.stop()
 
 # --- E02 ------------------------------------------------------------------------
 
@@ -234,6 +252,8 @@ func _colony() -> void:
 	node.custom_aabb = AABB(Vector3(-9, -4, -9), Vector3(18, 9, 18))
 	add_child(node)
 	position = _course.carte.anchors[data.at] + Vector3.UP * (minf(_course.architecture.height_of(0), 3.6) - 0.35)
+	_loop(preload("res://assets/audio/gestes/colonie.ogg"), Vector3.ZERO, 22.0)
+	_loop(preload("res://assets/audio/gestes/ailes.ogg"), Vector3.ZERO, 40.0)
 	_pose_colony()
 
 func _roost(delta: float, player: CharacterBody3D) -> void:
@@ -260,6 +280,9 @@ func _roost(delta: float, player: CharacterBody3D) -> void:
 			flying = FLIGHT
 			if near < 7.0:
 				_course._hurt(4.0, "Le plafond entier se décroche. Des ailes partout, puis plus de lumière.")
+	# The rustle swells as they stir: it can be heard before the ceiling moves.
+	_heard[0].volume_db = move_toward(_heard[0].volume_db, -60.0 if flying > 0.0 else lerpf(-24.0, -4.0, stir), delta * 60.0)
+	_heard[1].volume_db = move_toward(_heard[1].volume_db, 2.0 - 5.0 * absf(flying / FLIGHT - 0.6) if flying > 0.6 else -60.0, delta * (240.0 if flying > 0.6 else 60.0))
 	_pose_colony()
 
 func _pose_colony() -> void:
@@ -281,6 +304,8 @@ func _pose_colony() -> void:
 ## Six pushes, then six seconds of rest: what shook the mountain, in plain sight.
 func _wheel() -> void:
 	_figure = _course.architecture.get_node("Repere_rotor").find_child("Wheel", true, false)
+	_loop(preload("res://assets/audio/gestes/roue.ogg"), to_local(_figure.global_position) + Vector3.UP * 1.7, 90.0)
+	_heard[0].unit_size = 9.0
 
 func _spin(delta: float) -> void:
 	var push := 0.0
@@ -288,6 +313,8 @@ func _spin(delta: float) -> void:
 		if entry.data.look == "secousse":
 			push = [0.12, 0.45, 1.0][entry.phase]
 	_lit = move_toward(_lit, 0.0 if _course.has_fact(data.stop) else push, delta * 0.5)
+	_heard[0].volume_db = linear_to_db(maxf(_lit, 0.001)) + 2.0
+	_heard[0].pitch_scale = 0.55 + 0.6 * _lit
 	var hub := Vector3(0, 1.7, 0)
 	_hidden += delta * _lit * 3.2
 	_figure.transform = Transform3D(Basis(Vector3.BACK, _hidden), hub - Basis(Vector3.BACK, _hidden) * hub)

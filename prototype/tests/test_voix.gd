@@ -1,12 +1,16 @@
 extends SceneTree
-## Every quoted line of the human threats, the refuge and the descent has its
-## recording. With "-- <file.json>", writes the list tools/build_voices.py reads.
+## Every quoted line of the human threats, the refuge and the descent, and every
+## radio line of floors 30 to 16, has its recording. With "-- <file.json>", writes the list tools/build_voices.py reads.
 const Voix = preload("res://scripts/voix.gd")
 const Places = preload("res://content/descente/catalogue.gd")
 const Keeper = preload("res://scripts/retranche.gd")
 const Flusher = preload("res://scripts/debusqueur.gd")
 const Refuge = preload("res://content/a15/refuge.gd")
 const Course = preload("res://content/descente/parcours.gd")
+const Commerce = preload("res://scripts/commerce_director.gd")
+const Residential = preload("res://scripts/residential_director.gd")
+const Lookout = preload("res://scripts/arrival_lookout.gd")
+const VARGA := "VARGA  /  POSTE DU TOIT"
 
 func _initialize() -> void:
 	var lines := _lines()
@@ -43,7 +47,56 @@ func _lines() -> Array[Dictionary]:
 				_add(result, "", option.get("text", ""), point.kind == "call")
 		for foe: Dictionary in place.get("foes", []):
 			for key in ["warning", "answer"]: _add(result, foe.id, foe.get(key, ""), false)
+	_tower(result)
 	return result
+
+## The radio of the upper floors is read from its source, so that a line added
+## there cannot be forgotten. Written notes and clues stay silent.
+func _tower(result: Array[Dictionary]) -> void:
+	var literal := RegEx.create_from_string("\"((?:[^\"\\\\]|\\\\.)*)\"")
+	var waiting: Array[String] = []
+	var suffixes: Array[String] = []
+	for row in FileAccess.get_file_as_string("res://scripts/main.gd").split("\n"):
+		if not ("_say(\"" in row or "var message: String = {" in row or "var words: String = \"" in row):
+			continue
+		var who := ""
+		for found in literal.search_all(row):
+			var text := found.get_string(1)
+			if "  /  " in text: who = text
+			elif text.begins_with(" ") and "objective()" in row: suffixes.append(text)
+			elif text.length() > 20 and not "%" in text: waiting.append(text)
+		if not who.is_empty():
+			for text in waiting: _file(result, who, text)
+			waiting.clear()
+	_file(result, VARGA, "") if suffixes.size() != 3 else null
+	for i in suffixes.size():
+		var file: String = ["residential", "commerce", "continuation"][i]
+		var before := ""
+		for row in FileAccess.get_file_as_string("res://scripts/%s_director.gd" % file).get_slice("func objective()", 1).get_slice("\n\n", 0).split("\n"):
+			var found := literal.search(row.get_slice("return ", 1)) if "return " in row else null
+			if found and not "phase" in row + before:
+				for count in (3 if "%d" in row else 1):
+					_file(result, VARGA, (found.get_string(1) % count if "%d" in row else found.get_string(1)) + suffixes[i])
+			before = "" if found else row
+	for count in [1, 2, 3]:
+		for person: String in ["Ana Rios", "Samuel Breton", "Nora Haddad"]:
+			_file(result, VARGA, "%s : réception confirmée au poste de secours. %d sur 3 à l’abri." % [person, count])
+		for person: Dictionary in Commerce.PEOPLE.values():
+			_file(result, VARGA, "%s est au refuge 20. %d sur 3 nouvelles personnes à l’abri." % [person.name, count])
+		for person: Dictionary in Residential.PEOPLE.values():
+			_file(result, VARGA, "%s a rejoint son repère. %d sur 3 nouvelles personnes à l’abri." % [person.name, count])
+	# What was seen from the cabin is reported once, whatever the choice of signals.
+	var lookout := Lookout.new()
+	for seen in range(1, 1 << lookout.SIGNALS.size()):
+		lookout.spotted.clear()
+		for i in lookout.SIGNALS.size():
+			if seen & (1 << i): lookout.spotted.append(lookout.SIGNALS[i].id)
+		_file(result, "VARGA  /  POSTE D’AUBE", lookout.report())
+	lookout.free()
+
+func _file(result: Array[Dictionary], who: String, message: String) -> void:
+	var near := ["ALEX", "ANA RIOS", "SAMUEL", "NORA", "LÉA"].any(func(name: String) -> bool: return who.begins_with(name))
+	result.append({"who": who, "message": message, "said": Voix.spoken(message), "file": Voix.path(message).get_file(), "radio": not near})
 
 func _add(result: Array[Dictionary], who: String, message: String, radio: bool) -> void:
 	if not "«" in message and who not in ["MAGASINIER", "DÉBUSQUEUR"]:

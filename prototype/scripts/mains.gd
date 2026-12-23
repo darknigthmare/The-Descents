@@ -2,6 +2,12 @@ extends Node3D
 ## Alex's hands: what they hold, and how it answers to walking, looking, landing
 ## and working. Child of the camera. It only reads movement; it decides nothing.
 signal impact
+const SOUNDS := {
+	"fire_axe": preload("res://assets/audio/gestes/hache.ogg"), "halligan": preload("res://assets/audio/gestes/levier.ogg"),
+	"bolt_cutter": preload("res://assets/audio/gestes/coupe.ogg"), "extinguisher": preload("res://assets/audio/gestes/jet.ogg"),
+	"draw": preload("res://assets/audio/gestes/sortie.ogg"), "torch": preload("res://assets/audio/gestes/torche.ogg")}
+const LEVELS := {"fire_axe": -7.0, "halligan": -10.0, "bolt_cutter": -9.0, "draw": -21.0, "torch": -20.0}
+const JET := -14.0
 const Assets = preload("res://scripts/rescue_asset_catalog.gd")
 const MODEL := preload("res://content/descente/formes/mains.glb")
 ## The hands keep their size whatever field of view the player chose.
@@ -12,14 +18,24 @@ const WRIST := Vector3(0.060, -0.012, 0.088)
 const ELBOW := Vector3(0.36, -0.62, 0.06)
 const RADIANS := PI / 180.0
 ## at: the hand. lean: the handle, in degrees. spin: the model about its handle.
-## palm: the hand about the handle. grip: metres up the handle. second: the other hand.
+## palm: the hand about the handle. grip: metres up the handle. second: the other hand. close: how far the fingers wrap.
 const HELD := {
-	"fire_axe": {"at": Vector3(0.23, -0.27, -0.50), "lean": Vector3(-38, 14, 16), "spin": -90.0, "palm": Vector3(18, 12, 0), "grip": Vector3(0.0, 0.26, 0.0), "second": -0.16},
-	"halligan": {"at": Vector3(0.24, -0.26, -0.50), "lean": Vector3(-40, 12, 18), "spin": 180.0, "palm": Vector3(18, 12, 0), "grip": Vector3(0.0, 0.34, 0.0), "second": -0.20},
-	"extinguisher": {"at": Vector3(0.23, -0.13, -0.52), "lean": Vector3(-6, 10, 4), "spin": 180.0, "palm": Vector3(80, 0, 0), "grip": Vector3(-0.005, 0.55, 0.0), "second": -0.30},
-	"bolt_cutter": {"at": Vector3(0.22, -0.27, -0.48), "lean": Vector3(-42, 12, 14), "spin": 0.0, "palm": Vector3(18, 12, 0), "grip": Vector3(-0.09, 0.16, 0.0), "second": -0.10},
+	"fire_axe": {"at": Vector3(0.25, -0.27, -0.50), "lean": Vector3(-38, 10, 2), "spin": -90.0, "palm": Vector3(18, 12, 0), "grip": Vector3(0.0, 0.26, 0.0), "second": -0.16, "close": 1.15},
+	"halligan": {"at": Vector3(0.25, -0.26, -0.50), "lean": Vector3(-40, 10, 4), "spin": 180.0, "palm": Vector3(18, 12, 0), "grip": Vector3(0.0, 0.34, 0.0), "second": -0.20, "close": 1.15},
+	"extinguisher": {"at": Vector3(0.23, -0.13, -0.52), "lean": Vector3(-6, 10, 4), "spin": 180.0, "palm": Vector3(80, 0, 0), "grip": Vector3(-0.005, 0.55, 0.0), "second": -0.30, "close": 0.82},
+	"bolt_cutter": {"at": Vector3(0.22, -0.27, -0.48), "lean": Vector3(-42, 12, 14), "spin": 0.0, "palm": Vector3(18, 12, 0), "grip": Vector3(-0.09, 0.16, 0.0), "second": -0.10, "close": 1.15},
 }
 const TORCH := {"at": Vector3(-0.25, -0.24, -0.47), "lean": Vector3(-84, -4, 0), "palm": Vector3(20, -58, 0), "grip": Vector3(0.0, 0.10, 0.0)}
+## Fingers, from straight to closed around a handle: how far each phalanx has
+## turned, in degrees, and how the straight fingers fan out (see build_creatures.py).
+const CLOSED: Array[float] = [27.0, 79.0, 130.0, 176.0]
+const FAN: Array[float] = [7.0, 2.0, -3.0, -9.0]
+const THUMB_OPEN: Array[Vector3] = [Vector3(-0.012, 0.026, -0.022), Vector3(-0.006, 0.012, -0.0225), Vector3(-0.004, 0.006, -0.024)]
+const THUMB_CLOSED: Array[Vector3] = [Vector3(-0.030, 0.020, -0.002), Vector3(-0.028, 0.002, -0.008), Vector3(-0.017, -0.006, -0.020)]
+## Where a thin handle runs through a tight fist.
+const SEAT := Vector3(0.008, 0.0, -0.006)
+## The same hand turned palm down, fingers ahead.
+const FLAT := Transform3D(Basis(Vector3(0, 1, 0), Vector3(-1, 0, 0), Vector3(0, 0, 1)), Vector3(0.048, -0.072, 0.012))
 ## One blow of the axe, seconds.
 const BLOW := 0.62
 const LANDS := 0.62
@@ -62,6 +78,12 @@ var _seen := false
 var _struck := false
 var _skins := {}
 var _glow := OmniLight3D.new()
+var _hits := AudioStreamPlayer.new()
+var _jet := AudioStreamPlayer.new()
+## The thumb on the torch switch.
+var _click := 0.0
+var _lit := false
+var _squeeze := 0.0
 
 func _ready() -> void:
 	name = "Mains"
@@ -74,8 +96,14 @@ func _ready() -> void:
 		var fist := glove(side)
 		(right if side > 0.0 else left).add_child(fist)
 		_fists.append(fist)
-	_open = glove(1.0, "Open")
+	_open = Node3D.new()
+	_open.add_child(glove(1.0))
+	_open.get_child(0).transform = FLAT
 	rig.add_child(_open)
+	_jet.stream = SOUNDS.extinguisher
+	_jet.volume_db = -60.0
+	add_child(_hits)
+	add_child(_jet)
 	var lamp := Assets.instantiate("rescue_flashlight")
 	if lamp:
 		_torch.add_child(lamp)
@@ -91,11 +119,20 @@ func _ready() -> void:
 	_open.hide()
 	_pose(0.0)
 
+func _exit_tree() -> void:
+	_hits.stop()
+	_jet.stop()
+
+func _sound(id: String) -> void:
+	_hits.stream = SOUNDS[id]
+	_hits.volume_db = LEVELS[id]
+	_hits.pitch_scale = randf_range(0.93, 1.07)
+	_hits.play()
+
 ## A glove around an upright handle at its origin, and the forearm behind it.
-static func glove(side: float, kind := "Fist") -> Node3D:
+static func glove(side: float) -> Node3D:
 	var hand: Node3D = MODEL.instantiate()
-	for part: MeshInstance3D in hand.get_children():
-		part.visible = str(part.name) in [kind, "Arm"]
+	for part: MeshInstance3D in hand.find_children("*", "MeshInstance3D", true, false):
 		part.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		part.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
 		part.layers = 4
@@ -105,7 +142,27 @@ static func glove(side: float, kind := "Fist") -> Node3D:
 		part.material_override = skin
 	hand.scale.x = side
 	hand.get_node("Arm").position = WRIST
+	curl(hand, [1.0, 1.0, 1.0, 1.0], 1.0)
 	return hand
+
+## Bends the fingers of a glove, index first, then the thumb: 0 straight, 1 closed.
+static func curl(hand: Node3D, fingers: Array[float], thumb: float) -> void:
+	var bones: Skeleton3D = hand.get_node("Skeleton3D")
+	for i in 4:
+		var fan := FAN[i] * RADIANS
+		var axis := Vector3(0.0, cos(fan), sin(fan))
+		var before := 0.0
+		for j in 4:
+			var angle := CLOSED[j] * RADIANS * fingers[i]
+			var turn := Quaternion(axis, angle - before) if j > 0 else Quaternion(Vector3.UP, angle) * Quaternion(Vector3.RIGHT, -fan * clampf(fingers[i], 0.0, 1.0))
+			bones.set_bone_pose_rotation(1 + i * 4 + j, turn)
+			before = angle
+	var held := Quaternion.IDENTITY
+	for j in 3:
+		var open := THUMB_OPEN[j].normalized()
+		var turn := Quaternion(open, open.slerp(THUMB_CLOSED[j].normalized(), thumb))
+		bones.set_bone_pose_rotation(17 + j, held.inverse() * turn)
+		held = turn
 
 ## Points the forearm at an elbow given in the space of `body`.
 static func bend(hand: Node3D, body: Node3D, elbow: Vector3) -> void:
@@ -127,6 +184,10 @@ func touch() -> void:
 ## Keeps the beam off the hands and lights them by its return.
 func lit_by(lamp: SpotLight3D) -> void:
 	lamp.light_cull_mask &= ~4
+	if lamp.visible != _lit:
+		_lit = lamp.visible
+		_click = 0.24
+		if _seen: _sound("torch")
 	_glow.light_color = lamp.light_color
 	_glow.light_energy = 0.42 if lamp.visible else 0.07
 
@@ -135,6 +196,7 @@ func dip() -> float:
 
 func thrust() -> void:
 	_thrust = 1.0
+	if LEVELS.has(_tool): _sound(_tool)
 
 func _process(delta: float) -> void:
 	if delta <= 0.0 or not is_inside_tree():
@@ -211,7 +273,7 @@ func _pose(delta: float) -> void:
 	if second:
 		var hold_at := right.transform * Transform3D(Basis.IDENTITY, Vector3(0.0, HELD[_tool].second, 0.0))
 		left.transform = Transform3D(Basis.IDENTITY, Vector3(-0.12, -0.34, 0.10) * (1.0 - _ease(_both * 2.0 - 1.0))) * hold_at
-		_fists[1].transform = _in_hand(-1.0, HELD[_tool].palm)
+		_fists[1].transform = _in_hand(-1.0, HELD[_tool].palm, HELD[_tool].close)
 	else:
 		var away := maxf(_ease(_both * 2.0), 1.0 - _ease(_torch_up))
 		var sprint := _run * calm
@@ -226,9 +288,47 @@ func _pose(delta: float) -> void:
 		var out := _ease(_reach)
 		var press := sin(_clock * 6.0) * 0.006 * calm if reaching else 0.0
 		_open.transform = Transform3D(Basis.from_euler(Vector3(0.35 - 0.10 * out, 0.22, 0.10)), Vector3(0.24, -0.62, -0.22).lerp(Vector3(0.13, -0.17, -0.50 + press), out))
-		bend(_open, rig, ELBOW)
+		bend(_open.get_child(0), rig, ELBOW)
+	_close(delta, working, second)
 	bend(_fists[0], rig, ELBOW)
 	bend(_fists[1], rig, ELBOW * Vector3(-1, 1, 1))
+
+## What the fingers do: they close on what arrives, loosen as a blow is drawn
+## back, tighten as it lands, and never stay quite still.
+func _close(delta: float, working: bool, second: bool) -> void:
+	_squeeze = move_toward(_squeeze, 0.0, delta * 4.0)
+	_click = maxf(0.0, _click - delta)
+	var alive := 0.0 if reduced else 1.0
+	var close: float = HELD[_tool].close if not _tool.is_empty() else 1.0
+	var grip := lerpf(0.55, close, _ease(_raise * 2.0 - 0.9)) + _squeeze * 0.05
+	var index := grip
+	if working and _tool == "fire_axe":
+		grip -= 0.10 * alive * maxf(0.0, sin(fposmod(_work.ratio * _work.blows, 1.0) / 0.46 * PI)) if fposmod(_work.ratio * _work.blows, 1.0) < 0.46 else 0.0
+		index = grip
+	elif _tool == "extinguisher":
+		grip += 0.16 if working else 0.0
+		index = grip
+	elif not working:
+		index -= 0.22 * alive * pow(maxf(0.0, sin(_clock * 0.83)), 24.0)
+	curl(_fists[0], [index, grip, grip, grip - 0.03], minf(grip, 1.0))
+	if second:
+		var arrived := lerpf(0.35, close, _ease((_both - 0.55) / 0.40))
+		curl(_fists[1], [arrived, arrived, arrived, arrived], minf(arrived, 1.0))
+	else:
+		var let_go := 0.40 * _ease(_both * 2.0)
+		var beat := 0.12 * alive * pow(maxf(0.0, sin(_clock * 0.61 + 2.0)), 24.0)
+		curl(_fists[1], [0.94 - let_go - beat, 0.94 - let_go, 0.94 - let_go, 0.92 - let_go], 0.70 - let_go + 0.30 * sin(_click / 0.24 * PI))
+	if _open.visible:
+		# Straight on the way out, closing on the thing once there.
+		var take := 0.10 + 0.55 * _ease((0.30 - _touch) / 0.20) if _touch > 0.0 else 0.16
+		var each: Array[float] = []
+		for i in 4:
+			each.append(take + (0.10 * alive * sin(_clock * 7.0 + i * 1.3) if reaching else 0.0) + 0.03 * i)
+		curl(_open.get_child(0), each, take + 0.1)
+	var spraying := working and _tool == "extinguisher"
+	if spraying and not _jet.playing: _jet.play()
+	_jet.volume_db = move_toward(_jet.volume_db, JET if spraying else -60.0, delta * (400.0 if spraying else 160.0))
+	if _jet.playing and _jet.volume_db <= -59.0: _jet.stop()
 
 ## How each tool works, as a push and a turn about the shoulder.
 func _gesture(working: bool) -> Dictionary:
@@ -273,6 +373,8 @@ func _gesture(working: bool) -> Dictionary:
 func _land(now: bool) -> void:
 	if now and not _struck:
 		impact.emit()
+		_squeeze = 1.0
+		_sound(_tool)
 		if not reduced:
 			kick = -0.022
 	_struck = now
@@ -286,15 +388,17 @@ func _take(id: String) -> void:
 	var model := Assets.instantiate(id)
 	if model == null:
 		return
+	_sound("draw")
 	var spec: Dictionary = HELD[id]
 	var around := Basis(Vector3.UP, spec.spin * RADIANS)
 	_item.add_child(model)
 	model.transform = Transform3D(around, -(around * (spec.grip + (Vector3(Assets.grip_offset(id).x, 0, Assets.grip_offset(id).z) if spec.grip.x == 0.0 else Vector3.ZERO))))
-	_fists[0].transform = _in_hand(1.0, spec.palm)
+	_fists[0].transform = _in_hand(1.0, spec.palm, spec.close)
 	_dress(_item)
 
-func _in_hand(side: float, palm: Vector3) -> Transform3D:
-	return Transform3D(Basis.from_euler(palm * RADIANS) * Basis.from_scale(Vector3(side, 1, 1)), Vector3.ZERO)
+func _in_hand(side: float, palm: Vector3, close := 1.0) -> Transform3D:
+	var turn := Basis.from_euler(palm * RADIANS) * Basis.from_scale(Vector3(side, 1, 1))
+	return Transform3D(turn, turn * -SEAT if close > 1.0 else Vector3.ZERO)
 
 static func _ease(t: float) -> float:
 	return smoothstep(0.0, 1.0, t)

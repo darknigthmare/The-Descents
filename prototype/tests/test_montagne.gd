@@ -84,11 +84,17 @@ func _bridge(key: String) -> void:
 		gust.merge({"clock": 0.0, "phase": 1, "struck": false}, true)
 		var warned: String = mission.danger()
 		_check(warned.contains("rafale"), "Rafale sans annonce.")
+		chapter._gust.volume_db = -60.0
+		for i in 60: chapter._blow(DT)
+		_check(chapter._gust.playing and chapter._gust.volume_db > -45.0, "La rafale annoncée ne s’entend pas monter.")
 		for i in 400:
 			mission._dangers(DT)
 			if gust.phase == 0: break
 		_check((player.health < 100.0) != low, "Rafale, accroupi %s : état %s." % [low, player.health])
 	player.crouched = false
+	_check(chapter._air.playing, "Aucun vent sur la passerelle.")
+	chapter._menu_mode("pause")
+	_check(chapter._air.stream_paused and chapter._gust.stream_paused, "Le vent souffle encore pendant la pause.")
 	_check(mission.carte.path(mission.carte.anchors["S"], mission.carte.anchors["N"]).size() > 0, "La passerelle ne relie pas les deux bords.")
 	await _close()
 
@@ -144,9 +150,12 @@ func _colony(key: String) -> void:
 	player.camera.look_at(bats.global_position)
 	var told := [0]
 	mission.notice.connect(func(text: String) -> void: told[0] += int(text.contains("bruisse")))
+	var hush: float = bats._heard[0].volume_db
 	for i in 60: bats.tick(DT, player)
+	_check(bats._heard[0].volume_db > hush, "La colonie prévient sans bruit.")
 	_check(told[0] == 1 and bats.flying == 0.0, "La colonie ne prévient pas avant de partir.")
 	for i in 90: bats.tick(DT, player)
+	_check(bats._heard[1].volume_db > -10.0, "L’envol ne s’entend pas.")
 	_check(bats.flying > 0.0 and not player.lamp.visible and player.health < 100.0, "La lampe ne réveille pas la colonie.")
 	for i in 600: bats.tick(DT, player)
 	_check(bats.flying <= 0.0 and bats.stir == 0.0, "La colonie ne se repose pas.")

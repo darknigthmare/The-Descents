@@ -80,7 +80,9 @@ func _run() -> void:
 		if Places.get_place(id).get("refuge", false):
 			_check(not Places.get_place(id).has("foes"), id + " attaqué.")
 	_shut()
-	for i in 6: await process_frame
+	for i in 6: # The mixer lets go of the last sounds.
+		OS.delay_msec(40)
+		await process_frame
 	print("PASS descente menaces: %d checks" % checks if failures.is_empty() else "%d failures" % failures.size())
 	quit(0 if failures.is_empty() else 1)
 

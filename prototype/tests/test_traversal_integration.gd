@@ -45,6 +45,9 @@ func _run() -> void:
 	await _test_stair_radio_gate()
 	_release_inputs()
 	mission.free()
+	for i in 6: # The mixer lets go of the last sounds.
+		OS.delay_msec(40)
+		await process_frame
 	_clean()
 	if failures.is_empty():
 		print("PASS traversal integration: %d checks; %d real capsule rope samples; three adjacent links both ways, timed transfers, brakes, lock, anchors, obstacles, pause/journal, stable checkpoints, stair HUD and rescue priorities." % [checks, rope_samples])

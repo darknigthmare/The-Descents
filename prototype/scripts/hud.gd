@@ -238,7 +238,9 @@ func _build_game() -> void:
 	cross.position = Vector2(710, 423)
 	game.add_child(cross)
 	notify_label = _label("", 18, TEAL)
-	notify_label.position = Vector2(400, 140)
+	notify_label.add_theme_color_override("font_outline_color", Color(0.025, 0.055, 0.07, 0.95))
+	notify_label.add_theme_constant_override("outline_size", 3)
+	notify_label.position = Vector2(400, 164) # Under both top panels.
 	notify_label.size = Vector2(640, 80)
 	notify_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	notify_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART

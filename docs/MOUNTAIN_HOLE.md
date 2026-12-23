@@ -36,5 +36,5 @@ Sept personnes, six pièces, trois fins : la cordée au complet, la montagne se 
 ## Limites
 
 - Personne n’a encore joué l’extension à la main. Durée et difficulté restent à régler.
-- Aucun son propre : vent, roue et ailes sont muets. Seules les répliques sont enregistrées, en voix de synthèse.
+- Vent, rafales, roue et colonie ont leurs sons, tous fabriqués et jamais jugés à l’oreille. Les répliques sont en voix de synthèse.
 - La météo du col est fixe : neige légère et soleil bas, sans cycle.
