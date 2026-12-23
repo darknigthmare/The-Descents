@@ -42,6 +42,7 @@ var prompt_label: Label
 var radio_label: Label
 var radio_source: Label
 var radio_panel: Control
+const RADIO_HEIGHT := 724.0
 var journal_text: RichTextLabel
 var completion_text: RichTextLabel
 var notify_label: Label
@@ -251,7 +252,7 @@ func _build_game() -> void:
 	notify_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	game.add_child(notify_label)
 	radio_panel = PanelContainer.new()
-	radio_panel.position = Vector2(398, 724)
+	radio_panel.position = Vector2(398, RADIO_HEIGHT)
 	radio_panel.size = Vector2(644, 105)
 	radio_panel.add_theme_stylebox_override("panel", _box(Color(0.025,0.05,0.065,0.95)))
 	game.add_child(radio_panel)
@@ -552,3 +553,8 @@ func set_radio(speaker: String, message: String) -> void:
 	radio_source.text = speaker
 	radio_label.text = message
 	radio_panel.show()
+
+## Someone in the arms fills the lower half of the view: words go up, under
+## the notices.
+func clear_hands(carrying: bool) -> void:
+	radio_panel.position.y = 226.0 if carrying else RADIO_HEIGHT

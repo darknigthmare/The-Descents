@@ -16,6 +16,9 @@ const Prologue = preload("res://scripts/nacre_prologue_director.gd")
 const PrologueSet = preload("res://scripts/nacre_prologue_set.gd")
 const Preferences = preload("res://scripts/preferences_store.gd")
 const FieldProps = preload("res://scripts/field_props.gd")
+const EscortWords = preload("res://scripts/escort_words.gd")
+## Same distance as LEAD_DISTANCE of the three escorts.
+const ESCORT_REACH := 5.0
 const RescuePresentation = preload("res://scripts/rescue_presentation.gd")
 const Epilogue = preload("res://scripts/epilogue_director.gd")
 const Horror = preload("res://scripts/horror_director.gd")
@@ -40,6 +43,9 @@ var residential_visuals: Node3D
 var relay_panel: Control
 var halt_notice := 0.0
 var halt_gate := ""
+var dark_time := 0.0
+var away := {}
+var companion_said := {}
 var residential_retry_timer: float = 0.0
 
 var commerce = Commerce.new()
@@ -827,6 +833,7 @@ func _process(delta: float) -> void:
 		_update_hud()
 		return
 	hud.fade(delta, player.on_rope, not player.stair_context().is_empty())
+	hud.clear_hands(is_instance_valid(carried))
 	_process_departure()
 	rescue_visuals.advance(delta, reduced_motion)
 	_process_hoist(delta)
@@ -1107,6 +1114,7 @@ func _on_tremor() -> void:
 	stress = minf(100, stress + 4)
 	_play_effect("rumble")
 	_notify("Réplique. De la poussière tombe du plafond.")
+	_nearest_companion_says("fear")
 
 func _on_fall_warned(_id: String) -> void:
 	_play_effect("quake")
@@ -2109,26 +2117,65 @@ func _physics_process(delta: float) -> void:
 	_process_continuation(delta)
 	_process_commerce(delta)
 	_process_residential(delta)
-	_explain_halt(delta)
+	_process_companions(delta)
 	_process_storekeeper(delta)
 	_process_flusher(delta)
 
-## Someone who follows and meets a closed barricade stands still: say why.
-func _explain_halt(delta: float) -> void:
+## Whoever follows says so when they are held up, left behind or in the dark.
+func _process_companions(delta: float) -> void:
 	halt_notice = maxf(0.0, halt_notice - delta)
 	if halt_notice <= 0.0: halt_gate = ""
 	if paused or completed: return
+	var companions := _companions()
+	var before := dark_time
+	dark_time = dark_time + delta if not player.lamp_enabled and not companions.is_empty() else 0.0
+	# With the lamp lowered on purpose before the resident, nobody complains.
+	if before < 5.0 and dark_time >= 5.0 and not (is_instance_valid(commerce_visuals) and player.global_position.distance_to(commerce_visuals.resident.global_position) < 10.0): _nearest_companion_says("dark")
+	for id: String in companions:
+		var person: CharacterBody3D = companions[id]
+		if person.global_position.distance_to(player.global_position) > ESCORT_REACH:
+			var waited: float = away.get(id, 0.0)
+			away[id] = waited + delta
+			if waited < 1.2 and away[id] >= 1.2: _companion_says(id, "left")
+			continue
+		away[id] = 0.0
+		if person.velocity.length() > 0.1: continue
+		for gate: String in world.ruins.gates:
+			if gate != halt_gate and gate not in supplies_used and person.global_position.distance_to(world.ruins.gates[gate].node.global_position) < 1.6:
+				halt_notice = 14.0
+				halt_gate = gate
+				_notify("%s ne passe pas l’éboulement · Dégagez-le à la hache%s" % [EscortWords.WORDS[id].who.capitalize(), "" if world.ruins.can_reach(gate, player.global_position) else ", par l’autre face"])
+				_companion_says(id, "gate")
+				return
+
+## Everyone walking behind the player now, by name.
+func _companions() -> Dictionary:
+	var result := {}
 	for visuals: Node3D in [commerce_visuals, residential_visuals]:
-		if not is_instance_valid(visuals): continue
-		for id: String in visuals.people:
-			var person: CharacterBody3D = visuals.people[id]
-			if visuals.statuses.get(id) != "following" or visuals.arrived[id] or person.velocity.length() > 0.1 or person.global_position.distance_to(player.global_position) > visuals.LEAD_DISTANCE: continue
-			for gate: String in world.ruins.gates:
-				if gate != halt_gate and gate not in supplies_used and person.global_position.distance_to(world.ruins.gates[gate].node.global_position) < 1.6:
-					halt_notice = 14.0
-					halt_gate = gate
-					_notify("%s ne passe pas l’éboulement · Dégagez-le à la hache%s" % [visuals.Director.PEOPLE[id].name, "" if world.ruins.can_reach(gate, player.global_position) else ", par l’autre face"])
-					return
+		if is_instance_valid(visuals):
+			for id: String in visuals.people:
+				if visuals.statuses.get(id) == "following" and not visuals.arrived[id]: result[id] = visuals.people[id]
+	if is_instance_valid(continuation_visuals) and continuation_visuals.escort_state == "following" and not continuation_visuals.arrived[0]:
+		result["lea"] = continuation_visuals.people[0]
+	return result
+
+func _nearest_companion_says(kind: String) -> void:
+	var companions := _companions()
+	var nearest := ""
+	var reach := 8.0
+	for id: String in companions:
+		var distance: float = companions[id].global_position.distance_to(player.global_position)
+		if distance < reach:
+			reach = distance
+			nearest = id
+	if not nearest.is_empty(): _companion_says(nearest, kind)
+
+## Never over the radio, and never the same words twice within a minute.
+func _companion_says(id: String, kind: String) -> void:
+	var words: Dictionary = EscortWords.WORDS[id]
+	if not words.has(kind) or radio.is_busy() or incident.is_active() or absf(elapsed - companion_said.get(id + kind, -INF)) < 60.0: return
+	companion_said[id + kind] = elapsed
+	_say(words.who, words[kind], 4.0)
 
 ## The people being escorted and any work in hand come first: they wait.
 func _undisturbed() -> bool:

@@ -47,6 +47,8 @@ Fabriqués par `tools/build_sounds.py`, sans enregistrement extérieur, dans `pr
 
 La personne secourue repose en travers des deux bras, la tête à droite. Deux vrais gants tiennent les poignées jaunes de la sangle et suivent la marche. **Réduire les mouvements** les immobilise.
 
+Tant que quelqu’un est porté, le panneau radio monte sous les messages : mains et visage restent visibles.
+
 ## Rappels à l’écran
 
 Les rappels s’effacent quand ils ont servi. **H** les ramène pendant dix secondes.

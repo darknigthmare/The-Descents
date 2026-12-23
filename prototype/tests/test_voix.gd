@@ -11,6 +11,7 @@ const Commerce = preload("res://scripts/commerce_director.gd")
 const Residential = preload("res://scripts/residential_director.gd")
 const Dossier = preload("res://scripts/mission_dossier.gd")
 const Lookout = preload("res://scripts/arrival_lookout.gd")
+const EscortWords = preload("res://scripts/escort_words.gd")
 const VARGA := "VARGA  /  POSTE DU TOIT"
 
 func _initialize() -> void:
@@ -83,6 +84,9 @@ func _tower(result: Array[Dictionary]) -> void:
 		_file(result, "ALEX  /  CONSTAT CONSIGNÉ", clue.text)
 	for action: Dictionary in Commerce.ACTIONS.values() + Residential.ACTIONS.values():
 		_file(result, "ALEX  /  INTERVENTION", action.message)
+	for person: Dictionary in EscortWords.WORDS.values():
+		for kind in ["gate", "left", "fear", "dark"]:
+			if person.has(kind): _file(result, person.who, person[kind])
 	for count in [1, 2, 3]:
 		for person: String in ["Ana Rios", "Samuel Breton", "Nora Haddad"]:
 			_file(result, VARGA, "%s : réception confirmée au poste de secours. %d sur 3 à l’abri." % [person, count])
@@ -101,6 +105,7 @@ func _tower(result: Array[Dictionary]) -> void:
 
 func _file(result: Array[Dictionary], who: String, message: String) -> void:
 	var near := ["ALEX", "ANA RIOS", "SAMUEL", "NORA", "LÉA"].any(func(name: String) -> bool: return who.begins_with(name))
+	near = near or EscortWords.WORDS.values().any(func(person: Dictionary) -> bool: return person.who == who)
 	result.append({"who": who, "message": message, "said": Voix.spoken(message), "file": Voix.path(message).get_file(), "radio": not near})
 
 func _add(result: Array[Dictionary], who: String, message: String, radio: bool) -> void:

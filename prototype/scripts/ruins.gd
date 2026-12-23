@@ -95,6 +95,8 @@ const TITLES := {
 	"ruin_18_salon": "Rouvrir le passage du salon", "ruin_17_relay": "Rouvrir le passage du relais"
 }
 
+## Five blocks come first, then the broken plates of flooring.
+const PLATES := 6
 static var _chunk_mesh: Array[ArrayMesh] = []
 var gates := {}
 var falls := {}
@@ -178,6 +180,8 @@ func _prepare(library: RefCounted) -> void:
 	if _chunk_mesh.is_empty():
 		for i in 5:
 			_chunk_mesh.append(_chunk(911 + i))
+		for i in PLATES:
+			_chunk_mesh.append(_plate(4021 + i))
 
 func dynamic_roots() -> Array:
 	return _roots + _panels
@@ -394,7 +398,7 @@ func _mass(site: Dictionary, from: Vector2, to: Vector2, base: float, thick: flo
 		var axis := (head - foot).normalized()
 		var normal := (frame.x).cross(axis).normalized()
 		var pose := Basis(axis.cross(normal), axis, normal) * Basis(Vector3.UP, _rng.randf_range(-0.05, 0.05))
-		_lump("concrete" if i % 3 else "plaster", (foot + head) * 0.5, Vector3(width, foot.distance_to(head) * _rng.randf_range(0.72, 0.98), 0.24), pose, i % 5)
+		_lump("concrete" if i % 3 else "plaster", (foot + head) * 0.5, Vector3(width, foot.distance_to(head) * _rng.randf_range(0.72, 0.98), 0.24), pose)
 		for bar in 4:
 			var root := foot.lerp(head, 0.97) + pose.x * (bar - 1.5) * width * 0.22
 			site.kit.beam("iron", root, root - axis * _rng.randf_range(0.4, 0.9) + normal * side * _rng.randf_range(0.25, 0.6), 0.022, 0.022)
@@ -412,7 +416,15 @@ func _mass(site: Dictionary, from: Vector2, to: Vector2, base: float, thick: flo
 		_lump("concrete" if i % 3 else "core", p, Vector3(s, s * 0.7, s * 0.85), _tumble(0.6))
 
 func _lump(finish: String, at: Vector3, size: Vector3, pose: Basis, form := -1, shade := 0.9) -> void:
-	var group: Dictionary = _heaps[_rng.randi() % _chunk_mesh.size() if form < 0 else form]
+	var draw := _rng.randi()
+	if form < 0:
+		form = draw % 5
+		if size.z < size.y * 0.5: # A slab on edge lies along its thin side.
+			pose = pose * Basis(Vector3.RIGHT, PI * 0.5)
+			size = Vector3(size.x, size.z, size.y)
+		if size.y < maxf(size.x, size.z) * 0.5:
+			form = 5 + draw % PLATES
+	var group: Dictionary = _heaps[form]
 	if not group.has(finish):
 		group[finish] = []
 	group[finish].append([Transform3D(pose.scaled_local(size), at), Color(shade, shade * 0.985, shade * 0.96)])
@@ -465,7 +477,7 @@ func _barricade(site: Dictionary, number: int, way: Dictionary) -> void:
 	var stack := Node3D.new()
 	stack.name = "Barricade"
 	node.add_child(stack)
-	var pile := Kit.new(number * 7 + _heaps.size())
+	var pile := Kit.new(number * 7 + 5)
 	# A door and a dresser wedged upright, planks jammed across both faces.
 	var turn := Basis(along, Vector3.UP, along.cross(Vector3.UP))
 	pile.box("wood", Vector3(0, 1.02, 0) - along * 0.22, Vector3(0.98, 2.04, 0.07), turn * Basis(Vector3.BACK, 0.11))
@@ -589,5 +601,31 @@ static func _chunk(seed_value: int) -> ArrayMesh:
 						quad.reverse()
 					for index: int in [0, 1, 2, 0, 2, 3]:
 						surface.add_vertex(quad[index])
+	surface.generate_normals()
+	return surface.commit()
+
+## A torn piece of floor: two flat cast faces, a ragged rim between them.
+static func _plate(seed_value: int) -> ArrayMesh:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = seed_value
+	const RIM := 13
+	var rings: Array[PackedVector3Array] = [PackedVector3Array(), PackedVector3Array(), PackedVector3Array()]
+	for i in RIM:
+		var turn := (i + rng.randf_range(-0.3, 0.3)) * TAU / RIM
+		var out := Vector2(cos(turn), sin(turn))
+		out *= 0.5 / maxf(absf(out.x), absf(out.y)) * rng.randf_range(0.80, 1.0)
+		for level in 3:
+			var pull := rng.randf_range(0.86, 1.0) if level != 1 else rng.randf_range(0.94, 1.0)
+			rings[level].append(Vector3(out.x * pull, 0.5 - level * 0.5 + (rng.randf_range(-0.2, 0.2) if level == 1 else 0.0), out.y * pull))
+	var surface := SurfaceTool.new()
+	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
+	surface.set_smooth_group(-1)
+	for i in RIM:
+		var j := (i + 1) % RIM
+		for point: Vector3 in [Vector3.UP * 0.5, rings[0][i], rings[0][j], Vector3.DOWN * 0.5, rings[2][j], rings[2][i]]:
+			surface.add_vertex(point)
+		for level in 2:
+			for point: Vector3 in [rings[level][i], rings[level + 1][i], rings[level + 1][j], rings[level][i], rings[level + 1][j], rings[level][j]]:
+				surface.add_vertex(point)
 	surface.generate_normals()
 	return surface.commit()

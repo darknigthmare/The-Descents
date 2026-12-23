@@ -14,6 +14,21 @@ Tour intacte, chaque étage se traverse en ligne droite. Après la vague, des da
 
 Une personne portée ou accompagnée dispose toujours d’une route debout, une fois les barricades voulues ouvertes.
 
+Les dalles sont des plaques brisées ou des blocs. Les faces coulées gardent bulles, fissures et parfois un reste de carrelage ; les cassures montrent le gravier. La poussière se dépose dessus, l’humidité dessous. Sur les murs touchés par la vague, l’enduit s’arrache par plaques. Tout est calculé par `rubble.gdshader` et `storm_residue.gdshader`, sans texture ajoutée. Coût mesuré face aux gravats, en rendu logiciel : 6 à 9 % de temps d’image en plus.
+
+## Ce que disent les personnes escortées
+
+Mina, Théo, Sofia, Jeanne, Marc et Inès ont chacun quatre répliques. Léa en a trois et parle aussi pour Idris, qui entend mal.
+
+| Moment | Règle |
+| --- | --- |
+| Arrêt devant un éboulement fermé | En plus du message qui demande la hache |
+| Laissée derrière | À plus de 5 m pendant 1,2 s, une fois par éloignement |
+| Peur | À la secousse, la personne la plus proche, à moins de 8 m |
+| Noir | Lampe éteinte pendant 5 s, sauf près du résident du 22 |
+
+Personne ne parle pendant une liaison radio, ni ne répète la même phrase en moins d’une minute. Textes dans `escort_words.gd`, règles dans `main.gd`, contrôle dans `test_companions.gd`. Rémi garde ses propres répliques au 16. Sous le 15, les personnes escortées restent muettes en chemin.
+
 ## Les répliques
 
 La tour bouge encore. Une secousse survient toutes les 50 à 85 secondes sur les étages coupés : grondement, poussière au plafond, tension en légère hausse. Les refuges A25 et A20 et le jardin A27 restent calmes.
