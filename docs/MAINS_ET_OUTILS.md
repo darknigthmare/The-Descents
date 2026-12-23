@@ -43,13 +43,47 @@ Fabriqués par `tools/build_sounds.py`, sans enregistrement extérieur, dans `pr
 | Outil sorti, torche | Frottement, déclic |
 | Rappel | Corde qui file, plus fort avec la vitesse |
 
-## Parcours du toit au refuge 25
+## Portage
 
-`tests/test_parcours.gd` joue la mission avec les commandes du jeu : marche, regard, accroupi, E, outils, corde. Rien n’est déplacé à la main. Il fait les trois sauvetages, dégage les barricades, passe les puits encombrés et ouvre le bilan du 25 en 5 min 02 s. Il connaît le chemin : une personne mettra plus longtemps.
+La personne secourue repose en travers des deux bras, la tête à droite. Deux vrais gants tiennent les poignées jaunes de la sangle et suivent la marche. **Réduire les mouvements** les immobilise.
 
-Les captures de ce parcours ont donné deux corrections : l’outil au repos ne cache plus le réticule, et les messages passent sous les panneaux du haut.
+## Rappels à l’écran
 
-Avec un écran et `-- dossier`, le test garde une image par geste.
+Les rappels s’effacent quand ils ont servi. **H** les ramène pendant dix secondes.
+
+| Rappel | Reste affiché |
+| --- | --- |
+| Touches, en bas | 30 s de jeu |
+| Liste des étages | 7 s, puis à chaque changement |
+| Outils | 6 s, puis à chaque changement ou devant un point de travail |
+| Touches de la corde | 14 s passées sur la corde |
+| Panneau d’escalier | 5 s passées dans un escalier |
+
+## Parcours du toit au refuge du 15
+
+Six tests jouent la campagne avec les commandes du jeu : marche, regard, accroupi, E, outils, corde, clavier. Rien n’est déplacé à la main. Chacun repart du point de sauvegarde laissé par le précédent.
+
+| Test | Trajet | Temps de jeu |
+| --- | --- | --- |
+| `test_parcours.gd` | Toit → 25, trois sauvetages | 5 min 12 s |
+| `test_parcours_galerie.gd` | 25 → 23, Léa et Idris remontés | 1 min 35 s |
+| `test_parcours_commerces.gd` | 23 → 20, Mina, Théo et Sofia | 6 min 31 s |
+| `test_parcours_residences.gd` | 20 → 17, relais vérifié | 3 min 33 s |
+| `test_parcours_retour.gd` | 17 → 20 → 17, Jeanne, Marc et Inès | 4 min 37 s |
+| `test_parcours_seize.gd` | 16 et 15, Rémi, refuge, choix de l’accès | Non mesuré |
+
+Ils connaissent le chemin : une personne mettra plus longtemps.
+
+Le trajet de 25 à 15 a révélé quatre défauts, corrigés :
+
+- un rescapé arrêté par un éboulement fermé ne disait pas pourquoi : un message nomme la personne et demande la hache ;
+- cette personne masquait l’éboulement, qui ne pouvait plus être visé ;
+- un rescapé restait figé si le joueur se tenait sur son chemin ;
+- dix-sept constats et gestes d’Alex étaient muets.
+
+Au 16, l’objectif dit maintenant de rejoindre Rémi quand il attend au tableau.
+
+Avec un écran et `-- dossier`, chaque test garde une image par moment.
 
 ## Limites
 

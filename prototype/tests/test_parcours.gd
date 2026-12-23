@@ -12,6 +12,8 @@ var _grid_of := []
 var _silent := {}
 var _said := {}
 var _shots := 0
+## Spoken lines the run must have heard at least.
+var spoken := 15
 
 func _run() -> void:
 	tall.radius = 0.34
@@ -26,20 +28,16 @@ func _run() -> void:
 	root.add_child(game)
 	for i in 4: await process_frame
 	if game.boot_playing: game._skip_cinematic()
-	game._start_new(271104)
-	for i in 3: await process_frame
-	if game.arrival_playing: game._skip_cinematic()
-	await _ticks(30)
-	player = game.player
-	world = game.world
-	query.exclude = [player.get_rid()]
+	await _begin()
+	await _settle_in()
 	# Drawing every frame of the run would take an hour without a graphics card.
 	RenderingServer.render_loop_enabled = report.is_empty()
+	var from: float = game.elapsed
 	await _mission()
 	RenderingServer.render_loop_enabled = true
 	_check(_silent.is_empty(), "Répliques sans voix : %s" % [_silent.keys()])
-	_check(_said.size() >= 15, "Seulement %d répliques entendues." % _said.size())
-	var seconds: float = game.elapsed
+	_check(_said.size() >= spoken, "Seulement %d répliques entendues." % _said.size())
+	var seconds: float = game.elapsed - from
 	for action in ["move_forward", "move_back", "move_left", "move_right", "crouch", "sprint"]: Input.action_release(action)
 	game.queue_free()
 	for i in 6:
@@ -50,14 +48,39 @@ func _run() -> void:
 	print("%s parcours: %d checks; %d min %02d s, %d répliques." % ["PASS" if failures.is_empty() else "FAIL", checks, int(seconds) / 60, int(seconds) % 60, _said.size()])
 	quit(0 if failures.is_empty() else 1)
 
-## Each step needs the one before it: the first failure ends the run.
+func _begin() -> void:
+	game._start_new(271104)
+	for i in 3: await process_frame
+	if game.arrival_playing: game._skip_cinematic()
+
+## Takes hold of the player and the tower, which each new chapter rebuilds.
+func _settle_in() -> void:
+	await _ticks(30)
+	player = game.player
+	world = game.world
+	query.exclude = [player.get_rid()]
+	_grid_of = []
+
 func _mission() -> void:
-	var steps: Array[Callable] = [
+	await _play([
 		_rope.bind(31), _rescue.bind(30), _stairs.bind(30), _bravo, _work.bind("equipment_boards_29"), _rope.bind(29), _work.bind("equipment_fire_28"),
-		_rescue.bind(28), _stairs.bind(28), _rope.bind(27), _rescue.bind(26), _stairs.bind(26), _work.bind("equipment_cabinet_25"), _report]
+		_rescue.bind(28), _stairs.bind(28), _rope.bind(27), _rescue.bind(26), _stairs.bind(26), _work.bind("equipment_cabinet_25"), _hints, _report])
+
+## Each step needs the one before it: the first failure ends the run.
+func _play(steps: Array[Callable]) -> void:
 	for step in steps:
 		await step.call()
 		if not failures.is_empty(): return
+
+## The reminders have worn out by now; H brings them back for a while.
+func _hints() -> void:
+	var hud: CanvasLayer = game.hud
+	_check(not hud.keys_label.visible and hud._ask.visible and not hud.reminds("rope"), "Les rappels de touches restent à l’écran après cinq minutes.")
+	await _tap("show_help")
+	await _ticks(10)
+	_check(hud.keys_label.visible and hud.floor_map.visible and not hud._ask.visible, "H ne rappelle pas les touches.")
+	await _ticks(620)
+	_check(not hud.keys_label.visible and not hud.floor_map.visible, "Les rappels demandés ne s’effacent plus.")
 
 func _report() -> void:
 	await _use(_object("refuge", 25))
@@ -98,11 +121,13 @@ func _look(at: Vector3, level := false) -> float:
 ## A walkable way to within `radius` of a place, or nothing.
 func _way(to: Vector3, radius: float) -> PackedVector2Array:
 	var number: int = player.nearest_floor()
-	var state := [number, world.ruins.revision, game.incident.phase, game.supplies_used.size(), game.rescued.size()]
+	var state := [number, world.ruins.revision, game.incident.phase, game.supplies_used.size(), game.rescued.size(), game.commerce.state.actions.size(), game.residential.state.actions.size()]
 	if state != _grid_of:
 		grid = _survey(number)
 		_grid_of = state
-	var cost := _flood(grid, number, _nearest(grid, Vector2(player.position.x, player.position.z)), true, player.carrying)
+	return _trace(_flood(grid, number, _nearest(grid, Vector2(player.position.x, player.position.z)), true, player.carrying), to, radius)
+
+func _trace(cost: PackedInt32Array, to: Vector3, radius: float) -> PackedVector2Array:
 	var goal := Vector2i(-1, -1)
 	var best := 1 << 30
 	var span := ceili(radius / CELL)
@@ -204,7 +229,9 @@ func _object(kind: String, number: int) -> Node3D:
 func _aim(object: Node3D) -> bool:
 	var kind: String = object.get_meta("kind")
 	for i in 90:
-		var focus: Vector3 = object.global_position + object.get_meta("focus_offset", Vector3(0, 0.85, 0)) if kind == "equipment" else game._legacy_interaction_focus(object)
+		var focus: Vector3 = game._legacy_interaction_focus(object)
+		if kind == "equipment": focus = object.global_position + object.get_meta("focus_offset", Vector3(0, 0.85, 0))
+		elif kind.get_slice("_", 0) in ["continuation", "commerce", "residential"]: focus = object.global_position + object.get_meta("focus_offset", Vector3(0, 1.2, 0))
 		var left := _look(focus)
 		await _ticks(1)
 		if left < 0.05 and game.nearest == object: return true
@@ -244,6 +271,11 @@ func _work(id: String) -> bool:
 func _rescue(number: int) -> void:
 	await _use(_object("survivor", number))
 	_check(player.carrying, "A%d : personne au harnais." % number)
+	await _ticks(30)
+	_check(not player.hands.right.visible, "A%d : un outil reste en main pendant le portage." % number)
+	var rig: Node3D = game.rescue_visuals.carry_rig
+	var gloves: Array = game.rescue_visuals._gloves
+	_check(gloves.size() == 2 and gloves.all(func(glove: Node3D) -> bool: return glove.is_visible_in_tree() and rig.is_ancestor_of(glove)), "A%d : les deux mains ne tiennent pas la sangle." % number)
 	await _picture_of("portage_%d" % number)
 	await _use(_object("beacon", number))
 	await _ticks(60)

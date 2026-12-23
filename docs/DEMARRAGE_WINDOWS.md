@@ -158,6 +158,7 @@ Lorsque Jeanne, Marc et Inès sont tous reçus au **refuge 20**, revenez au **17
 | Marcher et emprunter les escaliers | ZQSD ou WASD |
 | Regarder | Souris ou flèches |
 | Interagir, examiner, engager ou quitter un rappel | E |
+| Revoir les touches, les étages et les outils | H |
 | Descendre / remonter sur corde | S / Z ou W |
 | Équilibrer le rappel | Q/A et D |
 | Progression précise sur corde | Ctrl avec une direction |

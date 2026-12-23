@@ -2,6 +2,12 @@ extends Node3D
 ## Cosmetic rescue staging. Mission IDs, timers and saves remain owned by main.gd.
 ## No physics bodies, random draws, input handling or independent process clock.
 const Geometry = preload("res://scripts/presentation_geometry.gd")
+const Hands = preload("res://scripts/mains.gd")
+## Side, place and turn of each hand on the sling, then its elbow.
+const GRIPS := [
+	[1.0, Vector3(0.27, -0.33, -0.56), Vector3(-0.35, 0.35, -0.95), Vector3(0.52, -0.62, -0.10)],
+	[-1.0, Vector3(-0.26, -0.40, -0.56), Vector3(-0.35, -0.35, 0.95), Vector3(-0.46, -0.66, -0.10)],
+]
 const HOIST_DURATION: float = 5.0
 const RECEPTION_DURATION: float = 4.2
 const DOCK: Vector3 = Vector3(3.3, 42.08, -2.0)
@@ -12,6 +18,7 @@ var camera: Camera3D
 var carry_rig: Node3D
 var carry_people: Dictionary = {}
 var carry_id: String = ""
+var _gloves: Array[Node3D] = []
 var hoist_rig: Node3D
 var cable: MeshInstance3D
 var hoist_id: String = ""
@@ -51,16 +58,18 @@ func _build_carry() -> void:
 	carry_rig = Node3D.new()
 	carry_rig.name = "FirstPersonHarness"
 	add_child(carry_rig)
-	# The casualty sits below and to the right of the sight line. These are
+	# Carried across both arms, head to the right, below the sight line. These are
 	# presentation meshes only; the existing carrying speed stays authoritative.
+	var across := Vector3(0.90, 0.34, 0.10).normalized()
+	var chest := (Vector3(0.0, 0.92, 0.40) - across * across.dot(Vector3(0.0, 0.92, 0.40))).normalized()
 	for record: Array in [["survivor_30", "cream"], ["survivor_28", "blue"], ["survivor_26", "cream"]]:
-		var figure: Node3D = Geometry.human(world, carry_rig, Vector3(0.48, -1.49, -0.99), world.materials[record[1]], false)
+		var figure: Node3D = Geometry.human(world, carry_rig, Vector3.ZERO, world.materials[record[1]], false)
 		figure.name = "Carried_" + str(record[0])
-		figure.scale = Vector3.ONE * 0.78
-		figure.rotation.y = 2.9
+		figure.transform = Transform3D(Basis(across.cross(-chest), across, -chest).scaled(Vector3.ONE * 0.78), Vector3(-0.70, -0.90, -0.80))
 		for side: String in ["Left", "Right"]:
-			figure.get_node(side + "Leg").rotation.x = -0.62
-			figure.get_node(side + "Arm").rotation.x = -0.9
+			figure.get_node(side + "Leg").rotation.x = 0.22
+			# Forearms rest on the belly, over the sling.
+			figure.get_node(side + "Arm").rotation = Vector3(-0.62, 0.0, 0.42 if side == "Left" else -0.42)
 		# Sling and crossed restraints move with the casualty.
 		world._box(figure, Vector3(0, 0.99, -0.20), Vector3(0.53, 0.52, 0.045), world.materials["orange"])
 		var restraint: MeshInstance3D = world._box(figure, Vector3(0, 1.06, -0.235), Vector3(0.06, 0.62, 0.022), world.materials["yellow"])
@@ -70,15 +79,14 @@ func _build_carry() -> void:
 		world._box(figure, Vector3(0, 1.01, -0.28), Vector3(0.12, 0.11, 0.045), world.materials["metal"])
 		figure.hide()
 		carry_people[record[0]] = figure
-	# Alex's gloved hands and sleeves visibly support the rescue sling.
-	for side: float in [-1.0, 1.0]:
-		var hand_position: Vector3 = Vector3(0.17 + side * 0.29, -0.48, -0.70)
-		var arm: MeshInstance3D = Geometry._capsule(carry_rig, hand_position + Vector3(side * 0.09, -0.22, 0.19), 0.075, 0.46, world.materials["orange"])
-		arm.rotation.x = -0.85
-		arm.rotation.z = -side * 0.28
-		Geometry._sphere(carry_rig, hand_position, Vector3(0.085, 0.075, 0.12), world.materials["black_metal"])
-		world._box(carry_rig, hand_position + Vector3(0, -0.10, 0.07), Vector3(0.15, 0.035, 0.13), world.materials["yellow"])
-	world._box(carry_rig, Vector3(0.17, -0.44, -0.78), Vector3(0.73, 0.045, 0.06), world.materials["orange"])
+	# Alex's own gloves close on the two handles of the sling.
+	for grip: Array in GRIPS:
+		var glove := Hands.glove(grip[0])
+		carry_rig.add_child(glove)
+		glove.transform = Transform3D(Basis.from_euler(grip[2]) * Basis.from_scale(Vector3(grip[0], 1, 1)), grip[1])
+		var strap: MeshInstance3D = world._box(carry_rig, grip[1], Vector3(0.034, 0.20, 0.022), world.materials["yellow"])
+		strap.rotation = grip[2]
+		_gloves.append(glove)
 	_set_view_layers(carry_rig)
 	carry_rig.hide()
 
@@ -112,6 +120,8 @@ func set_carried(survivor: Node3D) -> void:
 		carry_people[id_value].visible = id_value == carry_id
 	carry_rig.visible = carry_people.has(carry_id)
 	_update_carry(true)
+	for i in GRIPS.size():
+		Hands.bend(_gloves[i], carry_rig, GRIPS[i][3])
 
 func begin_hoist(survivor: Node3D) -> void:
 	finish_reception()
@@ -170,7 +180,10 @@ func _update_carry(reduced_motion: bool) -> void:
 	var sway: Vector3 = Vector3.ZERO
 	if not reduced_motion:
 		sway = Vector3(sin(presentation_time * 1.3) * 0.004, sin(presentation_time * 2.1) * 0.003, 0)
-	carry_rig.global_transform = camera.global_transform * Transform3D(Basis.IDENTITY, sway)
+	# The casualty follows the same steps and turns as the hands.
+	var hands: Node3D = camera.get_node_or_null("Mains")
+	var body: Transform3D = hands.rig.transform if hands and not reduced_motion else Transform3D.IDENTITY
+	carry_rig.global_transform = camera.global_transform * body * Transform3D(Basis.IDENTITY, sway)
 
 static func reception_position(seconds: float, destination: Vector3) -> Vector3:
 	var t: float = clampf(seconds / RECEPTION_DURATION, 0.0, 1.0)

@@ -38,6 +38,8 @@ const RelayPanel = preload("res://scripts/relay_verification_panel.gd")
 var residential = Residential.new()
 var residential_visuals: Node3D
 var relay_panel: Control
+var halt_notice := 0.0
+var halt_gate := ""
 var residential_retry_timer: float = 0.0
 
 var commerce = Commerce.new()
@@ -344,7 +346,7 @@ func _bind_inputs() -> void:
 		"look_up": [KEY_UP], "look_down": [KEY_DOWN],
 		"jump": [KEY_SPACE], "sprint": [KEY_SHIFT], "crouch": [KEY_CTRL],
 		"interact": [KEY_E], "flashlight": [KEY_F], "flare": [KEY_G],
-		"rescue_map": [KEY_M], "coastal_survey": [KEY_B], "radio": [KEY_R], "journal": [KEY_J], "anchor": [KEY_X], "pause_game": [KEY_ESCAPE],
+		"rescue_map": [KEY_M], "coastal_survey": [KEY_B], "radio": [KEY_R], "journal": [KEY_J], "show_help": [KEY_H], "anchor": [KEY_X], "pause_game": [KEY_ESCAPE],
 		"tool_1": [KEY_1, KEY_KP_1], "tool_2": [KEY_2, KEY_KP_2], "tool_3": [KEY_3, KEY_KP_3], "tool_4": [KEY_4, KEY_KP_4]
 	}
 	for action in keys:
@@ -439,6 +441,12 @@ func _build_world(seed_value: int) -> void:
 	player.position = world_data.get("roof_spawn", Vector3(7,42.2,7))
 	player.rotation.y = 0.75
 	player.apply_comfort(preferences)
+	# The rescuer already walks through those who follow: they do the same,
+	# or standing on their way would freeze them.
+	for visuals: Node3D in [continuation_visuals, commerce_visuals, residential_visuals]:
+		if is_instance_valid(visuals):
+			for person: CharacterBody3D in visuals.people if visuals.people is Array else visuals.people.values():
+				person.add_collision_exception_with(player)
 	world.ruins.sync(equipment.completed)
 	aftershocks = Aftershocks.new()
 	world.add_child(aftershocks)
@@ -543,6 +551,7 @@ func _begin_game() -> void:
 	player.active = true
 	player.camera.current = true
 	hud.show_game()
+	for id: String in hud.REMINDERS: hud.remind(id)
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	if sound_enabled and is_instance_valid(audio_wind):
 		audio_wind.play()
@@ -773,6 +782,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		_call_radio()
 	elif event.is_action_pressed("journal"):
 		_open_journal()
+	elif event.is_action_pressed("show_help"):
+		hud.remind()
 
 func _process(delta: float) -> void:
 	if paused or is_instance_valid(comparison):
@@ -815,6 +826,7 @@ func _process(delta: float) -> void:
 		_process_arrival(delta)
 		_update_hud()
 		return
+	hud.fade(delta, player.on_rope, not player.stair_context().is_empty())
 	_process_departure()
 	rescue_visuals.advance(delta, reduced_motion)
 	_process_hoist(delta)
@@ -1397,7 +1409,7 @@ func _interact_node(object: Node3D) -> void:
 			elif incident.is_active():
 				_notify("Attendez la fin de la secousse sur le palier avant de vous engager.")
 			elif player.engage_rope(floor_number, str(object.get_meta("route_id", ""))):
-				_notify("Longe engagée · S descendre · Z/W remonter · Espace verrouiller · E sortir au palier")
+				_notify("Longe engagée · H pour revoir les touches")
 			else:
 				_notify("Rejoignez le repère bleu de cette ouverture depuis un appui stable.")
 		"survivor":
@@ -1673,9 +1685,12 @@ func _update_hud() -> void:
 	hud.oxygen_bar.value = oxygen
 	hud.stress_bar.value = stress
 	hud.resources_label.text = "ANCRAGES %d  /  FUSÉES %d" % [anchors, flares]
-	hud.equipment_label.text = "%s  ·  %s\n1 Hache  2 Extincteur  3 Halligan  4 Coupe-boulon" % [str(Equipment.TITLES[equipment.selected]).to_upper(), "réserve %d / 3" % equipment.charges_left() if equipment.selected == "extinguisher" else "outil prêt"]
+	var tools: String = "%s  ·  %s\n1 Hache  2 Extincteur  3 Halligan  4 Coupe-boulon" % [str(Equipment.TITLES[equipment.selected]).to_upper(), "réserve %d / 3" % equipment.charges_left() if equipment.selected == "extinguisher" else "outil prêt"]
 	if not _can_use_equipment():
-		hud.equipment_label.text = "MATÉRIEL RANGÉ · MAINS LIBRES POUR LE SECOURS"
+		tools = "MATÉRIEL RANGÉ · MAINS LIBRES POUR LE SECOURS"
+	elif tools != hud.equipment_label.text or (is_instance_valid(nearest) and nearest.get_meta("kind", "") == "equipment"):
+		hud.remind("tools")
+	hud.equipment_label.text = tools
 	hud.status_label.text = "RESCAPÉS %d / 3    •    INDICES %d / 3" % [rescued.size(), clues.size()]
 	if continuation.phase != "dormant":
 		hud.status_label.text = "TOIT 3 / 3   •   REFUGE %d / 2   •   INDICES %d / 5" % [2 if continuation.escort_state == "received" else 0, clues.size()]
@@ -1723,9 +1738,9 @@ func _update_hud() -> void:
 			rope_exit = "Transfert assuré vers le puits" if str(rope_state["transfer"]) in ["attach", "cancel_exit"] else "Retour assuré sur le palier"
 		if bool(rope_state.get("obstructed", false)):
 			rope_exit = "E  Annuler le transfert et revenir assuré" if bool(rope_state.get("can_cancel_transfer", false)) else "Dalle en travers du puits · Balancez-vous avec Q ou D pour la contourner"
-		hud.prompt_label.text = "S  Descendre  •  Z/W  Remonter  •  Q/D  Équilibrer\nCtrl  Précis  •  Maj  Rapide  •  Espace  Verrou  •  X  Ancrage\n" + rope_exit
+		hud.prompt_label.text = ("S  Descendre  •  Z/W  Remonter  •  Q/D  Équilibrer\nCtrl  Précis  •  Maj  Rapide  •  Espace  Verrou  •  X  Ancrage\n" if hud.reminds("rope") else "") + rope_exit
 	elif not stair_route.is_empty():
-		hud.prompt_label.text = "Escalier %d ↔ %d · ZQSD / WASD pour progresser\nCette volée ne dessert que ces deux étages" % [int(stair_route["upper"]), int(stair_route["lower"])]
+		hud.prompt_label.text = "Escalier %d ↔ %d · ZQSD / WASD pour progresser\nCette volée ne dessert que ces deux étages" % [int(stair_route["upper"]), int(stair_route["lower"])] if hud.reminds("stairs") else ""
 	elif is_instance_valid(nearest):
 		var kind: String = nearest.get_meta("kind", "")
 		if kind == "beacon":
@@ -1798,6 +1813,7 @@ func _update_hud() -> void:
 		rows.append(("▸ " if n == floor_number else "  ") + reference + "  " + title + ("  ✓" if "survivor_%d" % n in rescued else ""))
 	var index_text := "\n".join(rows)
 	if hud.floor_map.text != index_text:
+		hud.remind("floors")
 		hud.floor_map.text = index_text
 		hud.floor_map.reset_size()
 	if hud.rescue_map.enabled:
@@ -2093,8 +2109,26 @@ func _physics_process(delta: float) -> void:
 	_process_continuation(delta)
 	_process_commerce(delta)
 	_process_residential(delta)
+	_explain_halt(delta)
 	_process_storekeeper(delta)
 	_process_flusher(delta)
+
+## Someone who follows and meets a closed barricade stands still: say why.
+func _explain_halt(delta: float) -> void:
+	halt_notice = maxf(0.0, halt_notice - delta)
+	if halt_notice <= 0.0: halt_gate = ""
+	if paused or completed: return
+	for visuals: Node3D in [commerce_visuals, residential_visuals]:
+		if not is_instance_valid(visuals): continue
+		for id: String in visuals.people:
+			var person: CharacterBody3D = visuals.people[id]
+			if visuals.statuses.get(id) != "following" or visuals.arrived[id] or person.velocity.length() > 0.1 or person.global_position.distance_to(player.global_position) > visuals.LEAD_DISTANCE: continue
+			for gate: String in world.ruins.gates:
+				if gate != halt_gate and gate not in supplies_used and person.global_position.distance_to(world.ruins.gates[gate].node.global_position) < 1.6:
+					halt_notice = 14.0
+					halt_gate = gate
+					_notify("%s ne passe pas l’éboulement · Dégagez-le à la hache%s" % [visuals.Director.PEOPLE[id].name, "" if world.ruins.can_reach(gate, player.global_position) else ", par l’autre face"])
+					return
 
 ## The people being escorted and any work in hand come first: they wait.
 func _undisturbed() -> bool:
@@ -2506,6 +2540,7 @@ func _equipment_target_visible(object: Node3D) -> bool:
 	if toward.length() > 2.8 or toward.length_squared() < 0.001 or (-player.camera.global_basis.z).dot(toward.normalized()) < 0.86:
 		return false
 	var query: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(origin, focus)
+	query.collision_mask = ~2 # Someone waiting before a barricade does not hide it.
 	query.exclude = [player.get_rid()]
 	var hit: Dictionary = get_world_3d().direct_space_state.intersect_ray(query)
 	if hit.is_empty():

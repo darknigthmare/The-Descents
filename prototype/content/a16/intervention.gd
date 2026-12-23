@@ -61,6 +61,7 @@ func start(player: CharacterBody3D) -> void:
 	_client.floor_snap_length = 0.18
 	_client.collision_layer = 2
 	_client.collision_mask = 1
+	_client.add_collision_exception_with(player)
 	var collision := CollisionShape3D.new()
 	var capsule := CapsuleShape3D.new()
 	capsule.radius = 0.30
@@ -210,6 +211,8 @@ func objective() -> String:
 		Rescue.WALKING:
 			if _lost_contact:
 				return "Le client attend. Revenez à moins de six mètres de lui."
+			if _horizontal_distance(_client.global_position, WALK_ROUTE.back()) < 0.2:
+				return "Rémi est arrivé. Rejoignez-le au tableau du repli."
 			return "Accompagner Rémi par les vestiaires jusqu’au point de repli sud."
 		Rescue.RESTING: return "Rémi attend sur place. Parlez-lui pour repartir."
 	return "Consulter le bilan au point de repli sud."

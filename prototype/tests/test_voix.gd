@@ -1,6 +1,6 @@
 extends SceneTree
 ## Every quoted line of the human threats, the refuge and the descent, and every
-## radio line of floors 30 to 16, has its recording. With "-- <file.json>", writes the list tools/build_voices.py reads.
+## radio line and spoken finding of floors 30 to 16, has its recording. With "-- <file.json>", writes the list tools/build_voices.py reads.
 const Voix = preload("res://scripts/voix.gd")
 const Places = preload("res://content/descente/catalogue.gd")
 const Keeper = preload("res://scripts/retranche.gd")
@@ -9,6 +9,7 @@ const Refuge = preload("res://content/a15/refuge.gd")
 const Course = preload("res://content/descente/parcours.gd")
 const Commerce = preload("res://scripts/commerce_director.gd")
 const Residential = preload("res://scripts/residential_director.gd")
+const Dossier = preload("res://scripts/mission_dossier.gd")
 const Lookout = preload("res://scripts/arrival_lookout.gd")
 const VARGA := "VARGA  /  POSTE DU TOIT"
 
@@ -51,7 +52,7 @@ func _lines() -> Array[Dictionary]:
 	return result
 
 ## The radio of the upper floors is read from its source, so that a line added
-## there cannot be forgotten. Written notes and clues stay silent.
+## there cannot be forgotten. Written notes stay silent.
 func _tower(result: Array[Dictionary]) -> void:
 	var literal := RegEx.create_from_string("\"((?:[^\"\\\\]|\\\\.)*)\"")
 	var waiting: Array[String] = []
@@ -78,6 +79,10 @@ func _tower(result: Array[Dictionary]) -> void:
 				for count in (3 if "%d" in row else 1):
 					_file(result, VARGA, (found.get_string(1) % count if "%d" in row else found.get_string(1)) + suffixes[i])
 			before = "" if found else row
+	for clue: Dictionary in Dossier.CONTINUATION_CLUES.values() + Commerce.CLUES.values() + Residential.CLUES.values():
+		_file(result, "ALEX  /  CONSTAT CONSIGNÉ", clue.text)
+	for action: Dictionary in Commerce.ACTIONS.values() + Residential.ACTIONS.values():
+		_file(result, "ALEX  /  INTERVENTION", action.message)
 	for count in [1, 2, 3]:
 		for person: String in ["Ana Rios", "Samuel Breton", "Nora Haddad"]:
 			_file(result, VARGA, "%s : réception confirmée au poste de secours. %d sur 3 à l’abri." % [person, count])
