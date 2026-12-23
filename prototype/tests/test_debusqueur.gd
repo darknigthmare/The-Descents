@@ -46,6 +46,7 @@ func _run() -> void:
 		await _calm()
 		await _light()
 		await _shoves()
+		await _door()
 	mission.free()
 	for i in 3:
 		OS.delay_msec(60)
@@ -68,6 +69,8 @@ func _reset(cover := 0) -> void:
 	man._path.clear()
 	man._found = 0
 	man._rounds = 0
+	man._last_seen = Vector3.INF
+	man.passage.set_closed(false, true)
 	man._grace = 0.0
 	man.stamina = 80
 	man.global_position = Flusher.COVERS[cover]
@@ -180,6 +183,51 @@ func _shoves() -> void:
 		mission._process_flusher(STEP)
 		if man.state == Flusher.State.SETTLED: break
 	_check(count == 3 and Flusher.BEATEN in mission.supplies_used, "Three shoves do not end it (%d, %s)." % [count, mission.supplies_used])
+
+## Shut in his face the door stops him for six seconds, or for good if you leave.
+func _door() -> void:
+	mission.supplies_used.erase(Flusher.BEATEN)
+	man.target.set_meta("used", false)
+	var door: Node3D = man.passage
+	_reset()
+	_at(-33.4, 15)
+	man._last_seen = mission.player.global_position
+	man.global_position = Vector3(-37.4, Flusher.LEVEL, 15)
+	man._grace = 1e6
+	await physics_frame
+	mission.player.camera.look_at(door.global_position + Vector3.UP)
+	mission._find_nearest()
+	_check(mission.nearest == door.target, "The door is not offered.")
+	man._enter(Flusher.State.APPROACH)
+	mission._interact_node(door.target)
+	_check(door.closed, "The door does not close.")
+	var spent := 0.0
+	await physics_frame
+	await physics_frame
+	while door.closed and spent < 14.0:
+		mission._process_flusher(STEP)
+		spent += STEP
+	_check(spent > 6.0 and spent < 11.0, "The door holds %.1f s." % spent)
+	_check(mission.health == 100.0, "He strikes through the door.")
+	# Closed again, and nobody behind it: he gives up and goes home.
+	_reset()
+	man.global_position = Vector3(-37.4, Flusher.LEVEL, 15)
+	man._last_seen = Vector3(-33.4, Flusher.LEVEL, 15)
+	man._enter(Flusher.State.HOLD)
+	door.set_closed(true, true)
+	_at(4, 0)
+	await _until(Flusher.State.WATCH, 24.0)
+	_check(man.state == Flusher.State.WATCH and door.closed, "He forces it for nobody (%s)." % Flusher.State.keys()[man.state])
+	# On the wrong side of it, he opens it to reach his cover.
+	man._cover = 2
+	man._withdraw()
+	await _until(Flusher.State.WATCH, 20.0)
+	_check(man.state == Flusher.State.WATCH and man.distance_to(Flusher.COVERS[2]) < 0.4, "The closed door traps him (%s)." % man.global_position)
+	# Nobody is shut in the doorway.
+	door.set_closed(false, true)
+	_at(-35, 15)
+	mission._use_passage(door.target)
+	_check(not door.closed, "It closes on the rescuer.")
 
 func _clean() -> void:
 	for path in [SAVE, PREFS]:

@@ -3,13 +3,22 @@ extends CharacterBody3D
 ## not a creature: he warns, announces each blow, tires, and goes back to his
 ## post. Talking, pushing him back, the side aisle and the rappel all get past.
 ## Every figure below comes from docs/ENNEMIS_STATISTIQUES.md, sheet E11.
+const Passage = preload("res://scripts/passage.gd")
 enum State { WATCH, WARN, HOLD, APPROACH, WINDUP, RECOVER, STAGGER, RETURN, SETTLED }
 
 const TALKED := "retranche_21_parole"
 const YIELDED := "retranche_21_repousse"
 ## His daughter's portrait, dropped at the 22: he listens to whoever brings it back.
 const PORTRAIT := "portrait_22"
+## Once disturbed he shuts the main aisle of his reserve. The side aisle and the
+## rappel stay open: the axe or an agreement clears it.
+const BARRED := "barricade_21"
+const CLEARED := "barricade_21_ouverte"
+const DOORWAY := Vector3(-48.5, DECK, 0)
+const BUILD := 4.0
+const BLOWS := 3
 const LINES := {
+	"barred": "J’ai bloqué l’allée. Il y a l’autre côté, si vous tenez à passer. Laissez-moi tranquille.",
 	"warned": "Reculez ! C’est tout ce qui reste à manger ici. Baissez cette lampe, et ne venez pas plus près.",
 	"talked": "Vous êtes vraiment des secours ? Passez. La porte de la galerie est ouverte. Moi, je reste jusqu’à ce qu’on m’appelle.",
 	"register": "Le registre… C’est ma signature. Ces caisses n’étaient pas pour nous. Passez, la porte de la galerie est ouverte.",
@@ -62,6 +71,37 @@ func build(world: Node3D) -> void:
 	_face(Vector3.LEFT, 1.0)
 	_camp()
 
+	_barricade()
+
+## What he had at hand: a bed base, crates and planks, wedged in the doorway.
+func _barricade() -> void:
+	passage = Passage.new()
+	passage.build(_world, DOORWAY, 2.7, 1.9, BARRED, 21, "Barricade de la réserve")
+	var m: Dictionary = _world.materials
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 21
+	for entry: Array in [[Vector3(0, 0.95, -0.55), Vector3(0.09, 1.9, 1.05), "wood", 0.10], [Vector3(-0.04, 0.42, 0.62), Vector3(0.5, 0.84, 0.95), "orange", 0.0], [Vector3(0.02, 1.16, 0.66), Vector3(0.44, 0.62, 0.8), "wood", 0.08], [Vector3(0.1, 1.66, 0.6), Vector3(0.36, 0.34, 0.9), "cream", -0.06]]:
+		_wedge(entry[0], entry[1], m[entry[2]], entry[3], rng)
+	for i in 4:
+		_wedge(Vector3(-0.3 if i % 2 else 0.3, 0.38 + i * 0.44, 0), Vector3(0.045, 0.17, 2.66), m["wood"], [0.10, -0.13, 0.07, -0.05][i], rng)
+	passage.set_closed(false, true)
+
+func _wedge(at: Vector3, size: Vector3, finish: Material, lean: float, rng: RandomNumberGenerator) -> void:
+	var node: MeshInstance3D = _world._box(passage, at, size, finish)
+	node.rotation.x = lean
+	# Open, everything lies stacked flat against the inner wall.
+	passage.piece(node, Transform3D(Basis.from_euler(Vector3(0, 0, PI * 0.5)), Vector3(1.0 + rng.randf() * 0.5, 0.12 + 0.09 * passage._pieces.size(), 2.6 + rng.randf() * 0.5)))
+
+## One stroke of the axe. Noise carries: he comes back to look.
+func strike() -> bool:
+	_blows += 1
+	if state == State.WATCH:
+		_grace = 0.0
+	if _blows < BLOWS:
+		return false
+	passage.set_closed(false)
+	return true
+
 func _embody(world: Node3D, post: Vector3, cloth: String, person: String) -> void:
 	_world = world
 	collision_layer = 2
@@ -100,12 +140,17 @@ func settle(outcome: String) -> void:
 	clock = 0.0
 	talk = 0.0
 	target.set_meta("used", true)
+	passage.set_closed(false)
 
 ## Already settled in the checkpoint: he waits beside the way, not on it.
 func restore(ledger: Array) -> void:
+	_disturbed = BARRED in ledger
+	_blows = 0
+	passage.set_closed(BARRED in ledger and CLEARED not in ledger, true)
 	for id: String in [TALKED, YIELDED]:
 		if id in ledger:
 			settle(id)
+			passage.set_closed(false, true)
 			_step = ASIDE.size()
 			global_position = ASIDE.back()
 			_face(Vector3.FORWARD, 1.0)
@@ -126,6 +171,10 @@ func sees(point: Vector3, cone := HALF_CONE, reach := SIGHT) -> bool:
 	return get_world_3d().direct_space_state.intersect_ray(query).is_empty()
 
 var _listener: RID
+var passage: Passage
+var _disturbed := false
+var _work := 0.0
+var _blows := 0
 
 ## `calm` means nothing else asks for the player's attention: no work in hand,
 ## no casualty, no follower. Returns "warned", "hit", or a settled outcome.
@@ -152,6 +201,18 @@ func advance(delta: float, person: CharacterBody3D, lamp: bool, talking: bool, c
 			if calm and _grace <= 0.0 and (sees(at) or noise):
 				_enter(State.WARN)
 				event = "warned"
+			elif state == State.RETURN and not _disturbed and calm and distance > 3.5:
+				# He shuts the doorway first, in full sight of whoever watches.
+				var spot := DOORWAY + Vector3(1.0, 0.03, 0)
+				move = _toward(spot, WALK, delta)
+				if distance_to(spot) < 0.15 or _stuck > 3.0:
+					move = Vector3.ZERO
+					_face(Vector3.LEFT, minf(1.0, delta * 5.0))
+					_work += delta
+					if _work >= BUILD and not passage.occupied([person, self]):
+						_disturbed = true
+						passage.set_closed(true)
+						event = BARRED
 			elif state == State.RETURN:
 				move = _toward(POST, WALK, delta)
 				if distance_to(POST) < 0.15 or _stuck > 3.0:
@@ -252,6 +313,7 @@ func _enter(next: State) -> void:
 	talk = 0.0
 	_stuck = 0.0
 	_dazzled = 0.0
+	_work = 0.0
 	if next == State.RETURN or next == State.WATCH:
 		_unseen = 0.0
 
@@ -302,5 +364,5 @@ func _show_state(_distance: float) -> void:
 	_caption.text = {
 		State.WARN: "« RECULEZ. C’EST MA RÉSERVE. »", State.HOLD: "« PAS UN PAS DE PLUS. »",
 		State.APPROACH: "« JE VOUS AVAIS PRÉVENU ! »", State.WINDUP: "IL LÈVE LA BARRE", State.RECOVER: "IL REPREND SON SOUFFLE",
-		State.STAGGER: "« ARRÊTEZ… »",
+		State.STAGGER: "« ARRÊTEZ… »", State.RETURN: "IL BARRICADE L’ALLÉE" if _work > 0.0 and not _disturbed else "",
 		State.SETTLED: "« Passez. Je garde seulement ce qui reste. »" if _outcome == TALKED else "« Passez. Laissez-moi. »"}.get(state, "")

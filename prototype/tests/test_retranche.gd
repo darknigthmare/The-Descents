@@ -44,6 +44,7 @@ func _run() -> void:
 	await _blow()
 	await _limits()
 	await _outcomes()
+	await _barricade()
 	_portrait()
 	mission.free()
 	for i in 3:
@@ -69,6 +70,9 @@ func _reset() -> void:
 	keeper.clock = 0.0
 	keeper.stamina = Retranche.STAMINA
 	keeper._grace = 0.0
+	# Only its own test looks at the barricade.
+	keeper._disturbed = true
+	keeper.passage.set_closed(false, true)
 	keeper.global_position = Retranche.POST
 	keeper._face(Vector3.LEFT, 1.0)
 	mission.health = 100.0
@@ -211,6 +215,50 @@ func _outcomes() -> void:
 			break
 	_check(shoves == 3 and Retranche.YIELDED in mission.supplies_used and mission.health == 100.0, "Three shoves do not end the confrontation (%d)." % shoves)
 	_check(Retranche.YIELDED in Store.load_data(SAVE).get("supplies_used", []), "The outcome is not saved.")
+
+## Disturbed once, he shuts the main aisle; the axe or an agreement opens it.
+func _barricade() -> void:
+	for id: String in [Retranche.YIELDED, Retranche.TALKED, Retranche.BARRED, Retranche.CLEARED]:
+		mission.supplies_used.erase(id)
+	keeper.target.set_meta("used", false)
+	_reset()
+	keeper._disturbed = false
+	_at(-53, 0)
+	await _wait(1.0)
+	_check(keeper.state == Retranche.State.WARN, "He does not notice (barricade).")
+	_at(-56.5, 5)
+	await _wait(16.0)
+	_check(keeper.passage.closed and Retranche.BARRED in mission.supplies_used, "Once disturbed he leaves the aisle open.")
+	_check(Retranche.BARRED in Store.load_data(SAVE).supplies_used, "The barricade is not saved.")
+	_load()
+	await physics_frame
+	_check(keeper.passage.closed, "Reloading removes the barricade.")
+	keeper._grace = 0.0
+	await _wait(3.0)
+	_at(-52, 0)
+	await _wait(1.5)
+	_check(keeper.state == Retranche.State.WATCH, "He sees through his own barricade.")
+	_check(mission.player.test_move(Transform3D(Basis.IDENTITY, Vector3(-50, DECK, 0)), Vector3(3, 0, 0)), "The barricade can be walked through.")
+	_check(not mission.player.test_move(Transform3D(Basis.IDENTITY, Vector3(-50, DECK, 8.3)), Vector3(3, 0, 0)), "The side aisle is shut too.")
+	_at(-49.7, 0)
+	_check(mission.nearest == keeper.passage.target, "The barricade is not offered.")
+	mission.equipment.select_tool("halligan")
+	mission._interact_node(keeper.passage.target)
+	_check(keeper._blows == 0 and "hache" in mission._passage_prompt(keeper.passage.target), "Any tool breaks it.")
+	mission.equipment.select_tool("fire_axe")
+	for i in 3:
+		mission._interact_node(keeper.passage.target)
+	_check(not keeper.passage.closed and Retranche.CLEARED in mission.supplies_used, "Three blows do not open it.")
+	await _wait(8.0)
+	_load()
+	await physics_frame
+	_check(not keeper.passage.closed, "Reloading rebuilds the barricade.")
+	# An agreement clears it as well.
+	mission.supplies_used.erase(Retranche.CLEARED)
+	keeper.restore(mission.supplies_used)
+	_check(keeper.passage.closed, "The ledger does not close it.")
+	keeper.settle(Retranche.TALKED)
+	_check(not keeper.passage.closed, "He agrees and leaves it shut.")
 
 ## The photo of the 22 is picked up once, kept, and halves the talk.
 func _portrait() -> void:

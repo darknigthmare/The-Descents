@@ -29,6 +29,12 @@ const LEVEL := -36.0 + 0.03
 ## Covers on both sides of the passage at z 15, each with its mouth on the way.
 const COVERS := [Vector3(-35.7, LEVEL, 18.6), Vector3(-36.2, LEVEL, 12.6), Vector3(-33.6, LEVEL, 20.0)]
 const MOUTHS := [Vector3(-35.7, LEVEL, 15.0), Vector3(-36.2, LEVEL, 15.0), Vector3(-33.6, LEVEL, 15.0)]
+## The fire door of the passage. It parts his two hunting grounds: shut, he sees
+## nothing through it and needs six seconds to force it. He tires of it first
+## if whoever closed it does not wait behind.
+const DOOR := "porte_18"
+const FIRE_DOOR := Vector3(-35, -36.0, 15.0)
+const FORCE := 6.0
 const HEART := Vector3(-35, LEVEL, 15.0)
 
 var _cover := 0
@@ -37,6 +43,7 @@ var _last_seen := Vector3.INF
 var _lit := 0.0
 var _found := 0
 var _rounds := 0
+var _force := 0.0
 
 func build(world: Node3D) -> void:
 	name = "Debusqueur"
@@ -44,8 +51,25 @@ func build(world: Node3D) -> void:
 	target = world._interaction(self, Vector3.ZERO, "debusqueur", "debusqueur_18", 18, "L’homme de la sécurité", "Il attend derrière un angle.")
 	stamina = 80
 	_face(MOUTHS[0] - COVERS[0], 1.0)
+	passage = Passage.new()
+	passage.build(world, FIRE_DOOR, 2.8, 2.5, DOOR, 18, "Porte coupe-feu")
+	var m: Dictionary = world.materials
+	var leaf := Node3D.new()
+	passage.add_child(leaf)
+	world._box(leaf, Vector3(0, 1.25, 0), Vector3(0.10, 2.5, 2.8), m["orange"])
+	for y: float in [0.5, 1.25, 2.0]:
+		world._box(leaf, Vector3(0, y, 0), Vector3(0.14, 0.07, 2.8), m["black_metal"])
+	for side: float in [-1.0, 1.0]:
+		world._box(leaf, Vector3(side * 0.10, 1.05, -1.05), Vector3(0.05, 0.34, 0.06), m["black_metal"])
+		var text: Label3D = world._label(leaf, Vector3(side * 0.075, 1.62, 0), "PORTE COUPE-FEU\nNE PAS BLOQUER", 40, Color("fff0d8"), 0.0042, false)
+		text.rotation.y = side * PI * 0.5
+	world._box(passage, Vector3(0.0, 2.58, 1.4), Vector3(0.09, 0.08, 5.6), m["black_metal"])
+	# It slides along the wall on its rail.
+	passage.piece(leaf, Transform3D(Basis.IDENTITY, Vector3(0.24, 0, 2.72)))
+	passage.set_closed(false, true)
 
 func restore(ledger: Array) -> void:
+	passage.set_closed(false, true)
 	for id: String in [EXPOSED, BEATEN]:
 		if id in ledger:
 			settle(id)
@@ -79,6 +103,10 @@ func advance(delta: float, person: CharacterBody3D, lamp: bool, _talking: bool, 
 	_lit = _lit + delta if lamp and seen and distance < VIEW and _lit_by(person) else 0.0
 	if state in [State.WARN, State.APPROACH, State.WINDUP] and seen:
 		_face(at - global_position, minf(1.0, delta * 7.0))
+	if state in [State.APPROACH, State.WARN] and _last_seen.is_finite() and passage.parts(global_position, _last_seen):
+		_enter(State.HOLD)
+	if state != State.HOLD:
+		_force = 0.0
 	match state:
 		State.WATCH:
 			var steps: bool = distance < NOISE and not person.is_low() and Vector2(person.velocity.x, person.velocity.z).length() > 2.2
@@ -119,7 +147,23 @@ func advance(delta: float, person: CharacterBody3D, lamp: bool, _talking: bool, 
 			if clock >= PUFFED:
 				_enter(State.HOLD)
 		State.HOLD:
-			if clock >= SEARCH:
+			var shut: bool = _last_seen.is_finite() and passage.parts(global_position, _last_seen)
+			var handle := FIRE_DOOR + Vector3(signf(global_position.x - FIRE_DOOR.x) * 0.75, 0.03, 0)
+			if shut and distance < TERRITORY and clock < SEARCH:
+				# He knows where you went: at the door, then against it.
+				if distance_to(handle) > 0.3 and _stuck < 0.6:
+					move = _toward(handle, STALK, delta)
+				else:
+					clock -= delta
+					_force += delta
+					_face(FIRE_DOOR - global_position, minf(1.0, delta * 6.0))
+					if int(_force / 1.5) > int((_force - delta) / 1.5):
+						event = "ram"
+					if _force >= FORCE:
+						passage.set_closed(false)
+						_force = 0.0
+						event = "forced"
+			elif clock >= SEARCH:
 				_rounds += 1
 				_withdraw()
 				# One fresh start after giving up, not an endless game.
@@ -144,6 +188,9 @@ func advance(delta: float, person: CharacterBody3D, lamp: bool, _talking: bool, 
 				else:
 					_enter(State.HOLD)
 		State.RETURN, State.SETTLED:
+			if not _path.is_empty() and passage.parts(global_position, _path[0]) and absf(global_position.x - FIRE_DOOR.x) < 1.0 and distance > 3.0:
+				# Going home he simply opens it.
+				passage.set_closed(false)
 			if not _path.is_empty():
 				move = _toward(_path[0], STALK, delta)
 				if distance_to(_path[0]) < 0.14:
@@ -183,7 +230,7 @@ func prompt(at: Vector3, _lamp: bool, _knows: bool) -> String:
 		State.WARN: return "Il sort de son angle · Prenez de la distance"
 		State.APPROACH, State.WINDUP: return "Il court peu de temps · Reculez"
 		State.RECOVER, State.STAGGER: return "Il est à bout de souffle · Passez"
-		State.HOLD: return "Il vous cherche · Restez hors de sa vue"
+		State.HOLD: return "Il force la porte · Éloignez-vous" if _force > 0.0 else "Il vous cherche · Restez hors de sa vue"
 	return ""
 
 func _show_state(_distance: float) -> void:
@@ -198,7 +245,11 @@ func _show_state(_distance: float) -> void:
 		State.WINDUP: right.rotation.x = lerpf(1.0, 2.6, smoothstep(0.0, 0.7, clock / RAISE))
 		State.RECOVER: body.rotation.x = -0.22
 		State.STAGGER: body.rotation.x = 0.2
+		State.HOLD:
+			if _force > 0.0:
+				body.rotation.x = -0.25 * pow(maxf(0.0, sin(_force * TAU / 1.5)), 3.0)
+				right.rotation.x = 1.5
 	_caption.text = {
 		State.WARN: "IL SORT DE SON ANGLE", State.APPROACH: "« RESTEZ LÀ ! »", State.WINDUP: "IL LÈVE LA BARRE",
-		State.RECOVER: "IL EST À BOUT DE SOUFFLE", State.HOLD: "« JE SAIS QUE VOUS ÊTES LÀ. »", State.STAGGER: "« … »",
+		State.RECOVER: "IL EST À BOUT DE SOUFFLE", State.HOLD: "IL FORCE LA PORTE" if _force > 0.0 else "« JE SAIS QUE VOUS ÊTES LÀ. »", State.STAGGER: "« … »",
 		State.SETTLED: "« C’est bon. Passez. Vous n’êtes pas eux. »"}.get(state, "")

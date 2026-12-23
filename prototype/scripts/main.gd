@@ -1208,6 +1208,8 @@ func _find_nearest() -> void:
 			continue
 		if str(object.get_meta("kind", "")).begins_with("residential_") and not _residential_target_visible(object):
 			continue
+		if object.get_meta("kind", "") == "passage" and _passage_prompt(object).is_empty():
+			continue
 		if str(object.get_meta("kind", "")) == "inspect":
 			if distance < inspection_distance and _can_inspect() and _interaction_visible(object):
 				inspection_distance = distance
@@ -1431,6 +1433,8 @@ func _interact_node(object: Node3D) -> void:
 			if person.can_push(player.global_position):
 				person.push()
 				_play_effect("impact")
+		"passage":
+			_use_passage(object)
 		"portrait":
 			supplies_used.append(Retranche.PORTRAIT)
 			object.set_meta("used", true)
@@ -1741,6 +1745,8 @@ func _update_hud() -> void:
 			hud.prompt_label.text = equipment.prompt(_key(nearest)) if world.ruins.can_reach(_key(nearest), player.global_position) else BLOCKED_SIDE
 		elif kind in ["retranche", "debusqueur"]:
 			hud.prompt_label.text = nearest.get_parent().prompt(player.global_position, player.lamp_enabled, _knows_storekeeper())
+		elif kind == "passage":
+			hud.prompt_label.text = _passage_prompt(nearest)
 		elif kind == "portrait":
 			hud.prompt_label.text = "E · Ramasser la photo tombée"
 		elif kind == "inspect":
@@ -2074,6 +2080,36 @@ func _undisturbed() -> bool:
 					return false
 	return true
 
+## The barricade of the 21 only yields to the axe; the door of the 18 to a hand.
+func _passage_prompt(object: Node3D) -> String:
+	var passage: Node3D = object.get_parent()
+	if absf(player.global_position.x - passage.global_position.x) > 2.4 or not _can_inspect():
+		return ""
+	if object.get_meta("id") == Debusqueur.DOOR:
+		return "E · Rouvrir la porte coupe-feu" if passage.closed else "E · Fermer la porte coupe-feu"
+	if not passage.closed:
+		return ""
+	return "E · Briser la barricade à la hache   %d / %d" % [storekeeper._blows, Retranche.BLOWS] if equipment.selected == "fire_axe" else "Barricade · Prenez la hache"
+
+func _use_passage(object: Node3D) -> void:
+	var passage: Node3D = object.get_parent()
+	if object.get_meta("id") == Debusqueur.DOOR:
+		var people: Array = [player, flusher]
+		if is_instance_valid(residential_visuals):
+			people.append_array(residential_visuals.people.values())
+		if not passage.closed and passage.occupied(people):
+			_notify("Quelqu’un est dans le passage.")
+			return
+		passage.set_closed(not passage.closed)
+		_play_effect("impact")
+	elif passage.closed and equipment.selected == "fire_axe":
+		_play_effect("impact")
+		if storekeeper.strike():
+			supplies_used.append(Retranche.CLEARED)
+			_play_effect("collapse")
+			_notify("L’allée centrale est rouverte. Il vous a entendu.")
+			_save_checkpoint(21)
+
 func _knows_storekeeper() -> bool:
 	return "commerce_deliveries_22" in clues or Retranche.PORTRAIT in supplies_used
 
@@ -2088,6 +2124,11 @@ func _process_storekeeper(delta: float, held_override: int = -1) -> void:
 		"hit":
 			_take_blow(storekeeper, Retranche.DAMAGE)
 			_notify("Il vous a frappé. Reculez : il ne quitte pas sa réserve.")
+		Retranche.BARRED:
+			supplies_used.append(Retranche.BARRED)
+			_play_effect("impact")
+			_say(KEEPER, Retranche.LINES.barred, 7, true)
+			_save_checkpoint(player.nearest_floor())
 		Retranche.TALKED:
 			var words: String = Retranche.LINES.talked
 			if Retranche.PORTRAIT in supplies_used:
@@ -2107,6 +2148,11 @@ func _process_flusher(delta: float) -> void:
 			_say(FLUSHER, Debusqueur.SAID.warned, 4, true)
 		"found":
 			_say(FLUSHER, Debusqueur.SAID.found, 4, true)
+		"ram":
+			_play_effect("impact")
+		"forced":
+			_play_effect("collapse")
+			_notify("La porte a cédé.")
 		"hit":
 			_take_blow(flusher, Debusqueur.HARM)
 			_notify("Il frappe et s’essouffle. Passez pendant qu’il récupère.")
