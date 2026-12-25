@@ -22,6 +22,8 @@ func _run() -> void:
 	root.add_child(mission)
 	mission._start_new(271104)
 	mission._finish_arrival()
+	# Straight belay model; the choked shafts are driven in test_ruin_progress.
+	mission.world.ruins.set_damage(false)
 	_freeze()
 	await physics_frame
 	await _blocked_engagement()
@@ -29,6 +31,9 @@ func _run() -> void:
 	Input.action_release("move_forward")
 	Input.action_release("move_back")
 	mission.free()
+	for i in 6: # The mixer lets go of the last sounds.
+		OS.delay_msec(40)
+		await process_frame
 	_clean()
 	if failures.is_empty():
 		print("PASS rope abort: %d checks; obstructed attachment and exit, physical reverse transfer, retained belay, blocked retreat and pause." % checks)

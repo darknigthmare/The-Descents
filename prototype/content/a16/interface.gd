@@ -9,6 +9,8 @@ const TEXT := Color("f1efe7")
 const MINT := Color("8cd6c9")
 const GOLD := Color("e8b676")
 const INK := Color("11242be8")
+## Added after the common hints: keyboard, then gamepad.
+var more_hints := ["", ""]
 var hud := Control.new()
 var overlay := ColorRect.new()
 var target_height := 525.0
@@ -80,7 +82,7 @@ func _ready() -> void:
 
 func show_controls(gamepad: bool) -> void:
 	pad_active = gamepad
-	input_hint.text = "A   Interagir       Y   Plan       X   Lampe       Menu   Pause" if gamepad else "E   Interagir       M   Plan       F   Lampe       Échap   Pause"
+	input_hint.text = "A   Interagir       Y   Plan       X   Lampe       Menu   Pause" + more_hints[1] if gamepad else "E   Interagir       M   Plan       F   Lampe       Échap   Pause" + more_hints[0]
 
 func toggle_setting(caption: String, key: String, value: bool) -> void:
 	var control := CheckButton.new()
@@ -154,7 +156,7 @@ func button(caption:String, id:String, primary:=false) -> void:
 	item.add_theme_stylebox_override("pressed",_box(Color("42565e"),false,7))
 	content.add_child(item)
 	item.pressed.connect(func(): action.emit(id))
-	if primary: item.grab_focus.call_deferred()
+	if primary: _focus.call_deferred(item.get_instance_id())
 
 func panel(title:String, section:String, preferred_height:=525.0) -> void:
 	target_height = preferred_height
@@ -166,16 +168,22 @@ func panel(title:String, section:String, preferred_height:=525.0) -> void:
 	_label(content,title,38,TEXT,true)
 	_resize()
 
-func map_panel(client: Vector3, from_pause: bool = false) -> void:
-	panel("Plan du palier","TOUR AUBE     /     %s" % Dimensions.wayfinding_label(16).to_upper(),638)
-	map_view = preload("res://content/a16/plan.gd").new()
+func map_panel(client: Vector3, from_pause := false, level := 16, drawing: GDScript = preload("res://content/a16/plan.gd"), legend := ["R  Point de repli     S  Secours     C  Caméra", "Le pointillé vert contourne les effondrements par les deux vestiaires. Le câble orange traverse la brèche côté mer."]) -> void:
+	panel("Plan du palier","TOUR AUBE     /     %s" % Dimensions.wayfinding_label(level).to_upper(),638)
+	map_view = drawing.new()
 	content.add_child(map_view)
 	map_view.mouse_filter=Control.MOUSE_FILTER_IGNORE
 	map_view.take_survey(architecture,explorer,client)
 	_resize()
-	paragraph("R  Point de repli     S  Secours     C  Caméra",MINT)
-	paragraph("Le pointillé vert suit le détour des vestiaires. Le câble orange traverse la brèche côté mer.")
+	paragraph(legend[0],MINT)
+	paragraph(legend[1])
 	button("Retour à la pause" if from_pause else "Reprendre","close_map",true)
 
 func playing() -> void:
 	overlay.hide(); hud.show()
+
+## A panel replaced in the same frame has already freed its button.
+func _focus(id: int) -> void:
+	var item := instance_from_id(id) as Button
+	if item and item.is_inside_tree():
+		item.grab_focus()

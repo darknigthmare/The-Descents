@@ -47,17 +47,26 @@ func _run() -> void:
 	var track := load("res://assets/audio/nacre_prologue_fr.ogg") as AudioStreamOggVorbis
 	_check(track != null and not track.loop and absf(track.get_length() - Prologue.DURATION) < 0.12,
 		"La bande française doit durer aussi longtemps que la séquence.")
+	for sequence: Array in [["nacre_ouverture", 15.0], ["nacre_arrivee_fr", 28.0]]:
+		var music := load("res://assets/audio/%s.ogg" % sequence[0]) as AudioStreamOggVorbis
+		_check(music != null and not music.loop and absf(music.get_length() - sequence[1]) < 0.12, "La bande %s ne suit pas sa séquence." % sequence[0])
+	# Chaque plan s’ouvre sur une coupe, et aucun angle n’est trop bref pour être lu.
+	for shot: Dictionary in Prologue.SHOTS:
+		_check(Prologue.ANGLES.any(func(cut: Dictionary) -> bool: return cut.at == shot.at) or shot.id == "cabin", "Le plan %s commence au milieu d’un angle." % shot.id)
+	for i in Prologue.ANGLES.size():
+		var cut_end := float(Prologue.ANGLES[i + 1].at) if i + 1 < Prologue.ANGLES.size() else Prologue.DURATION
+		_check(cut_end - float(Prologue.ANGLES[i].at) >= 1.8 and Overlay.LOOKS.has(Prologue.ANGLES[i].look), "Angle trop bref ou étalonnage inconnu : %s." % Prologue.ANGLES[i].id)
 	var layer := Overlay.new()
 	root.add_child(layer)
 	layer.set_frame(Prologue.sample(10.0), "prologue")
-	layer.sample_prologue_audio(10.0, false)
-	_check(layer.radio_text.text.begins_with("Alerte tsunami") and layer.prologue_caption_panel.visible,
+	layer.sample_soundtrack(10.0, false)
+	_check(layer.radio_text.text.begins_with("Alerte tsunami") and layer.radio_text.global_position.y >= layer.bands[1].global_position.y,
 		"Les sous-titres de l’alerte doivent rester lisibles lorsque le son est coupé.")
 	layer.set_frame(Prologue.sample(66.0), "prologue")
-	_check(not layer.prologue_caption_panel.visible and layer.radio_text.text.is_empty(), "La légende reste sur le plan large silencieux.")
+	_check(layer.radio_text.text.is_empty(), "La légende reste sur le plan large silencieux.")
 	layer.set_frame(Prologue.sample(10.0), "prologue")
 	layer.set_frame({"card": "arrival", "title": "ÎLE DE NACRE"}, "arrival")
-	_check(not layer.prologue_caption_panel.visible and layer.radio_text.text.is_empty(), "Une réplique fuit vers la dépose.")
+	_check(layer.radio_text.text.is_empty(), "Une réplique fuit vers la dépose.")
 	layer.queue_free()
 	await process_frame
 	for detail in errors:

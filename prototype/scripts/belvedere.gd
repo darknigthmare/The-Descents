@@ -44,8 +44,15 @@ func build(world: Node3D, y: float) -> void:
 		if slab is MeshInstance3D and slab.material_override == _finishes.stone and slab.position.y < y:
 			slab.material_override = _floor_material()
 
+func _upholstery(p: Vector3, size: Vector3) -> void:
+	_parts.soft("port",p,size)
+	_collide(p,size)
+
 func _block(finish: String, p: Vector3, size: Vector3) -> void:
 	_parts.box(finish,p,size)
+	_collide(p,size)
+
+func _collide(p: Vector3, size: Vector3) -> void:
 	var shape := BoxShape3D.new()
 	shape.size = size
 	var collider := CollisionShape3D.new()
@@ -241,8 +248,8 @@ func _banquet(p: Vector3) -> void:
 	_pool(p+Vector3.UP*2.18,Color("ffcd90"),1.48,4.0)
 
 func _seat(p: Vector3, back: Vector3) -> void:
-	_block("port",p+Vector3.UP*0.47,Vector3(0.69,0.19,0.69))
-	_block("port",p+Vector3.UP*0.85+back*0.29,Vector3(0.68,0.84,0.68)-back.abs()*0.55)
+	_upholstery(p+Vector3.UP*0.47,Vector3(0.69,0.19,0.69))
+	_upholstery(p+Vector3.UP*0.85+back*0.29,Vector3(0.68,0.84,0.68)-back.abs()*0.55)
 	_parts.box("brass",p+Vector3.UP*1.26+back*0.29,Vector3(0.68,0.024,0.68)-back.abs()*0.55)
 	for x in SIDES:
 		for z in SIDES:

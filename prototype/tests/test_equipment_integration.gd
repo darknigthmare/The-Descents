@@ -83,7 +83,7 @@ func _run() -> void:
 	mission._update_hud()
 	_check(mission.nearest == boards and "14 %" in mission.hud.prompt_label.text, "Active axe operation lost its progress prompt to a neighboring interaction.")
 	mission._pause()
-	_check(mission.equipment.active_id.is_empty() and not mission.equipment_visuals.view_root.visible, "Pause did not stow and cancel.")
+	_check(mission.equipment.active_id.is_empty() and mission.player.hands._next.is_empty(), "Pause did not stow and cancel.")
 	mission._resume()
 	_freeze()
 	mission._interact_node(boards)
@@ -127,7 +127,7 @@ func _run() -> void:
 	mission.player.on_rope = true
 	mission._select_equipment("fire_axe")
 	mission._process_equipment(0.25, 1)
-	_check(mission.equipment.selected == "halligan" and not mission.equipment_visuals.view_root.visible, "Rope accepted a held tool.")
+	_check(mission.equipment.selected == "halligan" and mission.player.hands._next.is_empty(), "Rope accepted a held tool.")
 	mission.player.on_rope = false
 	mission.player.teleport_to_floor(25)
 	mission.rescued = ["survivor_30", "survivor_28", "survivor_26"]

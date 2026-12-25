@@ -1,3 +1,7 @@
+## Bilans
+
+Terminer chaque bilan par les statistiques de progression du jeu, avec l’écart depuis le bilan précédent, tirées de [PROGRESSION](docs/PROGRESSION.md), puis par des suggestions pertinentes classées par priorité. Mettre ce relevé à jour quand le contenu change.
+
 <!-- BEGIN:assistant-skills -->
 ## Compétences de projet
 

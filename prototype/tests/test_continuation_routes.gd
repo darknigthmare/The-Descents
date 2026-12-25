@@ -26,6 +26,8 @@ func _run() -> void:
 	world = World.new()
 	root.add_child(world)
 	var data: Dictionary = world.build(271104, Generator.generate(271104), true)
+	# The building itself; the collapse has its own suite in test_ruin_routes.
+	world.ruins.set_damage(false)
 	world.set_process(false)
 	continuation = world.continuation_visuals
 	_check(data["routes"].size() == 8 and is_instance_valid(continuation), "The world omitted its continuation data.")

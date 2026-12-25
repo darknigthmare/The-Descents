@@ -2,7 +2,7 @@ extends RefCounted
 ## Contextual rescue work persists in the existing supplies_used checkpoint ledger.
 const TOOLS: Array[String] = ["fire_axe", "extinguisher", "halligan", "bolt_cutter"]
 const TITLES: Dictionary = {"fire_axe": "Hache de secours", "extinguisher": "Extincteur", "halligan": "Outil Halligan", "bolt_cutter": "Coupe-boulon"}
-const ACTIONS: Dictionary = {
+const WORKSITES: Dictionary = {
 	"equipment_boards_29": {"floor": 29, "tool": "fire_axe", "duration": 1.8, "title": "Dégager la réserve de balisage", "reward": "flare", "after_impact": true,
 		"message": "Planches dégagées. Une fusée de balisage récupérée dans la réserve."},
 	"equipment_fire_28": {"floor": 28, "tool": "extinguisher", "duration": 3.0, "title": "Éteindre le foyer de la corbeille", "reward": "none", "after_impact": true,
@@ -12,6 +12,8 @@ const ACTIONS: Dictionary = {
 	"equipment_chain_24": {"floor": 24, "tool": "bolt_cutter", "duration": 1.6, "title": "Libérer le projecteur de secours", "reward": "worklight", "after_impact": true,
 		"message": "Chaîne coupée. Le projecteur de secours éclaire maintenant le foyer du congrès."}
 }
+## Barricades left by the wave share the same tools, prompts and ledger.
+static var ACTIONS: Dictionary = WORKSITES.merged(preload("res://scripts/ruins.gd").actions())
 const EXTINGUISHER_CHARGES: int = 3
 var selected: String = "fire_axe"
 var completed: Array[String] = []

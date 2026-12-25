@@ -37,6 +37,8 @@ func _run() -> void:
 	_check(mission.floor_specs.size() == 6, "The playable slice does not contain six floor specifications.")
 	mission._start_new(TEST_SEED)
 	mission._finish_arrival()
+	# Straight belay model; the choked shafts are driven in test_ruin_progress.
+	mission.world.ruins.set_damage(false)
 	_disable_automatic_ticks()
 	await physics_frame
 	_check(mission.started and not mission.paused and not mission.completed, "Starting did not enter active play.")

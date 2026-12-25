@@ -29,7 +29,7 @@ Les voiles restent suffisamment éloignés pour ne pas traverser les pièces. Le
 
 ## Confort et continuité
 
-Le réglage **Mouvements réduits**, activé par défaut, conserve le ciel et les voiles fixes. Il masque les traînées animées et immobilise la houle. L’ambiance reste composée ; aucun mouvement continu supplémentaire ne s’impose au joueur. La désactivation rétablit les précipitations et l’animation de la mer immédiatement.
+Le réglage **Mouvements réduits**, à activer dans les options, conserve le ciel et les voiles fixes. Il masque les traînées animées et immobilise la houle. L’ambiance reste composée ; aucun mouvement continu supplémentaire ne s’impose au joueur. La désactivation rétablit les précipitations et l’animation de la mer immédiatement.
 
 Le réglage des flashes reste piloté par le monde existant. Ce module ne crée aucun éclair, flash blanc, stroboscope ou modification de l’intensité de la lumière principale. Le ciel ne dépend pas des changements d’éclairage de la réplique.
 

@@ -11,24 +11,20 @@ const POSITIONS: Dictionary = {
 }
 var targets: Dictionary = {}
 var changing: Dictionary = {}
-var view_root: Node3D
-var held_root: Node3D
-var selected: String = ""
+var hands: Node3D
 var host: Node3D
 var local_fire: Node3D
 var smoke: CPUParticles3D
 var spray: CPUParticles3D
 var work_light: SpotLight3D
-var base_view_position: Vector3
-var base_view_rotation: Vector3
 var asset_instances: Array[Node3D] = []
 
 func build(world: Node3D, camera: Camera3D, continuation_enabled: bool) -> Array[Node3D]:
 	host = world
 	name = "RescueEquipment"
 	var result: Array[Node3D] = []
-	for id: String in Director.ACTIONS:
-		var action: Dictionary = Director.ACTIONS[id]
+	for id: String in Director.WORKSITES:
+		var action: Dictionary = Director.WORKSITES[id]
 		if int(action["floor"]) == 24 and not continuation_enabled:
 			continue
 		var target: Node3D = Node3D.new()
@@ -45,10 +41,7 @@ func build(world: Node3D, camera: Camera3D, continuation_enabled: bool) -> Array
 		result.append(target)
 		_build_worksite(id, target)
 	_build_stations()
-	view_root = Node3D.new()
-	view_root.name = "RescueToolView"
-	camera.add_child(view_root)
-	view_root.hide()
+	hands = camera.get_node("Mains")
 	_mark_dynamic(self)
 	return result
 
@@ -187,32 +180,6 @@ func _cloud(color: Color, amount: int, minimum: float, maximum: float) -> CPUPar
 	particles.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	return particles
 
-func _choose_view(id: String) -> void:
-	if selected == id:
-		return
-	selected = id
-	if is_instance_valid(held_root):
-		held_root.free()
-	held_root = Node3D.new()
-	held_root.name = "HeldTool"
-	view_root.add_child(held_root)
-	var poses: Dictionary = {
-		"fire_axe": [Vector3(0.39, -0.65, -0.87), Vector3(7, 168, -17)],
-		"extinguisher": [Vector3(0.40, -0.58, -0.82), Vector3(-8, 195, 8)],
-		"halligan": [Vector3(0.43, -0.72, -0.88), Vector3(6, 195, -16)],
-		"bolt_cutter": [Vector3(0.42, -0.51, -0.86), Vector3(8, 175, -12)]}
-	base_view_position = poses[id][0]
-	base_view_rotation = (poses[id][1] as Vector3) * PI / 180.0
-	var asset: Node3D = Assets.instantiate(id)
-	if asset != null:
-		held_root.add_child(asset)
-		var grip: Vector3 = Assets.grip_offset(id)
-		var glove: MeshInstance3D = host._sphere(held_root, grip + Vector3(0.015, 0, 0.01), Vector3(0.07, 0.09, 0.055), host.materials["dark"])
-		glove.rotation.z = -0.2
-		for finger: int in range(4):
-			host._box(held_root, grip + Vector3(-0.025 + finger * 0.016, -0.025, -0.041), Vector3(0.013, 0.07, 0.015), host.materials["black_metal"])
-	_view_layers(held_root)
-
 func sample(state: Dictionary, show_tool: bool, after_impact: bool, reduced_motion: bool = true, time: float = 0.0) -> void:
 	var done: Array = state.get("completed", [])
 	for id: String in targets:
@@ -229,14 +196,10 @@ func sample(state: Dictionary, show_tool: bool, after_impact: bool, reduced_moti
 		spray.emitting = show_tool and str(state.get("active_id", "")) == "equipment_fire_28"
 	if is_instance_valid(work_light):
 		work_light.visible = after_impact and "equipment_chain_24" in done
-	if is_instance_valid(view_root):
-		_choose_view(str(state.get("selected", "fire_axe")))
-		view_root.visible = show_tool
-		held_root.position = base_view_position
-		held_root.rotation = base_view_rotation
-		if not str(state.get("active_id", "")).is_empty():
-			var amplitude: float = 0.035 if reduced_motion else 0.20
-			held_root.rotation.x += sin(float(state.get("ratio", 0.0)) * TAU * 2.0) * amplitude
+	if is_instance_valid(hands):
+		var ratio := float(state.get("ratio", 0.0))
+		hands.hold(str(state.get("selected", "fire_axe")) if show_tool else "")
+		hands.work(str(state.get("active_id", "")), ratio, float(state.get("progress", 0.0)) / maxf(ratio, 0.001) if ratio > 0.0 else 1.0)
 
 func aim_spray(origin: Vector3) -> void:
 	if not is_instance_valid(spray):
@@ -244,14 +207,6 @@ func aim_spray(origin: Vector3) -> void:
 	spray.global_position = origin
 	var focus: Vector3 = POSITIONS["equipment_fire_28"] + Vector3(0, 0.55, 0)
 	spray.direction = (focus - origin).normalized()
-
-func _view_layers(node: Node) -> void:
-	if node is GeometryInstance3D:
-		node.layers = 4
-		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		node.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
-	for child: Node in node.get_children():
-		_view_layers(child)
 
 func _mark_dynamic(node: Node) -> void:
 	if node is GeometryInstance3D:

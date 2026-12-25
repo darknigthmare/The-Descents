@@ -22,7 +22,9 @@ La scène d'entrée `prototype/scenes/main.tscn` instancie le contrôleur princi
 | `collapse_director.gd` | Phases et durées de l’incident, transitions et restauration de ses états stables |
 | `radio_director.gd` | File de sous-titres ordinaires, priorité des alertes et historique borné des transmissions |
 | `save_store.gd` | Schéma 3, migration stricte en lecture des schémas 1 et 2, progression et données radio, remplacement contrôlé du checkpoint |
-| `cinematic_director.gd` | Échantillonnage du prologue de 15 s et de l’arrivée de 28 s, quatre plans, quatre repères de communication, contexte du menu |
+| `cinematic_director.gd` | Échantillonnage du prologue de 15 s et de l’arrivée de 28 s, plan-séquence depuis la cabine, quatre repères de communication, contexte du menu |
+| `arrival_lookout.gd` | Regard libre pendant l’arrivée, quatre signaux de détresse, bilan et récompense |
+| `figure_head.gd`, `figure_gaze.gd` | Visages des personnes nommées ; regard vers Alex et clignements |
 | `frontend_menu.gd` | Accueil, reprise, nouveau déploiement confirmé, dossier et réglages de confort |
 | `cinematic_overlay.gd` | Cartons, bandes, sous-titres et commande de passage des séquences |
 | `preferences_store.gd` | Préférences booléennes validées, indépendantes de la mission et chargées avant le prologue |
@@ -56,7 +58,7 @@ L’accueil reçoit uniquement le résultat validé de `save_store.gd`. Le conte
 
 Les façades extérieures ajoutées en 0.4.0 sont des surfaces visuelles sans collision. Leur face arrière n’est pas rendue pour conserver la lecture depuis l’intérieur ; les panneaux endommagés suivent les groupes de façade du 29 et du 28. Les étiquettes 3D de gameplay utilisent une couche de visibilité exclue des caméras de présentation. Ce masque ne modifie ni les objets interactifs ni la caméra jouable.
 
-Les préférences `audio`, `reduced_motion`, `flashes` et `startup_intro` sont des booléens du fichier `user://preferences.cfg`. Le chargeur conserve des valeurs par défaut sûres en cas de champ incorrect. Leur écriture utilise un fichier temporaire puis un remplacement. Elles ne dépendent pas de la création d’une sauvegarde de mission. Les mouvements réduits et l’absence d’éclairs sont les réglages initiaux.
+Les préférences `audio`, `reduced_motion`, `flashes` et `startup_intro` sont des booléens du fichier `user://preferences.cfg`. Le chargeur conserve des valeurs par défaut sûres en cas de champ incorrect. Leur écriture utilise un fichier temporaire puis un remplacement. Elles ne dépendent pas de la création d’une sauvegarde de mission. L’absence d’éclairs est le réglage initial ; les mouvements réduits s’activent dans les options. Une préférence déjà enregistrée est conservée.
 
 Le son de présentation provient de boucles synthétiques originales générées par un outil du dépôt : thème de menu de 16 s, signature de 3,6 s et rotor de 8 s. Les textes de l’approche ne sont pas doublés par des voix enregistrées. Les ressources doivent être embarquées dans les exports et le basculement du son doit s’appliquer aux effets déjà actifs.
 
@@ -192,7 +194,7 @@ Les objectifs suivants sont des critères proposés, pas des mesures de performa
 | Produire le chapitre souterrain | Chute préparée, reprise cohérente, Alma et première créature intégrées à une séquence terminable |
 | Évaluer la coopération | Prototype réseau séparé ; attribution exclusive des secours, retour après déconnexion et scénarios à deux joueurs vérifiés |
 
-Les risques immédiats sont le couplage du contrôleur principal, l'absence de navigation de PNJ, la capsule d'accroupissement inchangée, les interactions de mission encore fondées sur proximité et les limites des identifiants actuels. Les traiter avant de multiplier les étages évitera de transporter ces simplifications dans toute la campagne.
+Les risques immédiats sont le couplage du contrôleur principal, l'absence de navigation de PNJ, les interactions de mission encore fondées sur proximité et les limites des identifiants actuels. Les traiter avant de multiplier les étages évitera de transporter ces simplifications dans toute la campagne.
 
 Le portage doit préserver une intervention compréhensible, terminable et reprenable. Les personnages, animations et effets seront ensuite enrichis selon un budget graphique mesuré.
 

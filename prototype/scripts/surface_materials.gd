@@ -64,9 +64,7 @@ func get_surface(id: String, tint: Color = Color.WHITE) -> StandardMaterial3D:
 	return material
 
 func local_variant(material: Material) -> Material:
-	if not material is StandardMaterial3D or not material.has_meta("v011_surface"):
-		return material
-	if not material.uv1_world_triplanar:
+	if not material is StandardMaterial3D or not material.uv1_world_triplanar:
 		return material
 	var key: int = material.get_instance_id()
 	if _local_variants.has(key):
@@ -76,6 +74,36 @@ func local_variant(material: Material) -> Material:
 	variant.uv1_world_triplanar = false
 	_local_variants[key] = variant
 	return variant
+
+static var _grain: Dictionary = {}
+
+## Paint, plaster and cloth in one plain colour still carry wear and a fine grain.
+static func add_grain(material: StandardMaterial3D, in_world := true) -> void:
+	if _grain.is_empty():
+		var noise := FastNoiseLite.new()
+		noise.seed = 1103
+		noise.frequency = 0.05
+		noise.fractal_octaves = 5
+		noise.fractal_gain = 0.72
+		var height := noise.get_seamless_image(256, 256)
+		height.convert(Image.FORMAT_RGB8)
+		# Between 90 and 100 % of the plain colour: seen as wear, never as a pattern.
+		var tones := height.get_data()
+		for i in tones.size():
+			tones[i] = 230 + tones[i] / 10
+		var wear := Image.create_from_data(256, 256, false, Image.FORMAT_RGB8, tones)
+		wear.generate_mipmaps()
+		height.bump_map_to_normal_map(1.0)
+		height.generate_mipmaps(true)
+		_grain = {"wear": ImageTexture.create_from_image(wear), "relief": ImageTexture.create_from_image(height)}
+	material.albedo_texture = _grain.wear
+	material.normal_enabled = true
+	material.normal_texture = _grain.relief
+	material.normal_scale = 0.22
+	material.uv1_triplanar = true
+	material.uv1_world_triplanar = in_world
+	material.uv1_triplanar_sharpness = 6.0
+	material.uv1_scale = Vector3.ONE / (0.9 if in_world else 0.35)
 
 func localize_moving_branch(branch: Node) -> void:
 	if branch is MeshInstance3D and branch.material_override != null:

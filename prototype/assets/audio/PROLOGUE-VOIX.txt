@@ -1,29 +1,28 @@
 THE TOWER DESCENT — OPÉRATION ORPHÉE
-Bande française du prologue · Nacre 5
+Bandes françaises de l’introduction · Nacre
 
-Dialogues écrits pour le jeu. Les voix ont été synthétisées hors ligne avec
-Piper, placées sur les plans puis filtrées pour les différents postes radio.
-La ventilation, les tons du pupitre, le ressac, le choc de la vague, les
-boucles de harnais, les pas et les rotors ont été synthétisés pour ce montage.
-Le jeu diffuse le fichier Ogg Vorbis préenregistré. Il ne charge aucun modèle
-de voix et ne fait appel à aucun service de synthèse vocale.
+  nacre_ouverture.ogg     15 s   studio et titre, musique seule
+  nacre_prologue_fr.ogg   68 s   dialogues, bruitages et musique
+  nacre_arrivee_fr.ogg    28 s   dialogues, bruitages et musique
 
-Données et modèles utilisés pour le rendu des voix
+Dialogues, musique et bruitages écrits pour le jeu. Les voix ont été
+synthétisées hors ligne avec Piper à partir d’un seul modèle, puis modifiées
+avec WORLD (hauteur, timbre et intonation) pour distinguer les personnages :
+veille maritime, Varga, vigie, pilote Hélix 2 et équipe Bravo. Elles sont
+filtrées selon le poste radio. La musique et les bruitages sont calculés.
+Script de fabrication : tools/build_intro_audio.py (dépôt source).
+Le jeu diffuse les fichiers Ogg Vorbis préenregistrés. Il ne charge aucun
+modèle de voix et ne fait appel à aucun service de synthèse vocale.
 
-• Veille maritime, vigie et Varga — fr_FR-siwis-medium, distribution Piper Voices.
+Données et modèle utilisés pour le rendu des voix
+
+• Toutes les voix — fr_FR-siwis-medium, distribution Piper Voices.
   The SIWIS French Speech Synthesis Database (2017), Junichi Yamagishi,
   Pierre-Edouard Honnet, Philip Garner et Alexandros Lazaridis. Université
   d’Édimbourg, Centre for Speech Technology Research. Données CC BY 4.0.
-  La voix de commandement a été abaissée en hauteur pour le mixage.
+  Les voix ont été modifiées comme indiqué ci-dessus.
   https://doi.org/10.7488/ds/1705
   https://huggingface.co/rhasspy/piper-voices/blob/a2a2ad2739cb8a08e4fca97d6d08cd635d8333b7/fr/fr_FR/siwis/medium/MODEL_CARD
 
-• Pilote Hélix 2 — fr_FR-gilles-low, distribution Piper Voices.
-  French Single-Speaker Speech Dataset, domaine public (CC0) selon la fiche
-  du modèle. L’intercom et la radio du pilote utilisent des filtres distincts.
-  https://www.kaggle.com/datasets/bryanpark/french-single-speaker-speech-dataset
-  https://huggingface.co/rhasspy/piper-voices/blob/a2a2ad2739cb8a08e4fca97d6d08cd635d8333b7/fr/fr_FR/gilles/low/MODEL_CARD
-
-Licences des corpus
+Licence du corpus
 https://creativecommons.org/licenses/by/4.0/
-https://creativecommons.org/publicdomain/zero/1.0/

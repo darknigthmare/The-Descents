@@ -122,7 +122,7 @@ func _test_live_controls() -> void:
 	var menu: Control = mission.hud.menu
 	_check(is_equal_approx(mission.player.camera.fov, 91.0) and is_equal_approx(mission.player.sensitivity, 0.0042) and mission.player.invert_y, "Stored numeric settings were not applied before the first menu.")
 	_check(is_equal_approx(db_to_linear(AudioServer.get_bus_volume_db(0)), 0.45) and AudioServer.is_bus_mute(0), "Master volume and independent audio mute disagree with saved settings.")
-	_check(menu.sliders.size() == 3 and menu.toggles.size() == 5, "Options expose an incomplete set of controls.")
+	_check(menu.sliders.size() == 4 and menu.toggles.size() == 6, "Options expose an incomplete set of controls.")
 	menu._open_modal(menu.options)
 	_check(root.gui_get_focus_owner() == menu.toggles["audio"] and menu.settings_scroll.follow_focus, "Options do not begin in an accessible focusable control.")
 	var source_focus: Control = menu.sliders["master_volume"]
@@ -189,7 +189,7 @@ func _test_live_controls() -> void:
 	mission.hud.show_comfort_settings()
 	menu._reset_settings()
 	_check(mission.preferences == Preferences.DEFAULTS and Preferences.load_settings(PREFS_PATH) == Preferences.DEFAULTS, "Reset did not persist the complete safe default set.")
-	_check(mission.player.camera.fov == 77.0 and is_equal_approx(mission.player.sensitivity, 0.0024) and not mission.player.invert_y and mission.player.reduced_motion, "Reset failed to apply the original gameplay camera controls.")
+	_check(mission.player.camera.fov == 77.0 and is_equal_approx(mission.player.sensitivity, 0.0024) and not mission.player.invert_y and not mission.player.reduced_motion, "Reset failed to apply the original gameplay camera controls.")
 	_check(is_equal_approx(AudioServer.get_bus_volume_db(0), 0.0) and not AudioServer.is_bus_mute(0), "Reset failed to restore master gain and audio enable independently.")
 	_check(FileAccess.get_file_as_string(SAVE_PATH) == checkpoint_bytes and mission.elapsed == elapsed_before and mission.paused, "Comfort changes/reset modified the safe checkpoint or mission timing.")
 	menu.close_modals()

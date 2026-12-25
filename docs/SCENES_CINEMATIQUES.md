@@ -40,15 +40,27 @@ La séquence dure **15 secondes**. Elle peut être passée dès son début par l
 | 5,6 à 8 s | un jeu de Darknigthmare | Attribution de l’œuvre, nom propre inchangé |
 | 8 à 15 s | THE TOWER DESCENT | Titre, « Chaque vie compte. Chaque étage vous éloigne du ciel. », révélation plus claire du décor |
 
-Les fondus de carton utilisent une fenêtre de 0,65 seconde. La scène 3D reste derrière une surimpression sombre, des bandes de cinéma et un voile graphique. L’interface utilise les fontes Open Sans embarquées, avec contraste clair sur fond sombre. L’emblème est un SVG ; il n’exige pas de texture générée à chaque lancement.
+Les fondus de carton utilisent une fenêtre de 0,65 seconde. Le studio paraît sur fond noir ; l’île se découvre ensuite derrière les crédits. L’image est étalonnée par `cinematic_grade.gdshader` entre des bandes au format 2,39:1. L’interface utilise les fontes Open Sans embarquées, avec contraste clair sur fond sombre. L’emblème est un SVG ; il n’exige pas de texture générée à chaque lancement.
 
 ### Caméra, son et interaction
 
-Le plan d’ensemble observe la mer et les tours avec un champ de vision de 53 degrés. En mode caméra animée, il avance lentement vers le site. Avec les mouvements réduits, activés par défaut, il conserve un point de vue fixe. Les textes et le fondu portent alors le rythme. Aucun balancement de la caméra de joueur n’est ajouté pour compenser l’immobilité.
+La caméra rase d’abord la mer (46 degrés), puis s’élève face aux tours pour le titre (52 degrés). Avec les mouvements réduits, il conserve un point de vue fixe. Les textes et le fondu portent alors le rythme. Aucun balancement de la caméra de joueur n’est ajouté pour compenser l’immobilité.
 
-Un motif original synthétique de 3,6 secondes fournit la signature de lancement. L’ambiance de menu prend ensuite le relais. Ce matériau est une composition procédurale reproductible, pas un enregistrement orchestral ni une musique licenciée présentée comme originale. La coupure de l’audio reste effective pendant l’introduction et après son passage.
+Une musique originale synthétique de 15 secondes suit les cartons. L’ambiance de menu prend ensuite le relais. Les trois bandes de l’introduction sont produites par `tools/build_intro_audio.py`. Ce matériau est une composition procédurale reproductible, pas un enregistrement orchestral ni une musique licenciée présentée comme originale. La coupure de l’audio reste effective pendant l’introduction et après son passage.
 
 Le contrôle de passage doit rester visible indépendamment de la phase du carton. Une longue image ou plusieurs pressions rapprochées ne doivent pas créer plusieurs menus ni lancer une intervention. Le directeur calcule le plan à partir du temps de séquence, ce qui permet une arrivée directe à l’état final. La sauvegarde de mission reste inchangée pendant ce parcours.
+
+### Finition commune à toute l’introduction
+
+- **Montage** : le prologue (68 s) compte 19 plans, décrits dans `ANGLES` de `nacre_prologue_director.gd`. Chaque plan indique son étalonnage et le mouvement de caméra portée.
+- **Image** : halo, traînée anamorphique, grain, vignettage et gouttes sur l’objectif quand la scène est mouillée. Un seul shader, sept étalonnages dans `cinematic_overlay.gd`.
+- **Son** : ouverture 15 s, prologue 68 s, arrivée 28 s. Le son suit la position de la séquence, y compris après une pause.
+- **Mouvements réduits** : cadres fixes, ni caméra portée ni gouttes ; la durée et les sous-titres ne changent pas.
+
+| Avant | Après |
+| --- | --- |
+| ![Varga, avant](Nacre/intro/avant-varga.webp) | ![Varga, après](Nacre/intro/apres-varga.webp) |
+| ![Vague, avant](Nacre/intro/avant-vague.webp) | ![Vague, après](Nacre/intro/apres-vague.webp) |
 
 ## 3 SC01 Accueil contextuel — livré
 
@@ -79,7 +91,7 @@ Nouvelle intervention ouvre un panneau consacré au déploiement. Le joueur y ch
 
 Le dossier présente la situation et le parcours des six étages. Avant l’effondrement, les deux tours sont décrites comme debout. Après un point sûr enregistrant l’impact, il indique la liaison coupée, le noyau praticable et l’absence de réponse de Bravo. Cette information doit toujours correspondre à la sauvegarde utilisée pour le décor.
 
-Les options sont accessibles avant une nouvelle partie. Elles comportent activation du son, volume général de 0 à 100 %, sensibilité de souris de ×0,25 à ×2,5, champ de vision jouable de 65 à 100 degrés, regard vertical inversé, réduction des mouvements, activation des éclairs lumineux et introduction au lancement. Le même panneau est accessible depuis la pause ; sa fermeture retourne à la pause sans reprendre automatiquement le jeu. Les valeurs par défaut sont audio actif, mouvements réduits actifs, éclairs désactivés et introduction active. Les sous-titres sont toujours affichés. Ces préférences sont enregistrées séparément de la mission et chargées avant le choix d’afficher le prologue.
+Les options sont accessibles avant une nouvelle partie. Elles comportent activation du son, volume général de 0 à 100 %, sensibilité de souris de ×0,25 à ×2,5, champ de vision jouable de 65 à 100 degrés, regard vertical inversé, réduction des mouvements, activation des éclairs lumineux et introduction au lancement. Le même panneau est accessible depuis la pause ; sa fermeture retourne à la pause sans reprendre automatiquement le jeu. Les valeurs par défaut sont audio actif, mouvements réduits désactivés, éclairs désactivés et introduction active. Les sous-titres sont toujours affichés. Ces préférences sont enregistrées séparément de la mission et chargées avant le choix d’afficher le prologue.
 
 ### Composition et comportement
 
@@ -91,18 +103,32 @@ Les mouvements réduits donnent un plan fixe. Le mode animé ajoute un déplacem
 
 ### Déclenchement et durée
 
-Une nouvelle intervention commence par **28 secondes**, divisées en quatre plans de sept secondes. La reprise d’un point sûr ne rejoue pas cette arrivée. Le passage volontaire conduit au joueur sur le toit avec une mission prête à commencer ; il ne saute aucun sauvetage et ne déclenche pas l’incident. La pause suspend le directeur et les communications de cette séquence.
+Une nouvelle intervention commence par **28 secondes**, rythmées par quatre cartons de sept secondes. La reprise d’un point sûr ne rejoue pas cette arrivée. Le passage volontaire conduit au joueur sur le toit avec une mission prête à commencer ; il ne saute aucun sauvetage et ne déclenche pas l’incident. La pause suspend le directeur et les communications de cette séquence.
 
 La caméra accompagne désormais une arrivée animée des deux appareils. Leurs trajectoires, inclinaisons, portes coulissantes et déplacements des équipes sont calculés à partir du temps de la séquence. La cabine possède des volumes intérieurs, une ouverture latérale et des sièges de maquette. Les membres existants des équipes sortent et gagnent leurs postes ; les jambes et les bras prennent des poses de marche. Ce dispositif n’utilise ni capture de mouvement, ni animation faciale, ni personnage équipé d’un squelette de production. Les appareils, équipes et tours restent des représentations procédurales.
 
-| Plan | Image, objectif et champ de vision | Carton |
-| --- | --- | --- |
-| 1, 0–7 s | Vue large sur la mer, la ville et les appareils en approche ; faire comprendre l’isolement, 56° | ÎLE DE NACRE ; 04:17 / PREMIÈRE ROTATION DE SECOURS |
-| 2, 7–14 s | Rapprochement sur les deux toits pendant les posés successifs ; nommer la géographie, 53° | LES TOURS ORPHÉE ; AUBE / HESPÉRIE |
-| 3, 14–21 s | Vue des cabines ouvertes et du déploiement des équipes ; rendre leur relation spatiale concrète, 64° | DEUX ÉQUIPES ; ALPHA SUR AUBE / BRAVO SUR HESPÉRIE |
-| 4, 21–28 s | Arrivée vers le poste d’Aube et le point de prise en main ; cadrage dégagé de l’antenne, 62° vers 76° en mode animé | VOTRE LIGNE TIENT ; AUBE / POSTE DE COMMANDEMENT |
+L’arrivée est un plan-séquence à la première personne, depuis la place avant droite d’Alpha :
 
-En caméra animée, chaque plan interpole une position et un regard avec accélération et décélération progressives. Les mouvements réduits conservent des cadrages fixes ; le dernier plan reste une vue stable du poste avant la remise du contrôle. Les bandes et sous-titres sont identiques dans les deux modes. Le champ de vision choisi pour la caméra jouable, 77 degrés par défaut, reprend à l’issue de la transition. Les trois premiers plans conservent leur cadrage propre. Le dernier raccord mobile rejoint progressivement le champ de vision choisi ; en mouvements réduits, le plan fixe garde son cadrage avant le retour au joueur.
+| Temps | Image et action | Carton |
+| --- | --- | --- |
+| 0–7 s | Approche des façades sud ; le joueur tourne la tête et cherche les signaux, 66° | ÎLE DE NACRE ; 04:17 / PREMIÈRE ROTATION DE SECOURS |
+| 7–14 s | Passage au-dessus d’Aube puis posé ; le relevé s’arrête à 9,6 s | LES TOURS ORPHÉE ; AUBE / HESPÉRIE |
+| 14–21 s | Sortie par la porte tribord (15,8 à 17,2 s), Bravo visible sur Hespérie | DEUX ÉQUIPES ; ALPHA SUR AUBE / BRAVO SUR HESPÉRIE |
+| 21–28 s | Marche jusqu’au poste, raccord vers le champ de vision choisi | VOTRE LIGNE TIENT ; AUBE / POSTE DE COMMANDEMENT |
+
+### Relevé des signaux de détresse
+
+Quatre signaux sont posés sur les façades : une lampe au 30, un drap SOS au 28, une fusée rouge au 26 et une lueur fixe au 28 d’Hespérie. La souris ou les flèches tournent la tête. Garder un signal au centre pendant 0,6 s le relève. Seul un regard dirigé par le joueur compte : regarder la scène sans rien toucher ne relève rien.
+
+Varga résume les signaux relevés à la prise de contrôle. Les quatre donnent une fusée de plus. Le relevé est facultatif et ne modifie ni le parcours ni les rescapés. La pause fige le regard ; **Passer** conserve ce qui a déjà été vu. **Revoir l’introduction** ne donne rien et ne touche pas à la sauvegarde.
+
+En mouvements réduits, la caméra reste fixe devant les façades jusqu’à 14 s, puis au poste ; le joueur peut toujours tourner la tête. Aucun signal ne clignote dans ce mode ni quand les éclairs sont désactivés.
+
+![Relevé des signaux depuis la cabine](Nacre/intro/arrivee-signaux.webp)
+
+### Visages
+
+Les personnes nommées ont chacune un visage modelé (`figure_head.gd`). En jeu, elles suivent Alex du regard à moins de 7 m et clignent des yeux (`figure_gaze.gd`) ; les caméras de cinéma sont ignorées. Il n’y a pas d’animation des lèvres.
 
 ### Dépose et déplacements de la version 0.5
 

@@ -42,6 +42,7 @@ var prompt_label: Label
 var radio_label: Label
 var radio_source: Label
 var radio_panel: Control
+const RADIO_HEIGHT := 724.0
 var journal_text: RichTextLabel
 var completion_text: RichTextLabel
 var notify_label: Label
@@ -64,6 +65,11 @@ var traversal_state: Label
 var traversal_metrics: Label
 var traversal_stamina_title: Label
 var traversal_stamina: ProgressBar
+## Reminders leave the view once read, in seconds. H brings them all back.
+const REMINDERS := {"keys": 30.0, "floors": 7.0, "tools": 6.0, "rope": 14.0, "stairs": 5.0}
+var _left: Dictionary = REMINDERS.duplicate()
+var keys_label: Label
+var _ask: Label
 
 func _ready() -> void:
 	layer = 10
@@ -238,13 +244,15 @@ func _build_game() -> void:
 	cross.position = Vector2(710, 423)
 	game.add_child(cross)
 	notify_label = _label("", 18, TEAL)
-	notify_label.position = Vector2(400, 140)
+	notify_label.add_theme_color_override("font_outline_color", Color(0.025, 0.055, 0.07, 0.95))
+	notify_label.add_theme_constant_override("outline_size", 3)
+	notify_label.position = Vector2(400, 164) # Under both top panels.
 	notify_label.size = Vector2(640, 80)
 	notify_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	notify_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	game.add_child(notify_label)
 	radio_panel = PanelContainer.new()
-	radio_panel.position = Vector2(398, 724)
+	radio_panel.position = Vector2(398, RADIO_HEIGHT)
 	radio_panel.size = Vector2(644, 105)
 	radio_panel.add_theme_stylebox_override("panel", _box(Color(0.025,0.05,0.065,0.95)))
 	game.add_child(radio_panel)
@@ -278,12 +286,19 @@ func _build_game() -> void:
 	game.add_child(equipment_label)
 	_build_traversal_panel()
 	game.add_child(rescue_map)
-	var keys: Label = _label("ZQSD / WASD  Marcher     E  Interagir     F  Lampe     R  Radio     G  Fusée     M  Plan     J  Journal     B  Jumelles     ÉCHAP  Pause", 15, PALE)
+	var keys: Label = _label("ZQSD / WASD  Marcher     E  Interagir     F  Lampe     R  Radio     G  Fusée     M  Plan     J  Journal     B  Jumelles     H  Aide     ÉCHAP  Pause", 15, PALE)
+	keys_label = keys
 	keys.position = Vector2(370, 855)
 	keys.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	keys.custom_minimum_size.x = 910
 	keys.add_theme_stylebox_override("normal", strip)
 	game.add_child(keys)
+	_ask = _label("H  Aide", 14, PALE)
+	_ask.position = Vector2(1330, 862)
+	_ask.add_theme_color_override("font_outline_color", Color(0.025, 0.055, 0.07, 0.95))
+	_ask.add_theme_constant_override("outline_size", 3)
+	_ask.hide()
+	game.add_child(_ask)
 	overlay = ColorRect.new()
 	overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	overlay.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -319,12 +334,30 @@ func _build_traversal_panel() -> void:
 	content.add_child(traversal_stamina)
 	traversal_panel.hide()
 
+## One reminder again, or all of them.
+func remind(id := "") -> void:
+	for key: String in ([id] if not id.is_empty() else REMINDERS.keys()):
+		_left[key] = maxf(_left[key], REMINDERS[key] if not id.is_empty() else 10.0)
+
+func reminds(id: String) -> bool:
+	return _left[id] > 0.0
+
+## The rope and stair reminders only wear out where they are of use.
+func fade(delta: float, on_rope: bool, on_stairs: bool) -> void:
+	for id: String in _left:
+		if (id != "rope" or on_rope) and (id != "stairs" or on_stairs):
+			_left[id] = maxf(0.0, _left[id] - delta)
+	for pair: Array in [[keys_label, "keys"], [floor_map, "floors"], [equipment_label, "tools"]]:
+		pair[0].modulate.a = minf(1.0, _left[pair[1]] / 0.6)
+		pair[0].visible = _left[pair[1]] > 0.0
+	_ask.visible = not keys_label.visible
+
 func set_traversal_context(data: Dictionary) -> void:
 	if data.is_empty():
 		traversal_panel.hide()
 		return
 	var is_rope: bool = str(data.get("kind", "")) == "rope"
-	traversal_panel.show()
+	traversal_panel.visible = is_rope or reminds("stairs")
 	traversal_title.text = "%s A%d ↔ A%d" % ["RAPPEL" if is_rope else "ESCALIER", int(data.get("upper", 0)), int(data.get("lower", 0))]
 	traversal_stamina_title.visible = is_rope
 	traversal_stamina.visible = is_rope
@@ -458,7 +491,7 @@ func _build_help() -> void:
 	text.add_theme_font_size_override("normal_font_size", 20)
 	text.focus_mode = Control.FOCUS_ALL
 	text.selection_enabled = true
-	text.text = "MISSION\nSecourez Ana au 30, Samuel au 28 et Nora au 26. E fixe leur harnais.\nRamenez chaque personne à la balise ORANGE de son étage pour le treuil.\nAprès les trois réceptions et l’incident, rejoignez le refuge 25.\n\nITINÉRAIRE LOCAL\nRappel toit–30 · Escalier 30–29 · Rappel 29–28 · Escalier 28–27\nRappel 27–26 · Escalier 26–25. Chaque passage permet aussi le retour.\n\nÀ PIED ET DANS LES ESCALIERS\nZQSD / WASD : marcher · Souris / flèches : regarder · Maj : courir\nCtrl : s’accroupir · Espace : sauter · E : interagir au repère BLEU du rappel\n\nSUR LA CORDE\nS : descendre · Z/W : remonter · Q/A et D : équilibrer le balancement\nCtrl : progression précise · Maj + S : descente rapide\nEspace : verrouiller / libérer le descendeur · Relâcher : frein automatique\nX : stabiliser 16 s (un ancrage) · E : sortir, arrêté et centré au palier\nRemontée et descente rapide demandent de l’endurance. Reposez-vous assuré.\nLe rappel personnel exige les mains libres ; évacuez d’abord votre rescapé.\n\nMATÉRIEL ET LECTURE\n1 : hache · 2 : extincteur · 3 : Halligan · 4 : coupe-boulon\nMaintenir E en visant le point d’intervention avec le bon outil.\nS’éloigner, relâcher E ou changer d’outil interrompt le travail.\nLes outils se rangent pendant le portage, le rappel et les secousses.\nF : lampe · G : fusée · R : radio · J : dossier · Échap : pause et options\nE devant un objet « Examiner » ouvre sa fiche et suspend l’intervention.\nMolette / Page ↑↓ : défiler. Fermer ou Échap : reprendre.\nL’air de réserve diminue dans les fumées. Le refuge reste sûr."
+	text.text = "MISSION\nSecourez Ana au 30, Samuel au 28 et Nora au 26. E fixe leur harnais.\nRamenez chaque personne à la balise ORANGE de son étage pour le treuil.\nAprès les trois réceptions et l’incident, rejoignez le refuge 25.\n\nITINÉRAIRE LOCAL\nRappel toit–30 · Escalier 30–29 · Rappel 29–28 · Escalier 28–27\nRappel 27–26 · Escalier 26–25. Chaque passage permet aussi le retour.\n\nÀ PIED ET DANS LES ESCALIERS\nZQSD / WASD : marcher · Souris / flèches : regarder · Maj : courir\nCtrl : s’accroupir et ramper sous les dalles · Espace : sauter · E : interagir au repère BLEU du rappel\n\nSUR LA CORDE\nS : descendre · Z/W : remonter · Q/A et D : équilibrer le balancement\nCtrl : progression précise · Maj + S : descente rapide\nEspace : verrouiller / libérer le descendeur · Relâcher : frein automatique\nX : stabiliser 16 s (un ancrage) · E : sortir, arrêté et centré au palier\nRemontée et descente rapide demandent de l’endurance. Reposez-vous assuré.\nLe rappel personnel exige les mains libres ; évacuez d’abord votre rescapé.\n\nMATÉRIEL ET LECTURE\nH : revoir les touches, les outils et la liste des étages, qui s’effacent après quelques secondes.\n1 : hache · 2 : extincteur · 3 : Halligan · 4 : coupe-boulon\nMaintenir E en visant le point d’intervention avec le bon outil.\nRuban JAUNE : barricade à la hache, parfois d’un seul côté. Lueur VERTE : passage bas ou brèche.\nS’éloigner, relâcher E ou changer d’outil interrompt le travail.\nLes outils se rangent pendant le portage, le rappel et les secousses.\nF : lampe · G : fusée · R : radio · J : dossier · Échap : pause et options\nE devant un objet « Examiner » ouvre sa fiche et suspend l’intervention.\nMolette / Page ↑↓ : défiler. Fermer ou Échap : reprendre.\nL’air de réserve diminue dans les fumées. Le refuge reste sûr."
 	text.text += "\n\nAPRÈS LE BILAN DU 25\nChoisissez Poursuivre au congrès pour ouvrir la reconnaissance.\nEscalier de service NORD 25–24 : voie de retour pour Léa et Idris.\nPlacez-vous devant le groupe et E : signe visible Suivez-moi / Attendez.\nAvancez près d’eux ; s’ils vous perdent, ils attendent sans se téléporter.\nLes deux personnes doivent atteindre les repères du refuge pour être reçues.\nAprès réception : rappel personnel 24–23, maquette et photographie à relever.\nLe terminal du 23 transmet le compte rendu. Choisissez ensuite Poursuivre vers les commerces.\nUne reprise remet une escorte inachevée à l’abri dans la cabine du 24.\n\nGALERIE, CUISINES ET REFUGE 20\nEscaliers locaux : sud 23–22, nord 22–21, sud 21–20.\nUn rappel facultatif 22–21 reste réservé au sauveteur.\n22 : Halligan au volet de Mina. 21 : isoler puis couvrir le réchauffeur.\nE devant Mina, Théo ou Sofia : suivre / attendre ; gardez moins de 5 m.\nChaque personne doit atteindre sa marque au refuge 20 pour être reçue.\nLe Retranché : distance de 2 à 3 m, lampe abaissée, E pour parler.\nDeux constats à relever au 22 et au 21, relais et bilan au 20.\nUne escorte inachevée reprend à son point initial ; les réceptions persistent.\n\nRÉSIDENCES ET RELAIS 17\nPoursuivre vers les résidences depuis le bilan du refuge 20.\n19 : sécuriser Jeanne ; rappel bleu dans le duplex vers le 18.\n18 : retrouver Marc et dégager le retour de service au Halligan.\n17 : Inès, alimentation, plaque de destination puis vérification du relais.\nLes trois personnes remontent au refuge 20 par les escaliers ; restez proches.\nRecopiez destination et référence de la plaque, puis maintenez E à la console.\nUne erreur de saisie peut être corrigée. Trois documents et trois réceptions avant le bilan du 17."
 	text.text += "\n\nPLAN LOCAL\nM ouvre ou range le plan sans suspendre la mission. Le nord est en haut. La flèche indique votre cap et le cercle orange le prochain repère. La distance est mesurée en ligne droite. Le plan se replie sur la corde et dans les escaliers."
 	text.text += "\n\nRELEVÉ CÔTIER\nDepuis le toit, B sort les jumelles. Regardez un repère pour lire son nom, son relèvement et sa distance. B ou Échap les range."
@@ -520,3 +553,8 @@ func set_radio(speaker: String, message: String) -> void:
 	radio_source.text = speaker
 	radio_label.text = message
 	radio_panel.show()
+
+## Someone in the arms fills the lower half of the view: words go up, under
+## the notices.
+func clear_hands(carrying: bool) -> void:
+	radio_panel.position.y = 226.0 if carrying else RADIO_HEIGHT

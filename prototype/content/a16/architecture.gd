@@ -19,6 +19,17 @@ var weather: Node3D
 var weather_clock := 0.0
 var weather_start := 96.0
 
+const Ruins = preload("res://scripts/ruins.gd")
+## The floor came down along its middle. Only the wall between the two changing
+## rooms gave way instead of being buried: that hole is the way across.
+const COLLAPSES := [[Vector2(-23.0, 0), Vector2(0.55, 0)], [Vector2(-5.6, -7.4), Vector2(0.55, -7.4)], [Vector2(-5.6, 7.4), Vector2(0.55, 7.4)]]
+const PASSAGE := Vector2(1.55, 3.05)
+const PASSAGE_EDGES := [1.55, 3.05]
+var ruins: Node3D
+var arrival := Vector3(-13.0, 0.07, 16.0)
+## Below this height the visitor has left the floor.
+var lowest := -4.0
+var level := 16
 const HALF_EXTENT := 24.0
 const DECK_Y := 5.8
 const HOLE := Rect2(9.0, -3.0, 15.0, 6.0)
@@ -31,7 +42,6 @@ var _meshes: Dictionary = {}
 var _body: StaticBody3D
 var _zone: String
 var _damaged := true
-var _day_sky: ShaderMaterial
 var _intact: StaticBody3D
 var _breach: StaticBody3D
 var _debris := Node3D.new()
@@ -69,6 +79,9 @@ func _ready() -> void:
 	_debris.name = "DegatsA16"
 	add_child(_debris)
 	_damage_details()
+	ruins = Ruins.new()
+	add_child(ruins)
+	ruins.wall_off(preload("res://scripts/surface_materials.gd").new(), COLLAPSES, 16, DECK_Y)
 	set_tsunami_damage(_damaged)
 
 func set_tsunami_damage(enabled: bool) -> void:
@@ -81,6 +94,7 @@ func set_tsunami_damage(enabled: bool) -> void:
 	_breach.visible = enabled
 	_breach.process_mode = PROCESS_MODE_INHERIT if enabled else PROCESS_MODE_DISABLED
 	_debris.visible = enabled
+	ruins.set_damage(enabled)
 	for pane in exterior.find_children("CurtainWall*", "MeshInstance3D", true, false):
 		var glass := pane.material_override as ShaderMaterial
 		if glass and glass.shader == TowerExterior.GLASS:
@@ -94,12 +108,9 @@ func set_tsunami_damage(enabled: bool) -> void:
 	sea.material_override.set_shader_parameter("sunlit", not enabled)
 	exterior.get_node("NacreSubmergedCity").set_harbour_waterline(tide, float(enabled))
 	if is_instance_valid(weather):
-		if not enabled and not _day_sky:
-			_day_sky = ShaderMaterial.new()
-			_day_sky.shader = preload("res://shaders/nacre_sunlit_sky.gdshader")
-			_day_sky.set_shader_parameter("weather_field", Weather.WEATHER_FIELD)
-		weather.visible = enabled
-		weather.air.sky.sky_material = weather.sky_material if enabled else _day_sky
+		weather.set_fair_weather(not enabled)
+		if enabled:
+			weather.sample_world(weather_clock,"aftermath",true)
 		get_node("JourMaritime").light_color = Color("d5e4e4") if enabled else Color("fff0cd")
 
 func _damage_details() -> void:
@@ -161,6 +172,8 @@ func _palette() -> void:
 			mat.emission_enabled = true
 			mat.emission = Color(colours[key])
 			mat.emission_energy_multiplier = 0.85 if key == "way" else 1.2
+		elif mat.metallic == 0.0:
+			preload("res://scripts/surface_materials.gd").add_grain(mat)
 		_materials[key] = mat
 	_materials["parquet"] = _covering(PARQUET, Vector2(1.6, 3.2), 0.53)
 	_materials["tile"] = _covering(FAIENCE, Vector2(1.2, 1.2), 0.65)
@@ -170,8 +183,8 @@ func _palette() -> void:
 	var ball := SphereMesh.new()
 	ball.radius = 0.5
 	ball.height = 1.0
-	ball.radial_segments = 8
-	ball.rings = 4
+	ball.radial_segments = 18
+	ball.rings = 9
 	_meshes["ball"] = ball
 	_meshes["volume"] = _climbing_volume()
 
@@ -230,6 +243,9 @@ func _environment() -> void:
 		light.light_energy = 1.15
 		light.light_color = Color("#ffdeb6") if p.x < -5.0 else Color("#c8e2dc")
 		add_child(light)
+
+func is_tiled(at: Vector3) -> bool:
+	return at.x >= -5.3 and at.x <= 9.0
 
 func _begin(zone: String) -> void:
 	_zone = zone
@@ -402,7 +418,10 @@ func _sign(p: Vector3, yaw: float, caption: String, width: float, ink: Color = C
 func _lockers() -> void:
 	# Through-corridor x=-3, between two uninterrupted public cross-aisles.
 	# The two changing rooms occupy the east side. Physical wall gaps form their entrances.
-	for z in [-8.5,0.0,8.5]:
+	_box(Vector3((0.65 + PASSAGE.x) * 0.5,1.85,0),Vector3(PASSAGE.x - 0.65,3.7,0.16),"tile",true)
+	_box(Vector3((8.35 + PASSAGE.y) * 0.5,1.85,0),Vector3(8.35 - PASSAGE.y,3.7,0.16),"tile",true)
+	_box(Vector3(2.3,3.0,0),Vector3(PASSAGE.y - PASSAGE.x,1.4,0.16),"tile",true)
+	for z in [-8.5,8.5]:
 		_box(Vector3(4.5,1.85,z),Vector3(7.7,3.7,0.16),"tile",true)
 	_box(Vector3(8.3,1.85,0),Vector3(0.17,3.7,17.15),"tile",true)
 	_box(Vector3(4.45,3.76,0),Vector3(7.9,0.12,17.35),"wall")
@@ -471,6 +490,9 @@ func _intact_deck() -> void:
 	for i in range(-3,4):
 		_box(Vector3(14,0.021,i*0.91),Vector3(3.95,0.018,0.027),"metal")
 	_guard(Vector3(23.83,0,-3.0),Vector3(23.83,0,3.0))
+	_box(Vector3(2.3,1.15,0),Vector3(PASSAGE.y - PASSAGE.x,2.3,0.16),"tile",true)
+	for z: float in [-7.0, -1.5, 4.0, 9.5, 14.5]:
+		_return_chevrons(Vector3(-3.0, 0.025, z), Vector3.BACK)
 
 func _broken_deck() -> void:
 	for side in [-1.0,1.0]:
@@ -485,6 +507,12 @@ func _broken_deck() -> void:
 		for i in range(5):
 			_bar(Vector3(10.4+i*2.7,-0.28,side*3.03),Vector3(10.7+i*2.7,-0.65,side*2.42),0.06,0.06,"steel")
 	_guard(Vector3(8.87,0,-3.30), Vector3(8.87,0,3.30))
+	# Torn tile edges around the hole, then chevrons round the collapses.
+	for x: float in PASSAGE_EDGES:
+		for i in 6:
+			_box(Vector3(x, 0.2 + i * 0.4, 0), Vector3(0.10 + 0.07 * (i % 3), 0.34, 0.19), "tile" if i % 2 else "stone", false, Basis(Vector3.BACK, 0.25 - 0.17 * (i % 4)))
+	for stop: Array in [[-4.9,-13.0,-1,0],[-6.7,-10.6,0,1],[-6.7,-6.4,0,1],[-4.6,-3.8,1,0],[-0.9,-4.25,1,0],[2.3,-2.4,0,1],[2.3,2.2,0,1],[-0.9,4.25,-1,0],[-4.6,3.8,-1,0],[-6.7,6.4,0,1],[-6.7,11.0,0,1],[-6.7,15.0,0,1]]:
+		_return_chevrons(Vector3(stop[0], 0.034, stop[1]), Vector3(stop[2], 0, stop[3]))
 
 func _guard(a: Vector3, b: Vector3) -> void:
 	var length := a.distance_to(b)
@@ -521,9 +549,7 @@ func _reception() -> void:
 	# keeps the symbol legible under the portable lamp and against cool daylight.
 	for x: float in [10.0, 5.5, 1.0]:
 		_return_chevrons(Vector3(x, 0.025, -13.0), Vector3.LEFT)
-	for z: float in [-12.6, -7.0, -1.5, 4.0, 9.5, 14.5]:
-		_return_chevrons(Vector3(-3.0, 0.025, z), Vector3.BACK)
-	for x: float in [-4.6, -8.2, -11.4]:
+	for x: float in [-8.2, -11.4]:
 		_return_chevrons(Vector3(x, 0.025, 16.0), Vector3.LEFT)
 	_sign(Vector3(-2.45, 2.94, -8.90), PI, "REPLI   /   SUIVRE LES CHEVRONS", 5.5)
 	# Connect the panel to the existing lintel.
@@ -569,7 +595,7 @@ func _horizon() -> void:
 	TowerExterior.add_hesperie(twin)
 	# Only this active sport storey is hollow. Lower terraces and the shaft
 	# above the gym use the same plate survey and island chart as the campaign.
-	TowerExterior.add_aube(exterior, 16, true)
+	TowerExterior.add_aube(exterior, level, true)
 	if exterior.has_node("environment"):
 		weather = Weather.new()
 		exterior.add_child(weather)

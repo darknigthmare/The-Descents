@@ -87,6 +87,8 @@ func _run() -> void:
 		root.add_child(world)
 		var original_specs: Array = Generator.generate(seed_value)
 		var data: Dictionary = world.build(seed_value, original_specs)
+		# The building itself; the collapse has its own suite in test_ruin_routes.
+		world.ruins.set_damage(false)
 		world.set_process(false)
 		_check(Generator.generate(seed_value) == original_specs, "Building traversal geometry changed floor generation for seed %d." % seed_value)
 		player = Player.new()

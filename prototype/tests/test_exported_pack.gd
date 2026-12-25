@@ -4,6 +4,7 @@ extends SceneTree
 ## This script is excluded from the exported resources and is counted separately.
 
 const Store = preload("res://scripts/save_store.gd")
+const Voix = preload("res://scripts/voix.gd")
 const Preferences = preload("res://scripts/preferences_store.gd")
 const TowerSurvey = preload("res://scripts/tower_dimensions.gd")
 const CoastalIsland = preload("res://scripts/nacre_island.gd")
@@ -43,14 +44,14 @@ func _initialize() -> void:
 
 func _run() -> void:
 	_cleanup()
-	for resource: String in ["res://content/a16/chapitre.tscn", "res://content/a16/campaign_bridge.gd", "res://content/a16/pointage.gd", "res://scripts/floor_wing.gd"]:
+	for resource: String in ["res://content/descente/montagne.gd", "res://content/descente/montagne_ciel.gdshader", "res://content/descente/lieux/montagne.gd", "res://content/descente/decors.gd", "res://content/descente/presences.gd", "res://content/descente/breche.gdshader", "res://content/descente/formes/rotor.glb", "res://content/descente/formes/sapin.glb", "res://scripts/banc.gd", "res://scripts/mains.gd", "res://content/descente/formes/mains.glb", "res://assets/audio/gestes/hache.ogg", "res://assets/audio/gestes/jet.ogg", "res://assets/audio/gestes/vent.ogg", "res://assets/audio/gestes/ailes.ogg", Voix.path("Hespérie bouge vers vous ! Reculez de la façade ! On essaie de rejoindre... Aube ? Aube !"), "res://scripts/passage.gd", Voix.path("J’ai bloqué l’allée. Il y a l’autre côté, si vous tenez à passer. Laissez-moi tranquille."), "res://content/descente/chapitre.gd", "res://content/descente/catalogue.gd", "res://content/descente/formes/palmier.glb", "res://content/descente/roche.gdshader", "res://scripts/debusqueur.gd", "res://scripts/voix.gd", Voix.path("Je vous entends respirer."), "res://content/a15/chapitre.gd", "res://scripts/retranche.gd", "res://scripts/aftershocks.gd", "res://content/a16/chapitre.tscn", "res://content/a16/campaign_bridge.gd", "res://content/a16/pointage.gd", "res://scripts/floor_wing.gd"]:
 		_check(ResourceLoader.exists(resource), "Missing Aube resource in mounted pack: " + resource)
 	for path: String in [
 		"res://scripts/coastal_scope.gd", "res://scripts/nacre_island.gd", "res://scripts/nacre_water_surface.gd",
 		"res://scripts/coastal_signals.gd", "res://scripts/tower_exterior.gd",
-		"res://assets/weather/ciel_nacre.webp", "res://assets/weather/champ_maritime.png",
+		"res://assets/weather/ciel_nacre.webp", "res://assets/weather/champ_maritime.png", "res://assets/weather/houle_nacre.png",
 		"res://shaders/nacre_cloud_deck.gdshader", "res://shaders/nacre_resort.gdshader",
-		"res://shaders/nacre_stone.gdshader", "res://shaders/hotel_glass.gdshader"
+		"res://shaders/nacre_stone.gdshader", "res://shaders/book_spines.gdshader", "res://shaders/contact_shadow.gdshader", "res://shaders/hotel_glass.gdshader"
 	]:
 		_check(ResourceLoader.exists(path), "Ressource du littoral absente du paquet : "+path)
 	_check(RescueAssets.all_ids().size() == 16, "The exported kit lost an authored rescue model.")

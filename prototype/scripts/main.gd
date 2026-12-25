@@ -1,5 +1,6 @@
 extends Node3D
 
+const BLOCKED_SIDE := "L’éboulement s’appuie de ce côté · Contournez pour l’ouvrir par l’autre face"
 const Dimensions = preload("res://scripts/tower_dimensions.gd")
 const Generator = preload("res://scripts/floor_generator.gd")
 const World = preload("res://scripts/world_builder.gd")
@@ -10,10 +11,14 @@ const Save = preload("res://scripts/save_store.gd")
 const Incident = preload("res://scripts/collapse_director.gd")
 const Radio = preload("res://scripts/radio_director.gd")
 const Cinematics = preload("res://scripts/cinematic_director.gd")
+const Lookout = preload("res://scripts/arrival_lookout.gd")
 const Prologue = preload("res://scripts/nacre_prologue_director.gd")
 const PrologueSet = preload("res://scripts/nacre_prologue_set.gd")
 const Preferences = preload("res://scripts/preferences_store.gd")
 const FieldProps = preload("res://scripts/field_props.gd")
+const EscortWords = preload("res://scripts/escort_words.gd")
+## Same distance as LEAD_DISTANCE of the three escorts.
+const ESCORT_REACH := 5.0
 const RescuePresentation = preload("res://scripts/rescue_presentation.gd")
 const Epilogue = preload("res://scripts/epilogue_director.gd")
 const Horror = preload("res://scripts/horror_director.gd")
@@ -24,12 +29,23 @@ const Dossier = preload("res://scripts/mission_dossier.gd")
 const Equipment = preload("res://scripts/equipment_director.gd")
 const EquipmentPresentation = preload("res://scripts/rescue_equipment.gd")
 const Commerce = preload("res://scripts/commerce_director.gd")
+const Retranche = preload("res://scripts/retranche.gd")
+const Debusqueur = preload("res://scripts/debusqueur.gd")
+const Voix = preload("res://scripts/voix.gd")
+const KEEPER := "LE MAGASINIER  /  RÉSERVE DU 21"
+const FLUSHER := "L’HOMME DE LA SÉCURITÉ  /  18"
+const Aftershocks = preload("res://scripts/aftershocks.gd")
 const Residential = preload("res://scripts/residential_director.gd")
 const RelayPanel = preload("res://scripts/relay_verification_panel.gd")
 
 var residential = Residential.new()
 var residential_visuals: Node3D
 var relay_panel: Control
+var halt_notice := 0.0
+var halt_gate := ""
+var dark_time := 0.0
+var away := {}
+var companion_said := {}
 var residential_retry_timer: float = 0.0
 
 var commerce = Commerce.new()
@@ -49,6 +65,10 @@ var world: Node3D
 # Only a blank cinematic/menu preview can become a new mission in place.
 var blank_preview: bool = false
 var player: CharacterBody3D
+var aftershocks: Node3D
+var storekeeper: CharacterBody3D
+var flusher: CharacterBody3D
+var audio_voice: AudioStreamPlayer
 var scope_from_lookout := false
 var coastal_scope: Control
 var comparison: Control
@@ -104,6 +124,7 @@ var radio_quiet_time: float = 0.0
 var observation_hold: float = 0.0
 var arrival_playing: bool = false
 var arrival_time: float = 0.0
+var lookout: Node3D
 var prologue_time := 0.0
 var prologue_set: Node3D
 var replaying_deployment := false
@@ -127,6 +148,7 @@ func _ready() -> void:
 	sound_enabled = sound_enabled and bool(preferences["audio"])
 	AudioServer.set_bus_mute(0,not sound_enabled)
 	_apply_master_volume()
+	get_tree().root.scaling_3d_scale = float(preferences["render_scale"])
 	_make_audio()
 	hud = HUD.new()
 	add_child(hud)
@@ -142,6 +164,8 @@ func _ready() -> void:
 	hud.replay_intro_requested.connect(_start_studio_intro)
 	hud.menu.prologue_requested.connect(_replay_deployment)
 	hud.menu.comparison_requested.connect(_open_comparison)
+	hud.menu.mountain_requested.connect(_open_mountain)
+	hud.menu.bench_requested.connect(_open_bench)
 	hud.cinematic_skip_requested.connect(_skip_cinematic)
 	hud.epilogue_replay_requested.connect(_replay_epilogue)
 	hud.descent_requested.connect(_begin_continuation)
@@ -155,6 +179,25 @@ func _ready() -> void:
 		_start_studio_intro()
 	else:
 		_prepare_menu()
+
+func _open_mountain() -> void:
+	if not started and not boot_playing:
+		preload("res://content/a16/campaign_bridge.gd").open_mountain(hud, hud.menu.mountain_button)
+
+## The bench borrows the menu's world and gives it back as it was.
+func _open_bench() -> void:
+	if started or boot_playing or is_instance_valid(comparison):
+		return
+	hud.menu.hide()
+	comparison = preload("res://scripts/banc.gd").new()
+	comparison.setup(self)
+	comparison.closed.connect(func():
+		comparison.queue_free()
+		comparison = null
+		hud.menu.show()
+		hud.menu.bench_button.grab_focus()
+	, CONNECT_ONE_SHOT)
+	hud.root.add_child(comparison)
 
 func _open_comparison() -> void:
 	if started or boot_playing or is_instance_valid(comparison) or not hud.menu.is_visible_in_tree() or hud.menu.has_modal() or hud.help_panel.visible:
@@ -180,6 +223,7 @@ func _open_comparison() -> void:
 			hud.menu.focus_primary()
 	, CONNECT_ONE_SHOT)
 	hud.root.add_child(comparison)
+	comparison.world.atmosphere.set_volumetric_clouds(bool(preferences["volumetric_clouds"]))
 
 func _prepare_menu() -> void:
 	_clear_prologue()
@@ -238,7 +282,6 @@ func _start_studio_intro() -> void:
 	hud.game.hide()
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	_render_cinematic()
-	_play_effect("intro_sting")
 
 func _finish_studio_intro() -> void:
 	boot_playing = false
@@ -260,6 +303,15 @@ func _apply_camera_sample(sample: Dictionary) -> void:
 	menu_camera.position = sample["position"]
 	menu_camera.fov = float(sample["fov"])
 	menu_camera.look_at(sample["target"])
+	menu_camera.attributes = null
+
+## A camera held by a person: slow drift, a little breath.
+func _hold_camera(sample: Dictionary, seconds: float, sway: float) -> void:
+	_apply_camera_sample(sample)
+	if not reduced_motion and sway > 0.0:
+		var t := seconds * TAU
+		var lean := Vector3(sin(t * 0.31) + 0.6 * sin(t * 0.83 + 1.7) + 0.25 * sin(t * 2.9), sin(t * 0.23 + 2.0) + 0.5 * sin(t * 0.71) + 0.22 * sin(t * 3.3 + 0.6), 0.7 * sin(t * 0.19 + 0.8))
+		menu_camera.rotation += lean * 0.0016 * sway * float(sample["fov"]) / 50.0
 
 func _show_sunny_island() -> void:
 	world.sample_prologue_coast(&"sunny")
@@ -269,13 +321,28 @@ func _render_cinematic() -> void:
 	if is_instance_valid(prologue_set):
 		_render_prologue()
 		return
-	_apply_camera_sample(cinematic.camera_sample(reduced_motion,player.camera.global_position,-player.camera.global_basis.z,player.camera.fov))
 	var frame: Dictionary = cinematic.presentation()
+	var view := cinematic.camera_sample(reduced_motion,player.camera.global_position,-player.camera.global_basis.z,player.camera.fov)
+	if is_instance_valid(lookout):
+		view = lookout.aim(view)
+		lookout.present(cinematic.elapsed, reduced_motion or not flashes_enabled)
+		# Alex sits there until the walk begins.
+		world.helicopters[0].get_node("PilotRight").visible = reduced_motion or cinematic.elapsed > 17.0
+	_hold_camera(view, cinematic.elapsed, float(frame.sway))
+	if frame.look == "sun" and RenderingServer.get_current_rendering_method() != "gl_compatibility":
+		# The fair sky burns out in the desktop renderer: stop the lens down.
+		var lens := CameraAttributesPractical.new()
+		lens.exposure_multiplier = 0.5
+		menu_camera.attributes = lens
+	frame.still = reduced_motion
 	if arrival_playing:
 		frame.progress = (Prologue.DURATION + arrival_time) / (Prologue.DURATION + Cinematics.ARRIVAL_DURATION)
 	hud.cinematic.set_frame(frame,cinematic.mode)
+	hud.cinematic.sample_soundtrack(cinematic.elapsed, sound_enabled)
 	if arrival_playing:
 		hud.cinematic.set_transmission(str(radio.current.get("speaker","")),str(radio.current.get("message","")))
+		if is_instance_valid(lookout):
+			hud.cinematic.set_lookout(lookout.prompt(cinematic.elapsed), lookout.held / lookout.HOLD, cinematic.elapsed < lookout.WINDOW)
 
 func _bind_inputs() -> void:
 	var keys: Dictionary = {
@@ -285,7 +352,7 @@ func _bind_inputs() -> void:
 		"look_up": [KEY_UP], "look_down": [KEY_DOWN],
 		"jump": [KEY_SPACE], "sprint": [KEY_SHIFT], "crouch": [KEY_CTRL],
 		"interact": [KEY_E], "flashlight": [KEY_F], "flare": [KEY_G],
-		"rescue_map": [KEY_M], "coastal_survey": [KEY_B], "radio": [KEY_R], "journal": [KEY_J], "anchor": [KEY_X], "pause_game": [KEY_ESCAPE],
+		"rescue_map": [KEY_M], "coastal_survey": [KEY_B], "radio": [KEY_R], "journal": [KEY_J], "show_help": [KEY_H], "anchor": [KEY_X], "pause_game": [KEY_ESCAPE],
 		"tool_1": [KEY_1, KEY_KP_1], "tool_2": [KEY_2, KEY_KP_2], "tool_3": [KEY_3, KEY_KP_3], "tool_4": [KEY_4, KEY_KP_4]
 	}
 	for action in keys:
@@ -320,6 +387,8 @@ func _build_world(seed_value: int) -> void:
 	commerce.cancel()
 	residential.cancel()
 	commerce_visuals = null
+	storekeeper = null
+	flusher = null
 	residential_visuals = null
 	residential_retry_timer = 0.0
 	if is_instance_valid(relay_panel): relay_panel.hide()
@@ -356,13 +425,20 @@ func _build_world(seed_value: int) -> void:
 	residential_visuals = world_data.get("residential_visuals")
 	if is_instance_valid(residential_visuals):
 		residential_visuals.apply_state(residential.snapshot())
+		flusher = Debusqueur.new()
+		world.add_child(flusher)
+		flusher.build(world)
 	if is_instance_valid(commerce_visuals):
 		commerce_visuals.apply_state(commerce.snapshot())
+		storekeeper = Retranche.new()
+		world.add_child(storekeeper)
+		storekeeper.build(world)
 	world.set_continuation_state(continuation.snapshot())
 	world_data["interactables"].append_array(FieldProps.new().build(world))
 	world.set_rescued_people(rescued)
 	world.apply_incident(incident.phase, incident.phase_elapsed)
 	world.set_lightning_enabled(flashes_enabled)
+	world.atmosphere.set_volumetric_clouds(bool(preferences["volumetric_clouds"]))
 	world.set_reduced_motion(reduced_motion)
 	player = Player.new()
 	add_child(player)
@@ -371,6 +447,19 @@ func _build_world(seed_value: int) -> void:
 	player.position = world_data.get("roof_spawn", Vector3(7,42.2,7))
 	player.rotation.y = 0.75
 	player.apply_comfort(preferences)
+	# The rescuer already walks through those who follow: they do the same,
+	# or standing on their way would freeze them.
+	for visuals: Node3D in [continuation_visuals, commerce_visuals, residential_visuals]:
+		if is_instance_valid(visuals):
+			for person: CharacterBody3D in visuals.people if visuals.people is Array else visuals.people.values():
+				person.add_collision_exception_with(player)
+	world.ruins.sync(equipment.completed)
+	aftershocks = Aftershocks.new()
+	world.add_child(aftershocks)
+	aftershocks.build(world.ruins)
+	aftershocks.warned.connect(_on_fall_warned)
+	aftershocks.fell.connect(_on_fall)
+	aftershocks.trembled.connect(_on_tremor)
 	equipment_visuals = EquipmentPresentation.new()
 	world.add_child(equipment_visuals)
 	world_data["interactables"].append_array(equipment_visuals.build(world, player.camera, continuation.phase != "dormant"))
@@ -385,7 +474,7 @@ func _build_world(seed_value: int) -> void:
 	menu_camera = Camera3D.new()
 	menu_camera.cull_mask = 1
 	menu_camera.fov = 55
-	menu_camera.far = 1600
+	menu_camera.far = 4600
 	add_child(menu_camera)
 	menu_camera.position = Vector3(95, 68, 112)
 	menu_camera.look_at(Vector3(6, -8, 0))
@@ -414,6 +503,7 @@ func _start_new(seed_value: int, replay_only: bool = false) -> void:
 	_clear_prologue()
 	replaying_deployment = replay_only
 	equipment.reset()
+	world.ruins.sync([])
 	# A new attempt does not erase the previous checkpoint until a new one is valid.
 	continuation.reset()
 	commerce.reset()
@@ -467,6 +557,7 @@ func _begin_game() -> void:
 	player.active = true
 	player.camera.current = true
 	hud.show_game()
+	for id: String in hud.REMINDERS: hud.remind(id)
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	if sound_enabled and is_instance_valid(audio_wind):
 		audio_wind.play()
@@ -503,6 +594,11 @@ func _restore(data: Dictionary) -> void:
 	rescued = data["rescued"].duplicate()
 	clues = data["clues"].duplicate()
 	supplies_used = data["supplies_used"].duplicate()
+	world.ruins.sync(supplies_used)
+	if is_instance_valid(storekeeper):
+		storekeeper.restore(supplies_used)
+	if is_instance_valid(flusher):
+		flusher.restore(supplies_used)
 	seen_floors = data["seen_floors"].duplicate()
 	# Atmospheric cues are not mission receipts. Loading does not invent an
 	# observation or replay the initial fleeting cue on already visited floors.
@@ -692,10 +788,15 @@ func _unhandled_input(event: InputEvent) -> void:
 		_call_radio()
 	elif event.is_action_pressed("journal"):
 		_open_journal()
+	elif event.is_action_pressed("show_help"):
+		hud.remind()
 
 func _process(delta: float) -> void:
 	if paused or is_instance_valid(comparison):
 		return
+	if is_instance_valid(world):
+		var playing: bool = started and not completed and not boot_playing and not arrival_playing and not epilogue_playing and is_instance_valid(player)
+		world.show_floors_near(player.nearest_floor() if playing else 0)
 	if epilogue_playing:
 		_process_epilogue(delta)
 		return
@@ -731,6 +832,8 @@ func _process(delta: float) -> void:
 		_process_arrival(delta)
 		_update_hud()
 		return
+	hud.fade(delta, player.on_rope, not player.stair_context().is_empty())
+	hud.clear_hands(is_instance_valid(carried))
 	_process_departure()
 	rescue_visuals.advance(delta, reduced_motion)
 	_process_hoist(delta)
@@ -741,6 +844,7 @@ func _process(delta: float) -> void:
 	if traversal_checkpoint_pending and player.is_at_landing() and not incident.is_active():
 		_save_checkpoint(floor_number)
 	_process_incident(delta)
+	_process_aftershocks(delta, floor_number)
 	_process_hazards(delta, floor_number)
 	_process_story_radio(quiet_radio_delta)
 	_process_horror(delta, floor_number)
@@ -754,7 +858,7 @@ func _process(delta: float) -> void:
 
 func _clear_prologue() -> void:
 	if is_instance_valid(prologue_set):
-		hud.cinematic.stop_prologue_audio()
+		hud.cinematic.stop_soundtrack()
 		prologue_set.finish()
 		prologue_set.free()
 		prologue_set = null
@@ -766,23 +870,19 @@ func _render_prologue() -> void:
 	if shot in ["approach_wave", "impact"]:
 		var travel: float = frame.wave
 		world.sample_prologue_coast(&"wave", travel)
-		var pan := 0.38 if reduced_motion else smoothstep(0.0, 1.0, float(frame.local))
-		var datum: float = world.Island.SEA_Y
-		if shot == "approach_wave":
-			camera_pose = {"position": Vector3(350, datum + 160, 180).lerp(Vector3(306, datum + 164, 134), pan),
-				"target": Vector3(-18, datum + 40, 125).lerp(Vector3(-25, datum + 44, 74), pan), "fov": 64.0}
-		else:
-			# A second camera on the same side of the harbour sees the face hit the quay.
-			camera_pose = {"position": Vector3(205, datum + 114, 58),
-				"target": Vector3(-10, datum + 34, 165).lerp(Vector3(-15, datum + 40, 118), pan), "fov": 66.0}
 	elif shot in ["briefing", "alert"]:
 		world.sample_prologue_coast(&"typhoon", frame.storm)
 	else:
 		world.sample_prologue_coast(&"aftermath")
-	_apply_camera_sample(camera_pose)
+	if shot not in ["approach_wave", "impact"]:
+		prologue_set.thicken_air(frame.angle)
+	if frame.angle in PrologueSet.COAST_ANGLES:
+		camera_pose = PrologueSet.coast_view(frame.angle, 0.5 if reduced_motion else float(frame.angle_local))
+	_hold_camera(camera_pose, prologue_time, frame.sway)
+	frame.still = reduced_motion
 	frame.progress = prologue_time / (Prologue.DURATION + Cinematics.ARRIVAL_DURATION)
 	hud.cinematic.set_frame(frame, "prologue")
-	hud.cinematic.sample_prologue_audio(prologue_time, sound_enabled)
+	hud.cinematic.sample_soundtrack(prologue_time, sound_enabled)
 
 func _begin_roof_approach() -> void:
 	_clear_prologue()
@@ -791,6 +891,16 @@ func _begin_roof_approach() -> void:
 	if not replaying_deployment:
 		_save_checkpoint(31)
 	cinematic.start("arrival")
+	lookout = Lookout.new()
+	world.add_child(lookout)
+	if not paused:
+		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+
+func _input(event: InputEvent) -> void:
+	# The cinematic overlay covers the screen, so the look is read before the GUI.
+	if event is InputEventMouseMotion and is_instance_valid(lookout) and arrival_playing and not paused:
+		var pace: float = player.sensitivity * menu_camera.fov / player.field_of_view
+		lookout.steer(-event.relative.x * pace, -event.relative.y * pace * (-1.0 if player.invert_y else 1.0))
 
 func _process_arrival(delta: float) -> void:
 	if is_instance_valid(prologue_set):
@@ -804,8 +914,11 @@ func _process_arrival(delta: float) -> void:
 	for cue: Dictionary in cinematic.advance(delta):
 		_say(str(cue["speaker"]),str(cue["message"]),float(cue["duration"]),true)
 	arrival_time = cinematic.elapsed
+	lookout.steer(-Input.get_axis("look_left", "look_right") * delta * 1.5, -Input.get_axis("look_up", "look_down") * delta * 1.2 * (-1.0 if player.invert_y else 1.0))
 	world.apply_arrival_staging(Cinematics.staging_sample(arrival_time))
 	_render_cinematic()
+	if not lookout.observe(menu_camera.global_position, -menu_camera.global_basis.z, arrival_time, delta).is_empty():
+		_play_effect("radio")
 	if not cinematic.active:
 		_finish_arrival()
 
@@ -819,6 +932,15 @@ func _finish_arrival() -> void:
 		_begin_roof_approach()
 	arrival_playing = false
 	cinematic.finish()
+	var observations: String = lookout.report()
+	if lookout.steered and arrival_time > 14.0:
+		# Control returns in the direction the player is already looking.
+		player.rotation.y = lookout.yaw
+		player.head.rotation.x = lookout.pitch
+	if lookout.spotted.size() == lookout.SIGNALS.size():
+		flares += 1
+	lookout.free()
+	world.helicopters[0].get_node("PilotRight").show()
 	# Skipping the approach reaches the same weather phase as watching it.
 	world.elapsed = Cinematics.ARRIVAL_DURATION
 	world.atmosphere.set_mission_offset(0.0)
@@ -829,6 +951,9 @@ func _finish_arrival() -> void:
 	player.active = not paused and not completed
 	player.camera.current = true
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE if paused else Input.MOUSE_MODE_CAPTURED
+	if not observations.is_empty():
+		_say("VARGA  /  POSTE D’AUBE", observations, 9.0, true)
+		_save_checkpoint(31)
 	_notify("AUBE  /  Équipe Alpha  ·  Secourez Ana au restaurant 30. Bravo se déploie sur Hespérie.")
 
 func _position_helicopters(mission_time: float) -> void:
@@ -978,6 +1103,33 @@ func _enter_floor(number: int) -> void:
 			_say("ALEX  /  EXPOSITION", "L’histoire de Nacre… La maquette descend plus bas que les plans actuels. Je vais relever les documents et les comparer.", 9)
 		_save_checkpoint(23)
 
+func _process_aftershocks(delta: float, floor_number: int) -> void:
+	if incident.is_active():
+		return
+	aftershocks.advance(delta, player.global_position, floor_number, player.on_rope or not player.is_at_landing() or radio.is_busy() or is_instance_valid(carried) or is_instance_valid(hoisting))
+	player.disaster_intensity = aftershocks.shake
+	player.disaster_time = elapsed
+
+func _on_tremor() -> void:
+	stress = minf(100, stress + 4)
+	_play_effect("rumble")
+	_notify("Réplique. De la poussière tombe du plafond.")
+	_nearest_companion_says("fear")
+
+func _on_fall_warned(_id: String) -> void:
+	_play_effect("quake")
+	_notify("Le boyau craque derrière vous. Éloignez-vous !")
+
+func _on_fall(id: String, struck: bool) -> void:
+	supplies_used.append(id)
+	world.ruins.sync(supplies_used)
+	_play_effect("collapse")
+	stress = minf(100, stress + 8)
+	if struck:
+		# A stray block hurts and never kills: the warning is the lesson.
+		health = maxf(minf(health, 1.0), health - 8.0)
+	_notify("Le boyau s’est effondré. La secousse a dégagé un côté de la barricade : la hache peut désormais l’ouvrir des deux faces." if world.ruins.falls[id].gate not in supplies_used else "Le boyau s’est effondré. Le passage que vous avez ouvert à la hache tient toujours.")
+
 func _process_hazards(delta: float, floor_number: int) -> void:
 	player.environment_speed = 1.0
 	# The catastrophe is a witnessed event, not an unavoidable damage timer.
@@ -1069,10 +1221,14 @@ func _find_nearest() -> void:
 			return
 	# A held, still-visible operation owns its prompt until completion or cancellation.
 	# An adjacent supply crate must not replace the tool's instruction/progress.
-	if _can_use_equipment() and incident.phase == "aftermath" and is_instance_valid(equipment_visuals):
-		var active_worksite: Node3D = equipment_visuals.targets.get(equipment.active_id)
+	if _can_use_equipment() and is_instance_valid(equipment_visuals):
+		var active_worksite: Node3D = _worksite(equipment.active_id)
 		if is_instance_valid(active_worksite) and _equipment_target_visible(active_worksite):
 			nearest = active_worksite
+			return
+	for person: CharacterBody3D in [storekeeper, flusher]:
+		if _faces(person):
+			nearest = person.target
 			return
 	var best: float = 3.0
 	var inspection: Node3D
@@ -1083,7 +1239,7 @@ func _find_nearest() -> void:
 		if not is_instance_valid(object) or object.get_meta("used", false) or not object.is_visible_in_tree():
 			continue
 		var floor_number: int = int(object.get_meta("floor", 0))
-		if floor_number != player.nearest_floor():
+		if floor_number != player.nearest_floor() or object.get_meta("kind") in ["retranche", "debusqueur"]:
 			continue
 		var distance: float = Vector2(player.position.x - object.global_position.x, player.position.z - object.global_position.z).length()
 		if str(object.get_meta("kind", "")) == "equipment":
@@ -1096,6 +1252,8 @@ func _find_nearest() -> void:
 		if str(object.get_meta("kind", "")).begins_with("commerce_") and not _commerce_target_visible(object):
 			continue
 		if str(object.get_meta("kind", "")).begins_with("residential_") and not _residential_target_visible(object):
+			continue
+		if object.get_meta("kind", "") == "passage" and _passage_prompt(object).is_empty():
 			continue
 		if str(object.get_meta("kind", "")) == "inspect":
 			if distance < inspection_distance and _can_inspect() and _interaction_visible(object):
@@ -1212,6 +1370,8 @@ func _interact_node(object: Node3D) -> void:
 	if not is_instance_valid(object) or object.get_meta("used", false):
 		return
 	var kind: String = object.get_meta("kind", "")
+	if kind in ["beacon", "evidence", "supply"]:
+		player.hands.touch()
 	if kind in ["survivor", "beacon", "rappel", "evidence", "supply", "refuge", "observation"] and not _legacy_interaction_reachable(object):
 		return
 	var floor_number: int = int(object.get_meta("floor", 0))
@@ -1257,7 +1417,7 @@ func _interact_node(object: Node3D) -> void:
 			elif incident.is_active():
 				_notify("Attendez la fin de la secousse sur le palier avant de vous engager.")
 			elif player.engage_rope(floor_number, str(object.get_meta("route_id", ""))):
-				_notify("Longe engagée · S descendre · Z/W remonter · Espace verrouiller · E sortir au palier")
+				_notify("Longe engagée · H pour revoir les touches")
 			else:
 				_notify("Rejoignez le repère bleu de cette ouverture depuis un appui stable.")
 		"survivor":
@@ -1315,6 +1475,18 @@ func _interact_node(object: Node3D) -> void:
 			_complete_continuation(object)
 		"residential_action", "residential_person", "residential_clue", "residential_finish":
 			_interact_residential(object)
+		"retranche", "debusqueur":
+			var person: CharacterBody3D = object.get_parent()
+			if person.can_push(player.global_position):
+				person.push()
+				_play_effect("impact")
+		"passage":
+			_use_passage(object)
+		"portrait":
+			supplies_used.append(Retranche.PORTRAIT)
+			object.set_meta("used", true)
+			object.hide()
+			_notify("Une photo d’école, au dos : « Pour papa, à la réserve. » Quelqu’un la cherche peut-être plus bas.")
 		"commerce_action", "commerce_person", "commerce_clue", "commerce_finish":
 			_interact_commerce(object)
 
@@ -1521,9 +1693,12 @@ func _update_hud() -> void:
 	hud.oxygen_bar.value = oxygen
 	hud.stress_bar.value = stress
 	hud.resources_label.text = "ANCRAGES %d  /  FUSÉES %d" % [anchors, flares]
-	hud.equipment_label.text = "%s  ·  %s\n1 Hache  2 Extincteur  3 Halligan  4 Coupe-boulon" % [str(Equipment.TITLES[equipment.selected]).to_upper(), "réserve %d / 3" % equipment.charges_left() if equipment.selected == "extinguisher" else "outil prêt"]
+	var tools: String = "%s  ·  %s\n1 Hache  2 Extincteur  3 Halligan  4 Coupe-boulon" % [str(Equipment.TITLES[equipment.selected]).to_upper(), "réserve %d / 3" % equipment.charges_left() if equipment.selected == "extinguisher" else "outil prêt"]
 	if not _can_use_equipment():
-		hud.equipment_label.text = "MATÉRIEL RANGÉ · MAINS LIBRES POUR LE SECOURS"
+		tools = "MATÉRIEL RANGÉ · MAINS LIBRES POUR LE SECOURS"
+	elif tools != hud.equipment_label.text or (is_instance_valid(nearest) and nearest.get_meta("kind", "") == "equipment"):
+		hud.remind("tools")
+	hud.equipment_label.text = tools
 	hud.status_label.text = "RESCAPÉS %d / 3    •    INDICES %d / 3" % [rescued.size(), clues.size()]
 	if continuation.phase != "dormant":
 		hud.status_label.text = "TOIT 3 / 3   •   REFUGE %d / 2   •   INDICES %d / 5" % [2 if continuation.escort_state == "received" else 0, clues.size()]
@@ -1570,10 +1745,10 @@ func _update_hud() -> void:
 		if not str(rope_state.get("transfer", "")).is_empty():
 			rope_exit = "Transfert assuré vers le puits" if str(rope_state["transfer"]) in ["attach", "cancel_exit"] else "Retour assuré sur le palier"
 		if bool(rope_state.get("obstructed", false)):
-			rope_exit = "E  Annuler le transfert et revenir assuré" if bool(rope_state.get("can_cancel_transfer", false)) else "Passage encombré · Maintien de la longe"
-		hud.prompt_label.text = "S  Descendre  •  Z/W  Remonter  •  Q/D  Équilibrer\nCtrl  Précis  •  Maj  Rapide  •  Espace  Verrou  •  X  Ancrage\n" + rope_exit
+			rope_exit = "E  Annuler le transfert et revenir assuré" if bool(rope_state.get("can_cancel_transfer", false)) else "Dalle en travers du puits · Balancez-vous avec Q ou D pour la contourner"
+		hud.prompt_label.text = ("S  Descendre  •  Z/W  Remonter  •  Q/D  Équilibrer\nCtrl  Précis  •  Maj  Rapide  •  Espace  Verrou  •  X  Ancrage\n" if hud.reminds("rope") else "") + rope_exit
 	elif not stair_route.is_empty():
-		hud.prompt_label.text = "Escalier %d ↔ %d · ZQSD / WASD pour progresser\nCette volée ne dessert que ces deux étages" % [int(stair_route["upper"]), int(stair_route["lower"])]
+		hud.prompt_label.text = "Escalier %d ↔ %d · ZQSD / WASD pour progresser\nCette volée ne dessert que ces deux étages" % [int(stair_route["upper"]), int(stair_route["lower"])] if hud.reminds("stairs") else ""
 	elif is_instance_valid(nearest):
 		var kind: String = nearest.get_meta("kind", "")
 		if kind == "beacon":
@@ -1617,7 +1792,13 @@ func _update_hud() -> void:
 		elif kind == "commerce_finish":
 			hud.prompt_label.text = "E · Transmettre le bilan du refuge 20"
 		elif kind == "equipment":
-			hud.prompt_label.text = equipment.prompt(_key(nearest))
+			hud.prompt_label.text = equipment.prompt(_key(nearest)) if world.ruins.can_reach(_key(nearest), player.global_position) else BLOCKED_SIDE
+		elif kind in ["retranche", "debusqueur"]:
+			hud.prompt_label.text = nearest.get_parent().prompt(player.global_position, player.lamp_enabled, _knows_storekeeper())
+		elif kind == "passage":
+			hud.prompt_label.text = _passage_prompt(nearest)
+		elif kind == "portrait":
+			hud.prompt_label.text = "E · Ramasser la photo tombée"
 		elif kind == "inspect":
 			hud.prompt_label.text = "E  Examiner · " + str(nearest.get_meta("title", "Objet d’intervention"))
 		elif kind == "observation":
@@ -1640,6 +1821,7 @@ func _update_hud() -> void:
 		rows.append(("▸ " if n == floor_number else "  ") + reference + "  " + title + ("  ✓" if "survivor_%d" % n in rescued else ""))
 	var index_text := "\n".join(rows)
 	if hud.floor_map.text != index_text:
+		hud.remind("floors")
 		hud.floor_map.text = index_text
 		hud.floor_map.reset_size()
 	if hud.rescue_map.enabled:
@@ -1935,7 +2117,175 @@ func _physics_process(delta: float) -> void:
 	_process_continuation(delta)
 	_process_commerce(delta)
 	_process_residential(delta)
+	_process_companions(delta)
+	_process_storekeeper(delta)
+	_process_flusher(delta)
 
+## Whoever follows says so when they are held up, left behind or in the dark.
+func _process_companions(delta: float) -> void:
+	halt_notice = maxf(0.0, halt_notice - delta)
+	if halt_notice <= 0.0: halt_gate = ""
+	if paused or completed: return
+	var companions := _companions()
+	var before := dark_time
+	dark_time = dark_time + delta if not player.lamp_enabled and not companions.is_empty() else 0.0
+	# With the lamp lowered on purpose before the resident, nobody complains.
+	if before < 5.0 and dark_time >= 5.0 and not (is_instance_valid(commerce_visuals) and player.global_position.distance_to(commerce_visuals.resident.global_position) < 10.0): _nearest_companion_says("dark")
+	for id: String in companions:
+		var person: CharacterBody3D = companions[id]
+		if person.global_position.distance_to(player.global_position) > ESCORT_REACH:
+			var waited: float = away.get(id, 0.0)
+			away[id] = waited + delta
+			if waited < 1.2 and away[id] >= 1.2: _companion_says(id, "left")
+			continue
+		away[id] = 0.0
+		if person.velocity.length() > 0.1: continue
+		for gate: String in world.ruins.gates:
+			if gate != halt_gate and gate not in supplies_used and person.global_position.distance_to(world.ruins.gates[gate].node.global_position) < 1.6:
+				halt_notice = 14.0
+				halt_gate = gate
+				_notify("%s ne passe pas l’éboulement · Dégagez-le à la hache%s" % [EscortWords.WORDS[id].who.capitalize(), "" if world.ruins.can_reach(gate, player.global_position) else ", par l’autre face"])
+				_companion_says(id, "gate")
+				return
+
+## Everyone walking behind the player now, by name.
+func _companions() -> Dictionary:
+	var result := {}
+	for visuals: Node3D in [commerce_visuals, residential_visuals]:
+		if is_instance_valid(visuals):
+			for id: String in visuals.people:
+				if visuals.statuses.get(id) == "following" and not visuals.arrived[id]: result[id] = visuals.people[id]
+	if is_instance_valid(continuation_visuals) and continuation_visuals.escort_state == "following" and not continuation_visuals.arrived[0]:
+		result["lea"] = continuation_visuals.people[0]
+	return result
+
+func _nearest_companion_says(kind: String) -> void:
+	var companions := _companions()
+	var nearest := ""
+	var reach := 8.0
+	for id: String in companions:
+		var distance: float = companions[id].global_position.distance_to(player.global_position)
+		if distance < reach:
+			reach = distance
+			nearest = id
+	if not nearest.is_empty(): _companion_says(nearest, kind)
+
+## Never over the radio, and never the same words twice within a minute.
+func _companion_says(id: String, kind: String) -> void:
+	var words: Dictionary = EscortWords.WORDS[id]
+	if not words.has(kind) or radio.is_busy() or incident.is_active() or absf(elapsed - companion_said.get(id + kind, -INF)) < 60.0: return
+	companion_said[id + kind] = elapsed
+	_say(words.who, words[kind], 4.0)
+
+## The people being escorted and any work in hand come first: they wait.
+func _undisturbed() -> bool:
+	if not player.is_at_landing() or player.on_rope or is_instance_valid(carried) or not commerce.active_action.is_empty() or not residential.active_action.is_empty() or not equipment.active_id.is_empty():
+		return false
+	for chapter: Node3D in [commerce_visuals, residential_visuals]:
+		if is_instance_valid(chapter):
+			for id: String in chapter.people:
+				if chapter.statuses[id] == "following" and chapter.people[id].global_position.distance_to(player.global_position) < chapter.LEAD_DISTANCE:
+					return false
+	return true
+
+## The barricade of the 21 only yields to the axe; the door of the 18 to a hand.
+func _passage_prompt(object: Node3D) -> String:
+	var passage: Node3D = object.get_parent()
+	if absf(player.global_position.x - passage.global_position.x) > 2.4 or not _can_inspect():
+		return ""
+	if object.get_meta("id") == Debusqueur.DOOR:
+		return "E · Rouvrir la porte coupe-feu" if passage.closed else "E · Fermer la porte coupe-feu"
+	if not passage.closed:
+		return ""
+	return "E · Briser la barricade à la hache   %d / %d" % [storekeeper._blows, Retranche.BLOWS] if equipment.selected == "fire_axe" else "Barricade · Prenez la hache"
+
+func _use_passage(object: Node3D) -> void:
+	var passage: Node3D = object.get_parent()
+	if object.get_meta("id") == Debusqueur.DOOR:
+		var people: Array = [player, flusher]
+		if is_instance_valid(residential_visuals):
+			people.append_array(residential_visuals.people.values())
+		if not passage.closed and passage.occupied(people):
+			_notify("Quelqu’un est dans le passage.")
+			return
+		passage.set_closed(not passage.closed)
+		_play_effect("impact")
+	elif passage.closed and equipment.selected == "fire_axe":
+		player.hands.thrust()
+		if storekeeper.strike():
+			supplies_used.append(Retranche.CLEARED)
+			_play_effect("collapse")
+			_notify("L’allée centrale est rouverte. Il vous a entendu.")
+			_save_checkpoint(21)
+
+func _knows_storekeeper() -> bool:
+	return "commerce_deliveries_22" in clues or Retranche.PORTRAIT in supplies_used
+
+func _process_storekeeper(delta: float, held_override: int = -1) -> void:
+	if not is_instance_valid(storekeeper) or not started or paused or completed or arrival_playing or incident.is_active():
+		return
+	var held: bool = nearest == storekeeper.target and (Input.is_action_pressed("interact") if held_override < 0 else held_override == 1)
+	match storekeeper.advance(delta, player, player.lamp_enabled, held, _undisturbed(), _knows_storekeeper()):
+		"warned":
+			stress = minf(100, stress + 6)
+			_say(KEEPER, Retranche.LINES.warned, 7, true)
+		"hit":
+			_take_blow(storekeeper, Retranche.DAMAGE)
+			_notify("Il vous a frappé. Reculez : il ne quitte pas sa réserve.")
+		Retranche.BARRED:
+			supplies_used.append(Retranche.BARRED)
+			_play_effect("impact")
+			_say(KEEPER, Retranche.LINES.barred, 7, true)
+			_save_checkpoint(player.nearest_floor())
+		Retranche.TALKED:
+			var words: String = Retranche.LINES.talked
+			if Retranche.PORTRAIT in supplies_used:
+				words = Retranche.LINES.portrait
+			elif "commerce_deliveries_22" in clues:
+				words = Retranche.LINES.register
+			_settle_person(Retranche.TALKED, KEEPER, words)
+		Retranche.YIELDED:
+			_settle_person(Retranche.YIELDED, KEEPER, Retranche.LINES.yielded)
+
+func _process_flusher(delta: float) -> void:
+	if not is_instance_valid(flusher) or not started or paused or completed or arrival_playing or incident.is_active():
+		return
+	match flusher.advance(delta, player, player.lamp_enabled, false, _undisturbed(), false):
+		"warned":
+			stress = minf(100, stress + 8)
+			_say(FLUSHER, Debusqueur.SAID.warned, 4, true)
+		"found":
+			_say(FLUSHER, Debusqueur.SAID.found, 4, true)
+		"ram":
+			_play_effect("impact")
+		"forced":
+			_play_effect("collapse")
+			_notify("La porte a cédé.")
+		"hit":
+			_take_blow(flusher, Debusqueur.HARM)
+			_notify("Il frappe et s’essouffle. Passez pendant qu’il récupère.")
+		Debusqueur.EXPOSED:
+			_settle_person(Debusqueur.EXPOSED, FLUSHER, Debusqueur.SAID.exposed)
+		Debusqueur.BEATEN:
+			_settle_person(Debusqueur.BEATEN, FLUSHER, Debusqueur.SAID.beaten)
+
+func _take_blow(person: CharacterBody3D, harm: float) -> void:
+	health = maxf(0.0, health - harm)
+	stress = minf(100, stress + 8)
+	var away: Vector3 = player.global_position - person.global_position
+	player.velocity += Vector3(away.x, 0, away.z).normalized() * 5.0
+	_play_effect("impact")
+
+func _settle_person(outcome: String, speaker: String, words: String) -> void:
+	supplies_used.append(outcome)
+	_say(speaker, words, 9, true)
+	_save_checkpoint(player.nearest_floor())
+
+func _faces(person: CharacterBody3D) -> bool:
+	if not is_instance_valid(person) or not person.hostile() or not _can_inspect():
+		return false
+	var toward: Vector3 = person.global_position + Vector3.UP * 1.3 - player.camera.global_position
+	return toward.length() < 9.0 and (-player.camera.global_basis.z).dot(toward.normalized()) > 0.8 and person.sees(player.global_position, PI, 9.0)
 
 func _complete_continuation(object: Node3D) -> void:
 	if not _valid_continuation_interaction(object):
@@ -1991,8 +2341,10 @@ func _open_journal() -> void:
 	hud.show_journal(_dossier_snapshot())
 
 func _pause(show_panel: bool = true) -> void:
+	if is_instance_valid(audio_voice):
+		audio_voice.stream_paused = true
 	if is_instance_valid(prologue_set):
-		hud.cinematic.stop_prologue_audio()
+		hud.cinematic.stop_soundtrack()
 	coastal_scope.close_scope()
 	hud.rescue_map.close()
 	paused = true
@@ -2019,6 +2371,8 @@ func _pause(show_panel: bool = true) -> void:
 
 func _resume() -> void:
 	paused = false
+	if is_instance_valid(audio_voice):
+		audio_voice.stream_paused = false
 	for channel: AudioStreamPlayer in [audio_wind,audio_radio,audio_effect,audio_score,audio_rotors]:
 		if is_instance_valid(channel):
 			channel.stream_paused = false
@@ -2034,7 +2388,7 @@ func _resume() -> void:
 		hud.show_debrief(_dossier_snapshot())
 	elif arrival_playing:
 		_render_cinematic()
-	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE if completed or arrival_playing else Input.MOUSE_MODE_CAPTURED
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE if completed or is_instance_valid(prologue_set) else Input.MOUSE_MODE_CAPTURED
 
 func _return_to_menu() -> void:
 	if is_instance_valid(audio_horror):
@@ -2056,6 +2410,9 @@ func _notify(message: String) -> void:
 
 func _say(speaker: String, message: String, seconds: float = 8.0, priority: bool = false) -> void:
 	var before: Dictionary = radio.current.duplicate(true)
+	var line := Voix.of(message)
+	if line: # The words stay up as long as they are being said.
+		seconds = maxf(seconds, line.get_length() + 0.6)
 	var accepted: bool = radio.submit(speaker, message, seconds, elapsed, priority, incident.is_active() and not priority)
 	if accepted:
 		radio_quiet_time = 0.0
@@ -2067,8 +2424,23 @@ func _sync_radio(play_chirp: bool = false) -> void:
 		hud.set_radio(str(radio.current["speaker"]), str(radio.current["message"]))
 	else:
 		hud.radio_panel.hide()
-	if play_chirp and radio.is_busy() and sound_enabled and is_instance_valid(audio_radio):
+	if play_chirp and radio.is_busy() and sound_enabled and not arrival_playing and is_instance_valid(audio_radio):
 		audio_radio.play()
+	if play_chirp and radio.is_busy():
+		_voice_line(str(radio.current["message"]))
+
+## Lines with a recorded voice are heard as well as read.
+func _voice_line(message: String) -> void:
+	var stream := Voix.of(message)
+	if stream == null or not sound_enabled:
+		return
+	if not is_instance_valid(audio_voice):
+		audio_voice = AudioStreamPlayer.new()
+		audio_voice.volume_db = -3.0
+		add_child(audio_voice)
+	audio_voice.stream_paused = false
+	audio_voice.stream = stream
+	audio_voice.play()
 
 func _setting_changed(setting: String, value: Variant) -> void:
 	if not Preferences.valid_value(setting, value):
@@ -2077,10 +2449,12 @@ func _setting_changed(setting: String, value: Variant) -> void:
 	reduced_motion = bool(preferences["reduced_motion"])
 	flashes_enabled = bool(preferences["flashes"])
 	sound_enabled = bool(preferences["audio"])
+	get_tree().root.scaling_3d_scale = float(preferences["render_scale"])
 	if is_instance_valid(player):
 		player.apply_comfort(preferences)
 	if is_instance_valid(world):
 		world.set_lightning_enabled(flashes_enabled)
+		world.atmosphere.set_volumetric_clouds(bool(preferences["volumetric_clouds"]))
 		world.set_reduced_motion(reduced_motion)
 	if is_instance_valid(horror_visuals):
 		if started and not completed and not boot_playing and not arrival_playing and not epilogue_playing:
@@ -2093,7 +2467,7 @@ func _setting_changed(setting: String, value: Variant) -> void:
 		audio_wind.play()
 		audio_wind.stream_paused = paused
 	if not sound_enabled:
-		hud.cinematic.stop_prologue_audio()
+		hud.cinematic.stop_soundtrack()
 		if is_instance_valid(audio_horror):
 			audio_horror.stop()
 		for channel: AudioStreamPlayer in [audio_wind,audio_radio,audio_effect,audio_score,audio_rotors]:
@@ -2157,15 +2531,14 @@ func _update_soundscape(delta: float) -> void:
 			var to_window := minf(minf(pos.x+36.0,12.0-pos.x),24.0-absf(pos.z))
 			exposure = lerpf(0.2,0.8,1.0-smoothstep(0.0,9.0,to_window))
 		var wind_target := lerpf(-27.0,-15.0,exposure) + 5.0 * float(world.atmosphere.wind_level())
-		if is_instance_valid(prologue_set):
+		if arrival_playing or boot_playing:
 			wind_target = -58.0 # The scored base, sea and cabin carry their own ambience.
-		elif not started and (boot_playing or menu_snapshot.is_empty()):
+		elif not started and menu_snapshot.is_empty():
 			wind_target = -35.0
 		audio_wind.volume_db = move_toward(audio_wind.volume_db,wind_target,delta*18.0)
-	var in_prologue := is_instance_valid(prologue_set)
-	var score_on: bool = sound_enabled and (not started or arrival_playing) and not in_prologue
-	var rotors_on: bool = sound_enabled and not in_prologue and (arrival_playing or (started and elapsed < 36.0 and incident.phase == "intact"))
-	for record: Array in [[audio_score,score_on,-23.0 if arrival_playing else -26.0],[audio_rotors,rotors_on,-29.0]]:
+	var score_on: bool = sound_enabled and not started and not boot_playing
+	var rotors_on: bool = sound_enabled and not arrival_playing and started and elapsed < 36.0 and incident.phase == "intact"
+	for record: Array in [[audio_score,score_on,-26.0],[audio_rotors,rotors_on,-29.0]]:
 		var channel: AudioStreamPlayer = record[0]
 		if not is_instance_valid(channel) or channel.stream == null:
 			continue
@@ -2194,6 +2567,15 @@ func _exit_tree() -> void:
 func _can_use_equipment() -> bool:
 	return _can_inspect() and player.is_at_landing() and not epilogue_playing and not boot_playing
 
+func _worksite(id: String) -> Node3D:
+	if world.ruins.gates.has(id):
+		return world.ruins.gates[id].node
+	return equipment_visuals.targets.get(id)
+
+# The barricades date from the wave; the other sites from the later impact.
+func _worksite_ready(id: String) -> bool:
+	return Equipment.ACTIONS.has(id) and (incident.phase == "aftermath" or not Equipment.ACTIONS[id]["after_impact"])
+
 func _equipment_target_visible(object: Node3D) -> bool:
 	if not is_instance_valid(object) or not object.is_visible_in_tree() or str(object.get_meta("kind", "")) != "equipment":
 		return false
@@ -2205,6 +2587,7 @@ func _equipment_target_visible(object: Node3D) -> bool:
 	if toward.length() > 2.8 or toward.length_squared() < 0.001 or (-player.camera.global_basis.z).dot(toward.normalized()) < 0.86:
 		return false
 	var query: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(origin, focus)
+	query.collision_mask = ~2 # Someone waiting before a barricade does not hide it.
 	query.exclude = [player.get_rid()]
 	var hit: Dictionary = get_world_3d().direct_space_state.intersect_ray(query)
 	if hit.is_empty():
@@ -2224,9 +2607,12 @@ func _select_equipment(id: String) -> void:
 		_update_hud()
 
 func _begin_equipment(object: Node3D) -> void:
-	if not _can_use_equipment() or not _equipment_target_visible(object) or incident.phase != "aftermath":
+	if not _can_use_equipment() or not _equipment_target_visible(object) or not _worksite_ready(_key(object)):
 		return
 	var id: String = _key(object)
+	if not world.ruins.can_reach(id, player.global_position):
+		_notify(BLOCKED_SIDE)
+		return
 	if not equipment.begin(id):
 		_notify(equipment.prompt(id))
 		return
@@ -2236,20 +2622,29 @@ func _process_equipment(delta: float, held_override: int = -1) -> void:
 	if not is_instance_valid(equipment_visuals):
 		return
 	var available: bool = _can_use_equipment()
-	var target: Node3D = equipment_visuals.targets.get(equipment.active_id)
-	var valid: bool = available and is_instance_valid(target) and _equipment_target_visible(target) and incident.phase == "aftermath"
+	var target: Node3D = _worksite(equipment.active_id)
+	var valid: bool = available and is_instance_valid(target) and _equipment_target_visible(target) and _worksite_ready(equipment.active_id)
 	var held: bool = Input.is_action_pressed("interact") if held_override < 0 else held_override == 1
 	var result: Dictionary = equipment.advance(delta, valid, held)
 	if not result.is_empty():
 		var id: String = str(result["id"])
 		if id not in supplies_used:
 			supplies_used.append(id)
+			world.ruins.sync(supplies_used)
 			match str(result["reward"]):
 				"flare": flares = mini(6, flares + 1)
 				"medical": health = minf(100.0, health + 20.0)
 		_save_checkpoint(player.nearest_floor())
 		_notify(str(result["message"]))
-	equipment_visuals.sample(equipment.snapshot(), available and commerce.active_action.is_empty() and residential.active_action.is_empty(), incident.phase == "aftermath", reduced_motion, elapsed)
+	var shown := equipment.snapshot()
+	var bare := false
+	for director in [commerce, residential]:
+		if not director.active_action.is_empty():
+			var action: Dictionary = director.ACTIONS[director.active_action]
+			bare = str(action.get("tool", "")).is_empty()
+			shown.merge({"active_id": director.active_action, "progress": director.progress, "ratio": director.progress / float(action.duration)}, true)
+	player.hands.reaching = bare
+	equipment_visuals.sample(shown, available and not bare, incident.phase == "aftermath", reduced_motion, elapsed)
 	equipment_visuals.aim_spray(player.camera.to_global(Vector3(0.25, -0.22, -0.5)))
 
 
@@ -2359,7 +2754,7 @@ func _process_commerce(delta: float) -> void:
 	for id: String in Commerce.PERSON_IDS:
 		if commerce.receive(id, player.nearest_floor(), commerce_visuals.physically_arrived(id)):
 			commerce_visuals.apply_state(commerce.snapshot())
-			_say("VARGA  /  RÉCEPTION AU REFUGE 20", "%s est reçu·e au refuge 20. %d sur 3 nouvelles personnes à l’abri." % [Commerce.PEOPLE[id]["name"], commerce.received_count()], 9, true)
+			_say("VARGA  /  RÉCEPTION AU REFUGE 20", "%s est au refuge 20. %d sur 3 nouvelles personnes à l’abri." % [Commerce.PEOPLE[id]["name"], commerce.received_count()], 9, true)
 			_save_checkpoint(20)
 
 

@@ -155,7 +155,7 @@ func _build_escort() -> void:
 		body.add_child(collider)
 		add_child(body)
 		body.global_position = STARTS[index]
-		var figure: Node3D = _world._human(body, Vector3.ZERO, _world.materials["green"] if index == 0 else _world.materials["cream"], false)
+		var figure: Node3D = _world._human(body, Vector3.ZERO, _world.materials["green"] if index == 0 else _world.materials["cream"], false, "duo_a" if index == 0 else "duo_b")
 		figure.rotation.y = PI
 		people.append(body)
 		figures.append(figure)
@@ -192,9 +192,11 @@ func _build_congress(parent: Node3D) -> void:
 	var m: Dictionary = _world.materials
 	# The eastern auditorium is dense; the northern service foyer is a clear,
 	# continuous escort route, visually distinct from Alex's west rappel.
+	var seats := preload("res://scripts/core_furniture.gd").new(_world, parent, 0.0)
 	for row in range(4):
 		for column in range(4):
-			_world._chair(parent, Vector3(5.2 + column * 1.65, 0, 1.0 + row * 1.55), PI, m["blue"])
+			seats.seat(Vector3(5.2 + column * 1.65, 0, 1.0 + row * 1.55), PI, "blue")
+	seats.finish()
 	_world._box(parent, Vector3(7.4, 0.18, 9.5), Vector3(8.0, 0.36, 3.2), m["wood"], true)
 	var screen: MeshInstance3D = _world._box(parent, Vector3(7.3, 3.25, 8.7), Vector3(7.6, 2.5, 0.16), m["cream"], true)
 	screen.rotation.z = -0.12

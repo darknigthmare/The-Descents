@@ -60,6 +60,9 @@ func set_profile(requested: String = "auto") -> Dictionary:
 	_environment.tonemap_mode = Environment.TONE_MAPPER_ACES if cinematic else Environment.TONE_MAPPER_FILMIC
 	_environment.tonemap_exposure = 1.06 if cinematic else 1.0
 	_environment.tonemap_white = 6.0
+	# SMAA only exists in this renderer; it cleans the hotel mullions at distance.
+	if is_inside_tree():
+		get_viewport().screen_space_aa = Viewport.SCREEN_SPACE_AA_SMAA if cinematic else Viewport.SCREEN_SPACE_AA_DISABLED
 	_environment.sdfgi_enabled = cinematic
 	_environment.sdfgi_cascades = 4
 	_environment.sdfgi_min_cell_size = 0.25
@@ -98,7 +101,7 @@ func set_profile(requested: String = "auto") -> Dictionary:
 	_environment.volumetric_fog_anisotropy = 0.25
 	_environment.volumetric_fog_ambient_inject = 0.15
 	_environment.volumetric_fog_gi_inject = 0.20
-	_environment.volumetric_fog_sky_affect = 0.15
+	_environment.volumetric_fog_sky_affect = 1.0
 	# Moving direct lights should not leave long volumetric reprojection trails.
 	_environment.volumetric_fog_temporal_reprojection_enabled = true
 	_environment.volumetric_fog_temporal_reprojection_amount = 0.70
@@ -108,8 +111,8 @@ func set_profile(requested: String = "auto") -> Dictionary:
 		_moon.light_indirect_energy = 0.45
 		_moon.light_volumetric_fog_energy = 0.25
 		_moon.shadow_enabled = true
-		_moon.shadow_bias = 0.035
-		_moon.shadow_normal_bias = 1.2
+		_moon.shadow_bias = 0.035 if cinematic else 0.10
+		_moon.shadow_normal_bias = 1.2 if cinematic else 3.6
 		_moon.directional_shadow_max_distance = 95.0 if cinematic else 70.0
 		_moon.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS if cinematic else DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
 	_update_practical_shadows(_world)

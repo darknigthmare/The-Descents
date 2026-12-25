@@ -31,6 +31,8 @@ func _run() -> void:
 	await process_frame
 	mission._start_new(271104)
 	mission._finish_arrival()
+	# Straight belay model; the choked shafts are driven in test_ruin_progress.
+	mission.world.ruins.set_damage(false)
 	_check(Store.load_data(SAVE).get("floor", 0) == 31, "A fresh intervention could not save its supported rooftop before the first physics frame.")
 	_disable_ticks()
 	await physics_frame
@@ -43,6 +45,9 @@ func _run() -> void:
 	await _test_stair_radio_gate()
 	_release_inputs()
 	mission.free()
+	for i in 6: # The mixer lets go of the last sounds.
+		OS.delay_msec(40)
+		await process_frame
 	_clean()
 	if failures.is_empty():
 		print("PASS traversal integration: %d checks; %d real capsule rope samples; three adjacent links both ways, timed transfers, brakes, lock, anchors, obstacles, pause/journal, stable checkpoints, stair HUD and rescue priorities." % [checks, rope_samples])

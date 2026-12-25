@@ -69,6 +69,21 @@ func _run() -> void:
 	_check(mission.prompt().contains("Parler au client"), "Contact client accessible côté terrain.")
 	mission.interact()
 	await _step(12)
+	_check(mission.prompt().contains("Parler") and notices.back().contains("casiers"), "Rémi attend que le passage soit ouvert.")
+	body.position = Vector3(2.3, 0.04, 1.6)
+	_check(mission.prompt().contains("casiers"), "Les casiers tombés se dégagent depuis le vestiaire sud.")
+	mission.interact()
+	await _step(60)
+	body.position = Vector3(2.3, 0.04, 4.2)
+	await _step(2)
+	body.position = Vector3(2.3, 0.04, -1.6)
+	_check(mission.prompt().ends_with("tombés") and not mission.snapshot().passage, "S’éloigner interrompt le dégagement, reprise possible du côté nord.")
+	mission.interact()
+	await _step(230)
+	_check(mission.snapshot().passage and not mission.prompt().contains("casiers"), "Le passage entre les vestiaires s’ouvre.")
+	body.position = Mission.CLIENT_START + Vector3(0, 0.04, 1.4)
+	mission.interact()
+	await _step(12)
 	mission.interact()
 	var client: CharacterBody3D = mission.get_node("RemiLacoste")
 	var resting := client.position
@@ -88,7 +103,7 @@ func _run() -> void:
 	var unsupported := 0
 	var frames := 0
 	# Synthetic guide, actual civilian controller, authored geometry and collision solver.
-	while frames < 2900 and not mission.report().contains("arrivé"):
+	while frames < 3400 and not mission.report().contains("arrivé"):
 		await physics_frame
 		var before := client.position
 		body.position = client.position + Vector3(0.9,0.035,-0.75)
@@ -99,11 +114,11 @@ func _run() -> void:
 		if moved > 0.001 and not client.is_on_floor():
 			unsupported += 1
 		if client.position.z > -3.0 and client.position.z < 3.0:
-			waypoint_width = maxf(waypoint_width, absf(client.position.x + 3.0))
+			waypoint_width = maxf(waypoint_width, absf(client.position.x - 2.3))
 		frames += 1
-	_check(frames < 2900, "L'escorte atteint son point de repli dans la géométrie complète.")
-	_check(max_step < 0.035 and distance > 50.0 and unsupported == 0, "Réception après marche réelle et continue sur appui.")
-	_check(waypoint_width < 0.2 and not mission.is_traversing(), "Passage du client par les vestiaires au droit de la brèche.")
+	_check(frames < 3400, "L'escorte atteint son point de repli dans la géométrie complète.")
+	_check(max_step < 0.035 and distance > 65.0 and unsupported == 0, "Réception après marche réelle et continue sur appui.")
+	_check(waypoint_width < 0.2 and not mission.is_traversing(), "Passage du client par le trou entre les deux vestiaires.")
 	body.position = Mission.REFUGE + Vector3.UP * 0.04
 	_check(mission.prompt().contains("bilan"), "Le refuge propose le bilan après la réception.")
 	mission.interact()

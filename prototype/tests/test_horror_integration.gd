@@ -230,13 +230,13 @@ func _pose(floor_number: int) -> void:
 	mission.last_floor = floor_number
 	_silence()
 	if floor_number == 29:
-		mission.player.position = Vector3(-3.0,30.1,2.0)
-		mission.player.camera.look_at(Vector3(-3.0,31.3,-5))
+		mission.player.position = Vector3(-9.0,30.1,0.6)
+		mission.player.camera.look_at(Vector3(-5.0,31.3,1.2))
 	elif floor_number == 26:
-		mission.player.position = Vector3(-2.5,12.1,4.5)
-		mission.player.camera.look_at(Vector3(-10,13,2))
+		mission.player.position = Vector3(-3.6,12.1,-1.6)
+		mission.player.camera.look_at(Vector3(-10,13,-1.8))
 	else:
-		mission.player.position = Vector3(-2.6,24.1,3.0)
+		mission.player.position = Vector3(-3.9,24.1,0.6)
 		mission.player.camera.look_at(Horror.TRACE_POSITION)
 	await physics_frame
 

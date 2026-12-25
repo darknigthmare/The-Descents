@@ -17,7 +17,8 @@ func take_survey(architecture: Node3D, explorer: CharacterBody3D, client: Vector
 	obstacles.clear()
 	for candidate in architecture.find_children("*", "CollisionShape3D", true, false):
 		var collider := candidate as CollisionShape3D
-		if collider.disabled or not collider.shape is BoxShape3D: continue
+		var body := collider.get_parent() as CollisionObject3D
+		if collider.disabled or not collider.shape is BoxShape3D or body.collision_layer == 0 or body.process_mode == PROCESS_MODE_DISABLED: continue
 		var half: Vector3 = (collider.shape as BoxShape3D).size * 0.5
 		var center := collider.global_position
 		var transform_3d := collider.global_transform

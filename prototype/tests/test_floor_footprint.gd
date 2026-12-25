@@ -25,6 +25,8 @@ func _run() -> void:
 	world = World.new()
 	root.add_child(world)
 	world.build(47, Generator.generate(47), true, true, true)
+	# The building itself; the collapse has its own suite in test_ruin_routes.
+	world.ruins.set_damage(false)
 	world.set_process(false)
 	await physics_frame
 	await physics_frame
@@ -42,6 +44,8 @@ func _run() -> void:
 		for z in [-16, 0, 16]:
 			_check(_clear(Vector2(-15.5, z), Vector2(-20.5, z), y), "Entrée de galerie A%d, z=%s" % [floor_number, z])
 		_check(_clear(Vector2(-20.5, -22.8), Vector2(-20.5, 22.8), y), "Parcours intégral du couloir A%d" % floor_number)
+		for side in [-1.0, 1.0]:
+			_check(_clear(Vector2(10.8, side * 16.6), Vector2(-15.5, side * 16.0), y), "Allée des cours libre au A%d, côté %s" % [floor_number, side])
 		var names: Array = Wing.ROOMS[floor_number]
 		var room_length := Wing.FOOTPRINT.size.y / names.size()
 		for index in names.size():
@@ -57,6 +61,8 @@ func _run() -> void:
 			if index + 1 < names.size():
 				var partition := door_z + 0.5 * room_length
 				_check(not _clear(Vector2(-26, partition - 1), Vector2(-26, partition + 1), y), "Séparation physique de " + names[index])
+			if floor_number != 29:
+				_check_sequence(inside, aisle_z, y, floor_number, index)
 			room_count += 1
 	var dry := true
 	for band in range(2):
@@ -69,6 +75,17 @@ func _run() -> void:
 		printerr("FAIL ", failure)
 	print("%s Aube footprint: %d checks; %d room entrances, floors 30–17 plus roof, 72 × 60 m." % ["PASS" if failures.is_empty() else "FAIL", checks, room_count])
 	quit(0 if failures.is_empty() else 1)
+
+func _check_sequence(entrance: Vector2, aisle_z: float, y: float, floor_number: int, index: int) -> void:
+	# Foyer, activity and sea bay read in order along the axis; the side aisle loops back.
+	var title: String = Wing.ROOMS[floor_number][index]
+	var before := Vector2(-35.75, entrance.y)
+	var after := Vector2(-49.3, entrance.y)
+	_check(_clear(entrance, before, y), title + " · premier seuil dans l’axe")
+	_check(_clear(before, Vector2(before.x, aisle_z), y), title + " · de l’axe à l’allée latérale")
+	_check(_clear(after, Vector2(after.x, aisle_z), y), title + " · retour depuis la baie")
+	if Wing.Interiors.ROOMS[floor_number][index][1] is Array:
+		_check(_clear(before, after, y), title + " · perspective jusqu’à la baie")
 
 func _check_suite(entrance: Vector2, y: float, title: String) -> void:
 	# Pass the coffee table, walk through the screen and reach both sides of the bed.

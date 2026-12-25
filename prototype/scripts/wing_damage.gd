@@ -5,14 +5,14 @@ const Wing = preload("res://scripts/floor_wing.gd")
 static func dress(kit: RefCounted, number: int) -> void:
 	var rooms: Array = Wing.ROOMS[number]
 	var length := Wing.FOOTPRINT.size.y / rooms.size()
-	var fixtures: Array = Wing.FIXTURES[number]
 	_gallery(kit, number)
 	for i in rooms.size():
 		var z := -Wing.HALF_DEPTH + (i + 0.5) * length
 		if number == 29:
 			_suite(kit, i, z)
 		else:
-			_room(kit, number, i, z, fixtures[i % fixtures.size()])
+			var main: Variant = Wing.Interiors.ROOMS[number][i][1]
+			_room(kit, number, i, z, main if main is String else main[0])
 
 static func _gallery(kit: RefCounted, number: int) -> void:
 	# The torn strip starts on one of the ceiling crossbars. Keep all hanging
@@ -164,15 +164,15 @@ static func _room(kit: RefCounted, number: int, index: int, z: float, fixture: S
 		kit.scatter(rupture, Vector2(2.22, 1.74), 12)
 	var spill := Vector3(-47.24, 0, z + side * 1.18)
 	match fixture:
-		"stacks", "desk", "table":
+		"stacks", "desks", "council", "audience", "low_shelves", "play_tables", "workbench":
 			kit.scatter(spill, Vector2(1.94, 1.63), 13, "paper")
 			kit.box("blue", spill, Vector3(0.31, 0.052, 0.46), Basis(Vector3.UP, 0.53))
-		"bed", "suite", "lounge":
+		"cots", "lounge", "dining", "cabins", "banquet":
 			_case(kit, spill + Vector3.RIGHT, 0.57 * side)
 			kit.scatter(spill, Vector2(1.47, 1.31), 7, "cloth")
-		"rack":
+		"servers", "storage", "watch":
 			kit.cable(Vector3(-48.82, 2.21, z + side * 1.7), Vector3(-46.1, 5.37, z + side * 1.24), 1.77)
 			kit.scatter(spill, Vector2(1.4, 1.2), 8, "iron")
-		"display", "counter":
+		_:
 			kit.scatter(spill, Vector2(1.73, 1.18), 13, "glass")
 			kit.stain(spill, Vector2(1.37, 0.88), "ash")

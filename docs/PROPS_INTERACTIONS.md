@@ -410,7 +410,7 @@ Les sons de confirmation, de refus et de fonctionnement ont des rôles distincts
 
 **Campagne. Fonction et gabarit cible.** Outil de 0,7 m de longueur, tête de 0,22 m, porté sur le harnais. Son verbe principal est dégager un panneau marqué, puis repousser une menace à portée si la rencontre l’autorise.
 
-**Interaction et états.** Disponible, préparation, frappe, récupération. Un dégagement cible demande trois frappes en 3,6 s ; l’animation peut être interrompue entre frappes. Aucun démembrement ni destruction libre du bâtiment n’est nécessaire à cette fonction.
+**Interaction et états.** Disponible, préparation, frappe, récupération. Un dégagement cible demande trois frappes en 3,6 s ; l’animation peut être interrompue entre frappes. Aucun démembrement ni destruction libre du bâtiment n’est nécessaire à cette fonction. Le prototype livre un maintien de 3,2 s sur quatorze barricades : voir [Effondrements et détours](EFFONDREMENTS_ET_DETOURS.md).
 
 **Son et implantation.** Matériau frappé identifiable, bruit annoncé avant action, pas d’impact sur un survivant voisin. Objet permanent de campagne, cibles de dégagement sélectionnées. Recette : portée sans traverser un mur, dépenses éventuelles explicites, états de panneau conservés et contrejeu limité selon la fiche d’ennemi.
 

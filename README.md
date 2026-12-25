@@ -8,9 +8,47 @@ Depuis le menu, appuyez sur **V**. Parcourez les **22 vues** avec **←** et **�
 | --- | --- |
 | ![Bar du Belvédère, éclairé et dressé](docs/Nacre/deux-etats/avant-03.webp) | ![Enseigne de travers, câbles arrachés, table renversée et gravats dans le restaurant](docs/Nacre/deux-etats/apres-03.webp) |
 
-La mission se déroule dans les pièces endommagées, du toit A31 jusqu’au palier sportif A16. Observez le nombre de couverts au Belvédère. Dans la galerie des suites, regardez où s’arrêtent les pas mouillés.
+La mission se déroule dans les pièces endommagées, du toit A31 jusqu’au palier sportif A16 et au refuge médical A15, puis sous la tour jusqu’à la galerie de sortie. Observez le nombre de couverts au Belvédère. Dans la galerie des suites, regardez où s’arrêtent les pas mouillés.
 
 [Consulter les 22 paires de vues et réutiliser les deux états dans Godot](docs/Nacre/DEUX_ETATS.md) · [Guide du jeu](docs/Nacre/JOUER.md)
+
+## En développement · La descente jusqu’à la sortie
+
+![La mer, l’île et les deux tours au bout de la galerie de sortie](docs/Nacre/descente/sortie.webp)
+
+Quarante lieux s’ouvrent sous le refuge du 15 : bureaux qui changent hors de vue, clinique, Hespérie, bains anciens, bunker et seuil. Quatre fins dépendent des preuves et des choix. [Commandes, lieux et limites](docs/DESCENTE_A14_SORTIE.md).
+
+## En développement · Mountain Hole
+
+![La roue de la station oubliée, au fond du puits](docs/Nacre/montagne/roue.webp)
+
+Une seconde intervention s’ouvre depuis le menu : six lieux de montagne et de grotte, une passerelle qui se balance, une paroi à éprouver prise par prise, trois fins. Sa sauvegarde est à part. [Lieux, gestes et limites](docs/MOUNTAIN_HOLE.md).
+
+Les options mesurent aussi la [fluidité du jeu sur votre machine](docs/FLUIDITE.md).
+
+## En développement · Des mains pour les outils
+
+![Hache en main, levier au Halligan, main tendue, mains sur la corde](docs/Nacre/mains/vue.webp)
+
+Hache, Halligan, coupe-boulon et extincteur sont tenus par de vraies mains gantées, chacun avec son geste. [Gestes et réglages](docs/MAINS_ET_OUTILS.md).
+
+## En développement · La mer de Nacre
+
+![Hauts-fonds, plage et chapelle du cap ouest](docs/Nacre/mer/apres-shore_sunny.webp)
+
+La mer a un fond, une houle et un ressac. Les tours s’y reflètent et l’écume marque le pied des immeubles noyés. Le relief, les arbres et les nuages gagnent aussi en matière. [Comment la mer est construite](docs/Nacre/DECOR_ET_METEO.md#la-mer).
+
+## En développement · L’île reliée et les étages habités
+
+![L’île de Nacre vue de l’ouest](docs/Nacre/niveaux/apres-survol.webp)
+
+Une chapelle, un sémaphore, des bois et des sentiers relient les quartiers de l’île. Dans la tour, chaque grande pièce guide le regard de la porte vers la mer. [Géographie et pièces](docs/Nacre/DECOR_ET_METEO.md#géographie).
+
+## En développement · Le ciel de Nacre en volume
+
+![Le grain arrive au-dessus du toit d’Aube](docs/Nacre/ciel-volumetrique/apres-peak_open.webp)
+
+Les nuages ont désormais un volume. Ils projettent leur ombre sur la mer et l’île, le grain mouille le toit et la mer se perd dans la brume. [Ciel, météo et niveaux de détail](docs/Nacre/DECOR_ET_METEO.md#un-même-ciel-pour-les-nuages-les-ombres-et-la-pluie).
 
 ## En développement · Du toit aux suites
 
@@ -49,6 +87,12 @@ Après la dépose d’Alpha sur Aube, gagnez le belvédère au sud du toit. Sa r
 ## Île de Nacre · édition 3
 
 Depuis l’hélicoptère, le toit et les étages, la campagne présente la même île en trois dimensions, ses quartiers inondés et les deux tours. Les jumelles donnent le relèvement des repères côtiers. Les conditions de mer et de visibilité évoluent pendant l’intervention. [Démarrage](docs/Nacre/JOUER.md) · [Décor et météo](docs/Nacre/DECOR_ET_METEO.md) · [Essais de cette édition](docs/Nacre/ESSAIS.md) · [Téléchargements Nacre 3](https://github.com/darknigthmare/The-Descents/releases/tag/nacre-3)
+
+## En développement · La tour qui bouge encore
+
+![Le magasinier du 21 tient sa réserve](docs/Nacre/tour-effondree/magasinier-21.webp)
+
+Des répliques referment des boyaux derrière vous. Au 21, un homme garde sa réserve : parlez-lui, contournez-le ou repoussez-le. Le 16 est coupé en deux et se traverse par les vestiaires. Le 15 abrite un refuge médical. [Effondrements et détours](docs/EFFONDREMENTS_ET_DETOURS.md)
 
 ## Édition Aube A16.2
 
@@ -353,7 +397,7 @@ La signature de quinze secondes présente la couronne adaptée au littoral et au
 
 L’accueil montre le monde 3D au dernier point sûr : approche, toit, restaurant, suites, archives, jardin, spa ou refuge. La disposition, l’incident et les réceptions médicales correspondent à la sauvegarde. Attendre dans ce menu ne consomme ni ressources ni temps d’intervention.
 
-L’arrivée en quatre plans dure vingt-huit secondes. Deux hélicoptères approchent, se posent, ouvrent leurs portes et déposent leurs équipes. Les six membres de toit gagnent leurs postes. Pause, passage et reprise du point initial convergent vers le même état de mission.
+L’arrivée dure vingt-huit secondes et se vit depuis la cabine : quatre signaux de détresse sont à repérer sur les façades. Deux hélicoptères approchent, se posent, ouvrent leurs portes et déposent leurs équipes. Les six membres de toit gagnent leurs postes. Pause, passage et reprise du point initial convergent vers le même état de mission.
 
 ## Horreur progressive conservée depuis la v0.8
 
@@ -455,6 +499,7 @@ Le PDF canonique préparé est lié par [manifeste](.review/v0.9/canonical-docum
 | [Confort v0.6](docs/CONFORT_V0.6.md) | Réglages, migration, pause, focus et valeurs |
 | [Dossier et épilogue v0.7](docs/DOSSIER_ET_EPILOGUE_V0.7.md) | Quatre onglets, faits de mission, bilan, trois plans, reprise et relecture |
 | [Progression de l’horreur v0.8](docs/PROGRESSION_HORREUR_V0.8.md) | Doute, persistance, humains dangereux, expériences, brèche et traversée de l’Enfer |
+| [Effondrements et détours](docs/EFFONDREMENTS_ET_DETOURS.md) | Tour intacte et tour effondrée, détours mesurés, boyaux, barricades, puits encombrés et réglage du tracé |
 | [Traversée et rappel v0.9](docs/TRAVERSEE_ET_RAPPEL_V0.9.md) | Six liaisons, escaliers physiques, descendeur, endurance, collisions, sauvegardes, props et critères de recette |
 
 Les fonctions programmées et les cibles de campagne sont distinguées. Les retrouvailles et l’accompagnement d’Alma, la chute dans l’ancien bassin enfoui, l’intérieur d’Hespérie, les humains hostiles, les laboratoires profonds, les cavernes, le bunker, le seuil 666, l’Enfer, les fins et Mountain Hole ne sont pas jouables dans cette tranche.

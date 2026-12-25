@@ -12,7 +12,7 @@ Ce catalogue développe les lieux de la [Bible du jeu](BIBLE_DU_JEU.md). Chaque 
 
 **Continuation 0.12 :** A22 Galerie, A21 Cuisines et A20 Refuge deviennent jouables après le bilan du 23. Trois escortes individuelles rejoignent les places du refuge 20 ; le volet, le circuit du réchauffeur, la couverture et le relais ont des actions contextuelles. Le [supplément A22–A20](CONTINUATION_A22_A20_V0.12.md) distingue cette tranche des variantes de campagne. Le Retranché du prototype est installé au 22, sans combat ; le premier ennemi E11 prévu au 21 reste une cible de production.
 
-Les étages 19 à 1, la traversée d’Hespérie, les sous-sols, le seuil 666, les secteurs infernaux et Mountain Hole restent conçus pour la campagne. Les variantes, personnes et incidents supplémentaires décrits dans leurs fiches ne sont pas des acteurs déjà intégrés au prototype. Les figures et décors de la continuation restent procéduraux.
+Les étages 19 à 1, la traversée d’Hespérie, les sous-sols, le seuil 666, les secteurs infernaux et Mountain Hole étaient alors conçus pour la campagne. Tous sont jouables depuis décembre 2026 : voir [la descente](DESCENTE_A14_SORTIE.md) et [Mountain Hole](MOUNTAIN_HOLE.md). Les variantes, personnes et incidents supplémentaires décrits dans leurs fiches ne sont pas des acteurs déjà intégrés au prototype. Les figures et décors de la continuation restent procéduraux.
 
 ## 1 Règles communes de variation
 
@@ -38,28 +38,28 @@ Les variantes présentées dans les entrées détaillées doivent être produite
 | A24 | 24 | Centre de congrès | Traversée et groupe isolé | Continuation 0.10 |
 | A23 | 23 | Exposition d’art et d’histoire | Enquête sur l’île | Continuation 0.10 |
 | A22 | 22 | Galerie de boutiques | Mina, volet et rencontre humaine distante | Prototype v0.12 ; variantes et faux appel à produire |
-| A21 | 21 | Cuisines et cantine | Isolation, couverture et escorte de Théo | Prototype v0.12 ; combat E11 à produire |
+| A21 | 21 | Cuisines et cantine | Isolation, couverture, escorte de Théo et magasinier retranché | Prototype jouable, confrontation E11 comprise |
 | A20 | 20 | Logistique hôtelière | Sofia, trois réceptions et relais | Prototype v0.12 ; dialogues de campagne à produire |
 | A19 | 19 | Résidences hautes | Sauvetage et liens familiaux | Campagne conçue |
 | A18 | 18 | Résidences basses | Traversée verticale intérieure | Campagne conçue |
 | A17 | 17 | Télécommunications | Réparation de relais et vérification | Campagne conçue |
-| A16 | 16 | Sports et loisirs | Franchissement et paysage | Campagne conçue |
-| A15 | 15 | Centre médical | Refuge certifié et choix d’itinéraire | Campagne conçue |
-| A14 | 14 | Espaces de travail partagés | Désorientation vérifiable | Campagne conçue |
-| A13 | 13 | Étage condamné | Première contradiction spatiale forte | Campagne conçue |
-| A12 | 12 | Diagnostic et domotique | Comprendre les réseaux du bâtiment | Campagne conçue |
-| A11 | 11 | Salons de réception privés | Témoignage et trace de Sorel | Campagne conçue |
-| A10 | 10 | Poste technique de secours | Refuge certifié et distribution d’énergie | Campagne conçue |
-| A09 | 9 | Clinique SILLAGE | Preuves humaines et menace | Campagne conçue |
-| A08 | 8 | Laboratoires de géologie | Preuves de matière étrangère et des essais | Campagne conçue |
-| A07 | 7 | Direction et archives juridiques | Responsabilités et décisions | Campagne conçue |
-| A06 | 6 | Liaison basse entre les tours | Débris secondaires et accès futur à Hespérie | Campagne conçue |
-| A05 | 5 | Sécurité incendie | Refuge certifié et dernier réseau stable | Campagne conçue |
-| A04 | 4 | Galerie et musée de marque | Submersion et passé effacé | Campagne conçue |
-| A03 | 3 | Parking automatisé | Machines immobilisées et extraction | Campagne conçue |
-| A02 | 2 | Jardin intérieur et grand hall | Vue de la ville au niveau de l’eau | Campagne conçue |
-| A01 | 1 | Accueil bas et services | Retrouvailles avec Alma | Campagne conçue |
-| A00 | Terrasse intermédiaire | Toit du socle et passerelle | Dernier transfert puis rupture | Campagne conçue |
+| A16 | 16 | Sports et loisirs | Franchissement et paysage | Prototype jouable, coupé en deux après la vague |
+| A15 | 15 | Centre médical | Refuge certifié et choix d’itinéraire | Prototype jouable |
+| A14 | 14 | Espaces de travail partagés | Désorientation vérifiable | Première version jouable |
+| A13 | 13 | Étage condamné | Première contradiction spatiale forte | Première version jouable |
+| A12 | 12 | Diagnostic et domotique | Comprendre les réseaux du bâtiment | Première version jouable |
+| A11 | 11 | Salons de réception privés | Témoignage et trace de Sorel | Première version jouable |
+| A10 | 10 | Poste technique de secours | Refuge certifié et distribution d’énergie | Première version jouable |
+| A09 | 9 | Clinique SILLAGE | Preuves humaines et menace | Première version jouable |
+| A08 | 8 | Laboratoires de géologie | Preuves de matière étrangère et des essais | Première version jouable |
+| A07 | 7 | Direction et archives juridiques | Responsabilités et décisions | Première version jouable |
+| A06 | 6 | Liaison basse entre les tours | Débris secondaires et accès futur à Hespérie | Première version jouable |
+| A05 | 5 | Sécurité incendie | Refuge certifié et dernier réseau stable | Première version jouable |
+| A04 | 4 | Galerie et musée de marque | Submersion et passé effacé | Première version jouable |
+| A03 | 3 | Parking automatisé | Machines immobilisées et extraction | Première version jouable |
+| A02 | 2 | Jardin intérieur et grand hall | Vue de la ville au niveau de l’eau | Première version jouable |
+| A01 | 1 | Accueil bas et services | Retrouvailles avec Alma | Première version jouable |
+| A00 | Terrasse intermédiaire | Toit du socle et passerelle | Dernier transfert puis rupture | Première version jouable |
 
 Les numéros décrivent les espaces de la tour, pas une équidistance obligatoire. Les doubles hauteurs, locaux techniques et décalages entre tours doivent apparaître dans les plans de production. Le prototype utilise une hauteur régulière pour rendre la descente facile à tester ; cette simplification ne fixe pas définitivement l’architecture de la campagne.
 
@@ -251,7 +251,7 @@ La 0.7 fait suivre l’activation du relais d’un épilogue de quinze secondes 
 
 ### A21 Cuisines et cantine
 
-**Intégration 0.12.** Théo Lenoir attend dans l’office. Le coffret isole le réchauffeur, puis la couverture contient son foyer. La consigne de maintenance peut être relevée à l’ouest ; une forme distante facultative reste inexpliquée. L’escalier nord rejoint le 22 et celui du sud mène au 20. L’eau dynamique, la porte coincée et le combat E11 ne sont pas intégrés.
+**Intégration 0.12.** Théo Lenoir attend dans l’office. Le coffret isole le réchauffeur, puis la couverture contient son foyer. La consigne de maintenance peut être relevée à l’ouest ; une forme distante facultative reste inexpliquée. L’escalier nord rejoint le 22 et celui du sud mène au 20. L’eau dynamique et la porte coincée ne sont pas intégrées. La réserve de l’aile ouest est tenue par le magasinier retranché (fiche E11).
 
 **Fonction et image.** Cuisines centrales, plonge, chambre froide et cantine du personnel. Le contraste avec la galerie montre les coulisses du luxe. Des plateaux ont été utilisés pour caler une porte.
 
@@ -317,6 +317,8 @@ La 0.7 fait suivre l’activation du relais d’un épilogue de quinze secondes 
 
 ### A16 Sports et loisirs
 
+**Intégration.** Chapitre `content/a16`. Rémi traverse à pied par les deux vestiaires une fois les casiers écartés ; Alex peut aussi passer seul par le câble. La variante de couloir intact n’existe qu’avant la vague.
+
 **Fonction et image.** Salle de sport, mur d’escalade intérieur, terrains et vestiaires. La façade détruite transforme une salle de course en balcon ouvert sur la ville noyée.
 
 **Traversée et danger.** Une traversée latérale offre un moment de verticalité ample après le local réseau. Des câbles et supports conçus pour le bâtiment fournissent les points de jeu autorisés ; les prises sportives ne sont pas automatiquement des ancrages de secours.
@@ -328,6 +330,8 @@ La 0.7 fait suivre l’activation du relais d’un épilogue de quinze secondes 
 **Invariant.** Le point d’arrivée reste visible avant le franchissement. La pression de temps ne commence pas pendant que le joueur découvre les commandes. Un détour accessible accompagne la personne à secourir.
 
 ### A15 Refuge médical
+
+**Intégration.** Chapitre `content/a15`, ouvert depuis le bilan du 16 une fois Rémi reçu. Salomé Vidal tient le tri, la réserve rend santé, air et matériel de départ à la campagne, le registre liste les arrivées réelles et l’issue du 21. Le choix entre accès direct et détour de service est gardé ; le 14 n’est pas construit. Les demandes secondaires restent à écrire.
 
 **Fonction et image.** Infirmerie et cabinet de consultation de l’hôtel. Une petite équipe a isolé des pièces stables pour accueillir les personnes remontées des niveaux bas.
 
@@ -342,6 +346,8 @@ La 0.7 fait suivre l’activation du relais d’un épilogue de quinze secondes 
 **Invariant.** Sauvegarde et départ possibles sans accomplir toutes les quêtes secondaires. Le refuge n’est jamais un laboratoire hostile déguisé.
 
 ## 5 Les niveaux du secret
+
+**État.** Les lieux des sections 5 à 10 ont une première version jouable, décrite dans [La descente du 14 à la sortie](DESCENTE_A14_SORTIE.md). Les fiches ci-dessous restent la cible.
 
 ### A14 Espaces de travail partagés
 
@@ -643,7 +649,7 @@ Le joueur retrouve une météo améliorée, sans effacer les dégâts. Une arriv
 
 ## 11 Extension Mountain Hole
 
-Cette extension est une piste distincte. Elle ne fait partie ni du prototype ni du chemin critique de la campagne de Nacre.
+Cette extension est une piste distincte. Elle ne fait pas partie du chemin critique de la campagne de Nacre. Ses six zones sont [jouables en première version](MOUNTAIN_HOLE.md).
 
 | Zone | Scène et actions | Variations | Invariant |
 |---|---|---|---|
@@ -750,7 +756,7 @@ La difficulté tient à l’information et au retour, pas à une course de déc�
 
 Cible : deux appartements de 7 × 6 m et un volume de service vertical de 4 × 4 m. P15, P16 et P17 proposent un franchissement préparé. La vue doit montrer l’appui d’arrivée avant l’engagement ; une route de personne portée ne dépend pas d’une échelle que son animation ne sait pas utiliser.
 
-Un appartement distinct peut ensuite accueillir E12, le Débusqueur, dans la campagne future. Deux angles lisibles, une porte utilisable et une boucle de repli rendent sa recherche matérielle ; il ne traverse pas le plancher et ne se téléporte pas derrière Alex. Sa zone n’empiète ni sur la première démonstration de franchissement ni sur le palier de reprise.
+**E12, le Débusqueur, est jouable** dans la galerie ouest, sur le détour vers Marc. Deux angles lisibles, une porte utilisable et une boucle de repli rendent sa recherche matérielle ; il ne traverse pas le plancher et ne se téléporte pas derrière Alex. Sa zone n’empiète ni sur la première démonstration de franchissement ni sur le palier de reprise.
 
 Enseigner une seule nouvelle transition dans un espace sans menace active. Le passage peut ensuite être utilisé dans un retour court. Viser trois à six minutes. La sauvegarde se fait sur un palier, pas au milieu du franchissement. Tester caméra réduite, annulation avant engagement et reprise après l’ouverture de la trappe.
 

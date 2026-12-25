@@ -82,5 +82,4 @@ if __name__ == "__main__":
     write("impact", 4, structure(4, 1.0, impacts=True))
     write("menu_theme", 16, menu_theme)
     write("rotors", 8, rotor)
-    write("intro_sting", 3.6, lambda t, r: min(1.0, t * 2) * math.exp(-t * 0.8) * (0.22 * math.sin(2 * math.pi * 55 * t) + 0.09 * math.sin(2 * math.pi * 82.5 * t) + 0.025 * math.sin(2 * math.pi * 660 * t)))
     print("Created eleven original WAV assets in prototype/assets/audio")

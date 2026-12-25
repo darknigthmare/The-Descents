@@ -23,7 +23,7 @@ func _run() -> void:
 	var other := Pointage.path_for(unique + "/b")
 	var initial := Pointage.initial()
 	var escort := initial.duplicate()
-	escort.merge({"phase": "escort", "marker": "vestiaires_centre", "film_read": true}, true)
+	escort.merge({"phase": "escort", "marker": "vestiaires_centre", "film_read": true, "passage": true}, true)
 	_check(path != other and path != Pointage.path_for(), "Deux campagnes et la partie autonome ont des chemins distincts.")
 	_check(Pointage.save_checkpoint("user://save_v1.json", escort) == ERR_INVALID_PARAMETER, "Le fichier de la campagne v0.13 est protégé.")
 	_check(Pointage.load_checkpoint(path).is_empty(), "Un emplacement absent reste vide.")
@@ -54,7 +54,7 @@ func _run() -> void:
 			markers = Pointage.ESCORT_MARKERS
 		for marker in markers:
 			var data := initial.duplicate()
-			data.merge({"phase": phase, "marker": marker, "film_read": true}, true)
+			data.merge({"phase": phase, "marker": marker, "film_read": true, "passage": phase != "search"}, true)
 			_check(mission.restore_checkpoint(data) and mission.snapshot() == data, "Reprise du jalon " + phase + "/" + marker)
 			var client: CharacterBody3D = mission.get_node("RemiLacoste")
 			for i in range(14):
@@ -82,10 +82,15 @@ func _run() -> void:
 	mission.interact()
 	_check(events == 1 and mission.snapshot().marker == "camera" and mission.snapshot().film_read, "Seule la première lecture au même poste inscrit un point.")
 	_check(Pointage.load_checkpoint(other) == initial, "Les restaurations n'affectent pas une autre campagne.")
+	var old := escort.duplicate()
+	old.erase("passage")
+	_check(Pointage.normalize(old) == escort, "Un ancien pointage d’escorte reprend avec le passage ouvert.")
+	old.merge({"phase": "search", "marker": "camera"}, true)
+	_check(Pointage.normalize(old).passage == false, "Un ancien pointage de reconnaissance retrouve le passage fermé.")
 	var unknown := escort.duplicate()
 	unknown.version = 2
 	var malformed_records: Array = ["", "[]", "{", JSON.stringify(unknown), "x".repeat(Pointage.MAX_BYTES + 1)]
-	for pair: Array in [["version", 1.5], ["chapter", "A17"], ["phase", "autre"], ["film_read", 1], ["marker", "camera"], ["x", 1]]:
+	for pair: Array in [["version", 1.5], ["chapter", "A17"], ["phase", "autre"], ["film_read", 1], ["marker", "camera"], ["passage", false], ["passage", 1], ["x", 1]]:
 		var record := escort.duplicate()
 		record[pair[0]] = pair[1]
 		malformed_records.append(JSON.stringify(record))

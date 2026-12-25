@@ -14,8 +14,8 @@ const DESIGN := Vector2(1440, 900)
 const VIEWS := [
 	["A31", "La terrasse de la tour Aube", Vector3(7, 43.72, 7), Vector3(-2, 43.35, -3)],
 	["A30", "Le Belvédère", Vector3(-12.2, 37.68, 1.9), Vector3(-32, 38, -3.6)],
-	["A30", "Le dernier service", Vector3(-3.9, 37.68, -2.8), Vector3(-7.3, 37.97, -10.5)],
-	["A30", "La baie est", Vector3(-4, 37.68, -2.5), Vector3(7, 37.6, -5.7)],
+	["A30", "Le dernier service", Vector3(-3.6, 37.68, -4.9), Vector3(-8.2, 37.8, -10.5)],
+	["A30", "La baie est", Vector3(3.3, 37.68, -1.9), Vector3(9, 37.5, -7.4)],
 	["A29", "La galerie ouest", Vector3(-20.35, 31.62, 1.8), Vector3(-20.9, 31.75, -15.0)],
 	["A29", "Le seuil de la 12903", Vector3(-20.65, 31.72, -0.5), Vector3(-22.65, 31.45, -5.7)],
 	["A29", "Les suites de Nacre", Vector3(-43.3, 31.62, -3.5), Vector3(-50.3, 31.4, -5)],
@@ -24,14 +24,14 @@ const VIEWS := [
 	["A26", "Les bains suspendus", Vector3(-4.05, 13.65, -1.35), Vector3(-7.7, 13.3, -7.5)],
 	["A25", "La maintenance", Vector3(-4.3, 7.65, -4.5), Vector3(-9.45, 7.52, -9.6)],
 	["A24", "Le centre de congrès", Vector3(3.4, 1.66, -3.3), Vector3(7, 2.4, 6.6)],
-	["A23", "La sculpture de Nacre", Vector3(4.5, -4.31, 1.2), Vector3(9, -4.2, 5.6)],
+	["A23", "La sculpture de Nacre", Vector3(4.0, -4.31, 6.9), Vector3(9, -4.2, 5.7)],
 	["A22", "Les vitrines", Vector3(4.6, -10.28, -2.4), Vector3(7.85, -10.2, 3.8)],
-	["A21", "Les fourneaux", Vector3(5.3, -16.3, 4.7), Vector3(10, -16.36, 1.9)],
+	["A21", "Les fourneaux", Vector3(4.6, -16.3, -1.6), Vector3(10, -16.36, 1.6)],
 	["A20", "La galerie de service", Vector3(-20.3, -22.3, 0.12), Vector3(-21, -22.24, 10.8)],
 	["A19", "La bibliothèque", Vector3(-4.6, -28.31, 1.1), Vector3(-8.6, -28.19, -5.7)],
-	["A18", "Le salon du duplex", Vector3(4.45, -34.38, 1.7), Vector3(7.24, -34.2, 7.3)],
-	["A17", "Le relais", Vector3(4.3, -40.4, -2.5), Vector3(8, -39, -7.7)],
-	["A16", "Le mur d’escalade", Vector3(-9.3, 1.64, 1.1), Vector3(-15, 1.6, 6.65)],
+	["A18", "Le salon du duplex", Vector3(3.7, -34.38, 5.0), Vector3(7.9, -34.3, 8.6)],
+	["A17", "Le relais", Vector3(4.0, -40.4, -4.9), Vector3(8.4, -39.4, -8.6)],
+	["A16", "Le mur d’escalade", Vector3(-9.3, 1.64, 2.4), Vector3(-15, 1.6, 7.6)],
 	["A16", "La coursive", Vector3(14.8, 2.4, 8.5), Vector3(15, 0, -0.6)],
 	["NACRE", "Les façades du port", Vector3(26, -455, 98), Vector3(-19, -462, 16)],
 ]
@@ -65,7 +65,7 @@ func _ready() -> void:
 			target.hide()
 	viewport.add_child(camera)
 	camera.fov = 68
-	camera.far = 1300
+	camera.far = 4600
 	camera.cull_mask = 1
 	camera.current = true
 	var black := ColorRect.new()

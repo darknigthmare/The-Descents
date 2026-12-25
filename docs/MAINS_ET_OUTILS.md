@@ -1,0 +1,94 @@
+# Mains et outils
+
+![Hache devant une barricade, coup de hache, extincteur, corde de rappel](Nacre/mains/vue.webp)
+
+L’outil est tenu à droite, la torche à gauche, le centre de l’image reste libre. Les gants et les avant-bras sont modelés par `tools/build_creatures.py hands`. `scripts/mains.gd` les anime, dans la tour comme dans les chapitres du 16 à la montagne.
+
+| Situation | Réponse |
+| --- | --- |
+| Marche | Deux pas par balancement ; la caméra suit le même compte |
+| Course | L’outil s’abaisse et dégage la vue |
+| Regard | Les mains suivent avec un léger retard |
+| Réception | Les mains et la caméra descendent, puis remontent |
+| Changement d’outil | L’ancien descend avant que le nouveau monte |
+| Travail | La torche s’abaisse, la seconde main vient sur le manche |
+| Objet ramassé, commande | L’outil s’écarte, une main ouverte se tend |
+| Rappel | Une main guide le brin, l’autre freine sous le descendeur ; les deux se desserrent quand la corde file |
+
+| Outil | Geste | Choc |
+| --- | --- | --- |
+| Hache | Armer, abattre, dégager : un coup toutes les 0,62 s environ | À chaque coup |
+| Halligan | Enfoncer la fourche, puis peser | À chaque effort |
+| Coupe-boulon | Avancer, serrer en tremblant | Quand la chaîne cède |
+| Extincteur | Balayer, avec le recul du jet | Aucun |
+
+Le choc joue le son d’impact et incline la caméra de 1,3°. **Réduire les mouvements** supprime le balancement, le retard et la secousse, et limite l’ampleur des gestes.
+
+Les outils gardent leur taille quel que soit le champ de vision, et ne s’enfoncent plus dans les murs. Le faisceau part de la torche.
+
+`tests/test_mains.gd` vérifie les tenues, les chocs, le retour au repos et les mouvements réduits.
+
+## Doigts
+
+Chaque gant a vingt os. Les doigts s’enroulent autour du manche, serrent au choc et bougent un peu au repos. La main tendue arrive ouverte et se ferme au contact. Le pouce presse la torche à l’allumage.
+
+## Sons
+
+Fabriqués par `tools/build_sounds.py`, sans enregistrement extérieur, dans `prototype/assets/audio/gestes/`.
+
+| Source | Son |
+| --- | --- |
+| Hache, Halligan, coupe-boulon | Un choc propre à chaque outil, à l’instant de l’impact |
+| Extincteur | Jet continu tant que l’on arrose |
+| Outil sorti, torche | Frottement, déclic |
+| Rappel | Corde qui file, plus fort avec la vitesse |
+
+## Portage
+
+La personne secourue repose en travers des deux bras, la tête à droite. Deux vrais gants tiennent les poignées jaunes de la sangle et suivent la marche. **Réduire les mouvements** les immobilise.
+
+Tant que quelqu’un est porté, le panneau radio monte sous les messages : mains et visage restent visibles.
+
+## Rappels à l’écran
+
+Les rappels s’effacent quand ils ont servi. **H** les ramène pendant dix secondes.
+
+| Rappel | Reste affiché |
+| --- | --- |
+| Touches, en bas | 30 s de jeu |
+| Liste des étages | 7 s, puis à chaque changement |
+| Outils | 6 s, puis à chaque changement ou devant un point de travail |
+| Touches de la corde | 14 s passées sur la corde |
+| Panneau d’escalier | 5 s passées dans un escalier |
+
+## Parcours du toit au refuge du 15
+
+Six tests jouent la campagne avec les commandes du jeu : marche, regard, accroupi, E, outils, corde, clavier. Rien n’est déplacé à la main. Chacun repart du point de sauvegarde laissé par le précédent.
+
+| Test | Trajet | Temps de jeu |
+| --- | --- | --- |
+| `test_parcours.gd` | Toit → 25, trois sauvetages | 5 min 12 s |
+| `test_parcours_galerie.gd` | 25 → 23, Léa et Idris remontés | 1 min 35 s |
+| `test_parcours_commerces.gd` | 23 → 20, Mina, Théo et Sofia | 6 min 31 s |
+| `test_parcours_residences.gd` | 20 → 17, relais vérifié | 3 min 33 s |
+| `test_parcours_retour.gd` | 17 → 20 → 17, Jeanne, Marc et Inès | 4 min 37 s |
+| `test_parcours_seize.gd` | 16 et 15, Rémi, refuge, choix de l’accès | Non mesuré |
+
+Ils connaissent le chemin : une personne mettra plus longtemps.
+
+Le trajet de 25 à 15 a révélé quatre défauts, corrigés :
+
+- un rescapé arrêté par un éboulement fermé ne disait pas pourquoi : un message nomme la personne et demande la hache ;
+- cette personne masquait l’éboulement, qui ne pouvait plus être visé ;
+- un rescapé restait figé si le joueur se tenait sur son chemin ;
+- dix-sept constats et gestes d’Alex étaient muets.
+
+Au 16, l’objectif dit maintenant de rejoindre Rémi quand il attend au tableau.
+
+Avec un écran et `-- dossier`, chaque test garde une image par moment.
+
+## Limites
+
+- Les sons ont été contrôlés par leur niveau et leur spectre, jamais à l’oreille.
+- Les gestes sont calculés, pas capturés.
+- Dans les chapitres sous le 16, aucun outil n’est tenu : seulement la torche, la main libre et la corde.
