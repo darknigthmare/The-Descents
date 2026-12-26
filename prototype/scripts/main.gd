@@ -27,6 +27,7 @@ const Routes = preload("res://scripts/route_catalog.gd")
 const Continuation = preload("res://scripts/continuation_director.gd")
 const Dossier = preload("res://scripts/mission_dossier.gd")
 const Equipment = preload("res://scripts/equipment_director.gd")
+const Loadout = preload("res://scripts/loadout.gd")
 const EquipmentPresentation = preload("res://scripts/rescue_equipment.gd")
 const Commerce = preload("res://scripts/commerce_director.gd")
 const Retranche = preload("res://scripts/retranche.gd")
@@ -143,6 +144,7 @@ var traversal_checkpoint_pending: bool = false
 func _ready() -> void:
 	_bind_inputs()
 	preferences = Preferences.load_settings(preferences_path)
+	Loadout.apply(preferences)
 	reduced_motion = bool(preferences["reduced_motion"])
 	flashes_enabled = bool(preferences["flashes"])
 	sound_enabled = sound_enabled and bool(preferences["audio"])
@@ -797,6 +799,7 @@ func _process(delta: float) -> void:
 	if is_instance_valid(world):
 		var playing: bool = started and not completed and not boot_playing and not arrival_playing and not epilogue_playing and is_instance_valid(player)
 		world.show_floors_near(player.nearest_floor() if playing else 0)
+		world.lighting.open_air(boot_playing or arrival_playing or not started)
 	if epilogue_playing:
 		_process_epilogue(delta)
 		return
@@ -1131,7 +1134,8 @@ func _on_fall(id: String, struck: bool) -> void:
 	_notify("Le boyau s’est effondré. La secousse a dégagé un côté de la barricade : la hache peut désormais l’ouvrir des deux faces." if world.ruins.falls[id].gate not in supplies_used else "Le boyau s’est effondré. Le passage que vous avez ouvert à la hache tient toujours.")
 
 func _process_hazards(delta: float, floor_number: int) -> void:
-	player.environment_speed = 1.0
+	# A heavier tool in hand slows the walk; the original ones do not.
+	player.environment_speed = Loadout.stride(equipment.selected) if _can_use_equipment() else 1.0
 	# The catastrophe is a witnessed event, not an unavoidable damage timer.
 	if incident.is_active():
 		return
@@ -1154,9 +1158,9 @@ func _process_hazards(delta: float, floor_number: int) -> void:
 		if oxygen <= 0:
 			health = maxf(0, health - delta * 3.0)
 	elif hazard == "water":
-		player.environment_speed = 0.74
+		player.environment_speed *= 0.74
 	elif hazard == "unstable":
-		player.environment_speed = 0.87
+		player.environment_speed *= 0.87
 		stress = minf(100, stress + delta * 0.07)
 	if floor_number == 25 or floor_number == 31 or floor_number == 27:
 		stress = maxf(0, stress - delta * 1.2)
@@ -1693,7 +1697,7 @@ func _update_hud() -> void:
 	hud.oxygen_bar.value = oxygen
 	hud.stress_bar.value = stress
 	hud.resources_label.text = "ANCRAGES %d  /  FUSÉES %d" % [anchors, flares]
-	var tools: String = "%s  ·  %s\n1 Hache  2 Extincteur  3 Halligan  4 Coupe-boulon" % [str(Equipment.TITLES[equipment.selected]).to_upper(), "réserve %d / 3" % equipment.charges_left() if equipment.selected == "extinguisher" else "outil prêt"]
+	var tools: String = "%s  ·  %s\n1 Hache  2 Extincteur  3 Halligan  4 Coupe-boulon" % [Loadout.title(equipment.selected).to_upper(), "réserve %d / 3" % equipment.charges_left() if equipment.selected == "extinguisher" else "outil prêt"]
 	if not _can_use_equipment():
 		tools = "MATÉRIEL RANGÉ · MAINS LIBRES POUR LE SECOURS"
 	elif tools != hud.equipment_label.text or (is_instance_valid(nearest) and nearest.get_meta("kind", "") == "equipment"):
@@ -2446,6 +2450,7 @@ func _setting_changed(setting: String, value: Variant) -> void:
 	if not Preferences.valid_value(setting, value):
 		return
 	preferences[setting] = value
+	Loadout.apply(preferences)
 	reduced_motion = bool(preferences["reduced_motion"])
 	flashes_enabled = bool(preferences["flashes"])
 	sound_enabled = bool(preferences["audio"])
@@ -2602,7 +2607,7 @@ func _select_equipment(id: String) -> void:
 	if equipment.select_tool(id):
 		commerce.cancel()
 		residential.cancel()
-		_notify(str(Equipment.TITLES[id]) + " en main. Visez un point d’intervention puis maintenez E.")
+		_notify(Loadout.title(id) + " en main. Visez un point d’intervention puis maintenez E.")
 		equipment_visuals.sample(equipment.snapshot(), true, incident.phase == "aftermath", reduced_motion, elapsed)
 		_update_hud()
 
@@ -2618,6 +2623,10 @@ func _begin_equipment(object: Node3D) -> void:
 		return
 	_update_hud()
 
+## Bare-handed work goes at its own pace, whatever hangs at the belt.
+func _tool_pace(director: RefCounted) -> float:
+	return Loadout.pace(str(director.ACTIONS.get(director.active_action, {}).get("tool", "")))
+
 func _process_equipment(delta: float, held_override: int = -1) -> void:
 	if not is_instance_valid(equipment_visuals):
 		return
@@ -2625,7 +2634,7 @@ func _process_equipment(delta: float, held_override: int = -1) -> void:
 	var target: Node3D = _worksite(equipment.active_id)
 	var valid: bool = available and is_instance_valid(target) and _equipment_target_visible(target) and _worksite_ready(equipment.active_id)
 	var held: bool = Input.is_action_pressed("interact") if held_override < 0 else held_override == 1
-	var result: Dictionary = equipment.advance(delta, valid, held)
+	var result: Dictionary = equipment.advance(delta * Loadout.pace(equipment.selected), valid, held)
 	if not result.is_empty():
 		var id: String = str(result["id"])
 		if id not in supplies_used:
@@ -2737,7 +2746,7 @@ func _process_commerce_action(delta: float, held_override: int = -1) -> void:
 	if not is_instance_valid(commerce_visuals): return
 	var target: Node3D = commerce_visuals.action_targets.get(commerce.active_action)
 	var held: bool = Input.is_action_pressed("interact") if held_override < 0 else held_override == 1
-	var result: Dictionary = commerce.advance_action(delta, _commerce_action_context(target), held, equipment.selected)
+	var result: Dictionary = commerce.advance_action(delta * _tool_pace(commerce), _commerce_action_context(target), held, equipment.selected)
 	if result.is_empty(): return
 	commerce_visuals.apply_state(commerce.snapshot())
 	_save_checkpoint(player.nearest_floor())
@@ -2863,7 +2872,7 @@ func _process_residential_action(delta: float, held_override: int = -1) -> void:
 	var target: Node3D = residential_visuals.action_targets.get(residential.active_action)
 	var held: bool = Input.is_action_pressed("interact") if held_override < 0 else held_override == 1
 	var previous: Dictionary = residential.snapshot()
-	var result: Dictionary = residential.advance_action(delta, _residential_target_visible(target), held, equipment.selected)
+	var result: Dictionary = residential.advance_action(delta * _tool_pace(residential), _residential_target_visible(target), held, equipment.selected)
 	if result.is_empty(): return
 	if not _save_checkpoint(player.nearest_floor()):
 		# restore_runtime keeps the live following states and physical route cursors.

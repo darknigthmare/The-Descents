@@ -6,7 +6,10 @@ class_name DescentPreferences
 const DEFAULTS: Dictionary = {
 	"audio": true, "reduced_motion": false, "flashes": false, "startup_intro": true, "volumetric_clouds": true,
 	"master_volume": 1.0, "mouse_sensitivity": 1.0, "field_of_view": 77.0, "invert_y": false, "difficulty": 1.0,
-	"render_scale": 1.0
+	"render_scale": 1.0,
+	# The locker: indices into the lists of loadout.gd.
+	"tool_fire_axe": 0.0, "tool_extinguisher": 0.0, "tool_halligan": 0.0, "tool_bolt_cutter": 0.0,
+	"finish_fire_axe": 0.0, "finish_extinguisher": 0.0, "finish_halligan": 0.0, "finish_bolt_cutter": 0.0, "gloves": 0.0
 }
 const LEGACY_KEYS: Array[String] = ["audio", "reduced_motion", "flashes", "startup_intro"]
 const LIMITS: Dictionary = {
@@ -15,6 +18,8 @@ const LIMITS: Dictionary = {
 	"field_of_view": Vector2(65.0, 100.0),
 	# Share of the window at which the 3D is drawn; the text stays sharp.
 	"render_scale": Vector2(0.5, 1.0),
+	"tool_fire_axe": Vector2(0, 2), "tool_extinguisher": Vector2(0, 2), "tool_halligan": Vector2(0, 2), "tool_bolt_cutter": Vector2(0, 2),
+	"finish_fire_axe": Vector2(0, 12), "finish_extinguisher": Vector2(0, 12), "finish_halligan": Vector2(0, 12), "finish_bolt_cutter": Vector2(0, 12), "gloves": Vector2(0, 8),
 	# Accompanied, reference, pressure: damage and warning times, never content.
 	"difficulty": Vector2(0.0, 2.0)
 }

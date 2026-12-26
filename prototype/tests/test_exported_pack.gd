@@ -65,6 +65,7 @@ func _run() -> void:
 		_check(texture != null and texture.get_width() == 1254 and texture.get_height() == 1254, "Missing or resized exported albedo: " + id)
 	_test_packed_commerce_assets()
 	_test_packed_residential_assets()
+	_test_packed_look()
 	var kit = Equipment.new()
 	kit.select_tool("extinguisher")
 	_check(kit.begin("equipment_fire_28"), "Packed equipment cannot begin its contextual action.")
@@ -606,6 +607,22 @@ func _test_packed_residential(mission: Node3D) -> void:
 	for id: String in Residential.PERSON_IDS: _check(mission.residential_visuals.physically_arrived(id), "The mounted final17 restore lost the supported refuge20 arrival of " + id)
 	_check(FileAccess.get_file_as_bytes(TEST_PATH) == before, "Reading the mounted final17 report rewrites its checkpoint.")
 
+
+## Relief maps, alternative tools and basin: a missing one falls back in silence.
+func _test_packed_look() -> void:
+	for id in ["v011/black_rubber", "v011/brushed_steel", "v011/dark_stone", "v011/porcelain_tile", "v011/rescue_red_paint", "v011/salt_concrete", "v011/smoked_oak", "v011/teal_carpet", "v012/ivory_terrazzo", "v012/kitchen_sage_tile", "v013/antistatic_floor", "v013/linen_wallpaper"]:
+		for map in ["_normal", "_orm"]:
+			_check(load("res://assets/materials/" + id + map + ".png") is Texture2D, "Missing mounted relief map: " + id + map)
+	var loadout: GDScript = load("res://scripts/loadout.gd")
+	for slot: String in loadout.TOOLS:
+		for index in loadout.TOOLS[slot].size():
+			loadout.apply({"tool_" + slot: index, "finish_" + slot: 1})
+			var tool: Node3D = loadout.instantiate(slot)
+			_check(tool != null and not tool.find_children("*", "MeshInstance3D", true, false).is_empty(), "Missing mounted tool: %s %d" % [slot, index])
+			tool.free()
+	loadout.apply({})
+	for path in ["pool_water", "caustics", "skin", "clothing", "finish", "light_shaft"]:
+		_check(load("res://shaders/" + path + ".gdshader") is Shader, "Missing mounted shader: " + path)
 
 func _collect_residential_models(parent: Node, result: Dictionary) -> void:
 	var id: String = str(parent.get_meta("residential_asset_id", ""))

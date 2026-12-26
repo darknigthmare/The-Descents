@@ -71,8 +71,17 @@ func _run() -> void:
 	world.apply_incident("intact", 0.0)
 	_check(int(world.lighting_snapshot()["static_revision"]) == initial_revision + 2, "Restoring intact state did not reconcile the GI cache.")
 	var portable: Dictionary = world.set_lighting_profile("portable")
-	for effect: String in ["sdfgi", "ssil", "ssr", "ssao", "volumetric_fog", "glow"]:
+	for effect: String in ["ssao", "glow"]:
+		_check(portable[effect], "Portable profile lost an effect both renderers have: " + effect)
+	for effect: String in ["sdfgi", "ssil", "ssr", "volumetric_fog"]:
 		_check(not portable[effect], "Portable profile still enables unsupported effect: " + effect)
+	var air: Environment = world.lighting._environment
+	var indoors: float = air.tonemap_exposure
+	world.lighting.open_air(true)
+	world.set_lighting_profile("portable")
+	_check(air.tonemap_exposure < indoors * 0.7, "The film and the menu are exposed for a dark interior.")
+	world.lighting.open_air(false)
+	_check(is_equal_approx(air.tonemap_exposure, indoors), "The mission keeps the exposure of the film.")
 	var shadow_count: int = 0
 	for practical: SpotLight3D in practicals:
 		shadow_count += 1 if practical.shadow_enabled else 0

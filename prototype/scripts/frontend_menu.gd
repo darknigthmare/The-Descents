@@ -14,6 +14,7 @@ signal settings_closed
 
 const Dimensions = preload("res://scripts/tower_dimensions.gd")
 const Preferences = preload("res://scripts/preferences_store.gd")
+const Locker = preload("res://scripts/locker.gd")
 const TITLE_FONT = preload("res://assets/fonts/OpenSans-CondBold.ttf")
 const BODY_FONT = preload("res://assets/fonts/OpenSans-Regular.ttf")
 const LIGHT_FONT = preload("res://assets/fonts/OpenSans-Light.ttf")
@@ -30,6 +31,8 @@ var comparison_button: Button
 var continue_button: Button
 var seed_input: SpinBox
 var options: Control
+var locker_panel: Control
+var locker: Locker
 var dossier: Control
 var new_panel: Control
 var context_title: Label
@@ -66,6 +69,7 @@ func _ready() -> void:
 	_build_main()
 	_build_new()
 	_build_options()
+	_build_locker()
 	_build_dossier()
 	set_context({},false,271104)
 	resized.connect(_fit_main_to_viewport)
@@ -183,6 +187,11 @@ func _build_main() -> void:
 	comparison_button.add_theme_font_size_override("font_size", 22)
 	comparison_button.add_theme_stylebox_override("normal", _flat(Color("091a22de"), GOLD, 2))
 	_place(comparison_button, Vector2(1025, 632), Vector2(335, 48))
+	var locker_button := _button("ÉQUIPEMENT ET FINITIONS", func(): _open_modal(locker_panel))
+	locker_button.custom_minimum_size = Vector2(335, 48)
+	locker_button.add_theme_font_size_override("font_size", 22)
+	locker_button.add_theme_stylebox_override("normal", _flat(Color("091a22de"), TEAL, 2))
+	_place(locker_button, Vector2(1025, 572), Vector2(335, 48))
 	progress_label = _label("",15,GOLD)
 	progress_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	_place(progress_label,Vector2(855,722),Vector2(505,28))
@@ -282,6 +291,10 @@ func _build_options() -> void:
 	commands.custom_minimum_size.x = 0
 	commands.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	actions.add_child(commands)
+	var gear: Button = _button("ÉQUIPEMENT", func(): _open_modal(locker_panel, standalone_settings))
+	gear.custom_minimum_size.x = 0
+	gear.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	actions.add_child(gear)
 	var reset: Button = _button("RÉTABLIR LES VALEURS PAR DÉFAUT", _reset_settings)
 	reset.custom_minimum_size.x = 0
 	reset.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -360,9 +373,15 @@ func _update_value_label(key: String, value: float) -> void:
 			value_labels[key].text = "%d°" % roundi(value)
 
 func _reset_settings() -> void:
-	for key: String in Preferences.DEFAULTS:
+	# What Alex carries is not a comfort setting: it stays.
+	for key: String in toggles.keys() + sliders.keys():
 		setting_changed.emit(key, Preferences.DEFAULTS[key])
-	apply_settings(Preferences.DEFAULTS)
+		if toggles.has(key):
+			toggles[key].set_pressed_no_signal(Preferences.DEFAULTS[key])
+		else:
+			sliders[key].set_value_no_signal(Preferences.DEFAULTS[key])
+			_update_value_label(key, Preferences.DEFAULTS[key])
+	reduced_motion = Preferences.DEFAULTS.reduced_motion
 
 func open_settings_from_pause() -> void:
 	close_modals(false)
@@ -376,6 +395,16 @@ func open_settings_from_pause() -> void:
 	options.show()
 	settings_scroll.scroll_vertical = 0
 	toggles["audio"].grab_focus()
+
+func _build_locker() -> void:
+	var built := _modal("ÉQUIPEMENT ET FINITIONS")
+	locker_panel = built[0]
+	var col: VBoxContainer = built[1]
+	col.add_child(_label("Un autre outil fait le même travail, plus ou moins vite. Aucun passage n’en dépend.", 16, MUTED))
+	locker = Locker.new()
+	locker.picked.connect(func(key: String, value: float): setting_changed.emit(key, value))
+	col.add_child(locker)
+	col.add_child(_button("RETOUR", close_modals, true))
 
 func _build_dossier() -> void:
 	var built: Array = _modal("DOSSIER DE MISSION")
@@ -429,10 +458,17 @@ func apply_settings(settings: Dictionary) -> void:
 		sliders[key].set_value_no_signal(float(clean[key]))
 		_update_value_label(key, float(clean[key]))
 	reduced_motion = bool(clean["reduced_motion"])
+	locker.apply(clean)
 
-func _open_modal(panel: Control) -> void:
+func _open_modal(panel: Control, over_pause := false) -> void:
+	# Still over the pause menu: closing would hand the screen back to it.
+	standalone_settings = false
 	close_modals(false)
+	standalone_settings = over_pause
 	panel.show()
+	if panel == locker_panel:
+		locker.pickers["tool_fire_axe"].grab_focus()
+		return
 	if panel == options:
 		settings_scroll.scroll_vertical = 0
 		toggles["audio"].grab_focus()

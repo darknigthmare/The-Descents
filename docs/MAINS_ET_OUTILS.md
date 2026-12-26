@@ -43,6 +43,25 @@ Fabriqués par `tools/build_sounds.py`, sans enregistrement extérieur, dans `pr
 | Outil sorti, torche | Frottement, déclic |
 | Rappel | Corde qui file, plus fort avec la vitesse |
 
+## Autres outils, finitions et gants
+
+Menu principal ou Options, puis **Équipement et finitions**. Le choix est enregistré avec les réglages et s’applique aussitôt, même en pause.
+
+| Travail | Dotation | Autres outils (travail / marche) |
+| --- | --- | --- |
+| Dégager | Hache | Masse (+30 % / −10 %), pioche (+15 % / −5 %) |
+| Éteindre | Extincteur | CO₂ (+30 % / −10 %), brouillard d’eau (−15 % / +6 %) |
+| Forcer | Halligan | Pied-de-biche (−15 % / +6 %), barre à mine (+30 % / −10 %) |
+| Couper | Coupe-boulon | Cisaille hydraulique (+40 % / −12 %), disqueuse (+20 % / −6 %) |
+
+Un autre outil garde la touche, le geste, le son et les charges de l’outil de dotation. Aucun passage n’en dépend, et les sauvegardes restent valables.
+
+![Les douze finitions, sur la hache et le Halligan](Nacre/mains/finitions.webp)
+
+Douze finitions pour chaque outil : Marée, Braise, Nacre, Damas, Signal, Givre, Kintsugi, Carbone, Aurore, Épave, Relevé de l’île, Abysses. Huit paires de gants en plus de la paire de secours. Tout est disponible dès le départ.
+
+`scripts/loadout.gd` tient les listes, `shaders/finish.gdshader` dessine les motifs, `tools/build_creatures.py arms` sculpte les modèles, `tests/test_loadout.gd` vérifie le tout. À partir du 16, les chapitres ont leur propre rythme de travail et de marche : seul l’aspect y suit.
+
 ## Portage
 
 La personne secourue repose en travers des deux bras, la tête à droite. Deux vrais gants tiennent les poignées jaunes de la sangle et suivent la marche. **Réduire les mouvements** les immobilise.

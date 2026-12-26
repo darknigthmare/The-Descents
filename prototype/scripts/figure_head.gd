@@ -46,7 +46,8 @@ func build(id: String, at: Vector3) -> void:
 	sphere.rings = 8
 	_ball = sphere.get_mesh_arrays()
 	var skin := Color(_look.get("skin", "c1926f"))
-	var hair := Color(_look.get("hair", "372722"))
+	# Vertex alpha: how much of the surface is skin (see skin.gdshader).
+	var hair := Color(Color(_look.get("hair", "372722")), 0.0)
 	_shell(skin, hair, false)
 	_shell(skin, hair, true)
 	_features(skin, hair)
@@ -202,13 +203,13 @@ func _features(skin: Color, hair: Color) -> void:
 	var age: float = _look.get("age", 0.0)
 	for side: float in [-1.0, 1.0]:
 		var eye := Vector3(side * 0.0315, 0.1185, -0.0660)
-		_oval(Color("c9c2b8"), eye, Vector3(0.0265, 0.0245, 0.0245))
-		_oval(Color("4a3526"), eye + Vector3(0.0, 0.0, -0.0082), Vector3(0.0118, 0.0118, 0.0092))
-		_oval(Color("0b0908"), eye + Vector3(0.0, 0.0, -0.0112), Vector3(0.0056, 0.0056, 0.0046))
-		_oval(Color("ffffff"), eye + Vector3(-0.0020, 0.0018, -0.0132), Vector3(0.0015, 0.0015, 0.0010))
+		_oval(Color("c9c2b800"), eye, Vector3(0.0265, 0.0245, 0.0245))
+		_oval(Color("4a352600"), eye + Vector3(0.0, 0.0, -0.0082), Vector3(0.0118, 0.0118, 0.0092))
+		_oval(Color("0b090800"), eye + Vector3(0.0, 0.0, -0.0112), Vector3(0.0056, 0.0056, 0.0046))
+		_oval(Color("ffffff00"), eye + Vector3(-0.0020, 0.0018, -0.0132), Vector3(0.0015, 0.0015, 0.0010))
 		_lid(skin.darkened(0.17), eye, 1.0, lerpf(0.30, 0.38, soft))
 		_lid(skin.darkened(0.12), eye, -1.0, 0.36)
-		_lid(Color("241a17"), eye, 1.0, lerpf(0.27, 0.33, soft), 0.10 + 0.05 * soft)
+		_lid(Color("241a1700"), eye, 1.0, lerpf(0.27, 0.33, soft), 0.10 + 0.05 * soft)
 		for i in 12:
 			var t := i / 11.0
 			var arch := sin(t * PI * 0.8 + 0.25) * lerpf(0.0030, 0.0050, soft)
@@ -219,11 +220,11 @@ func _features(skin: Color, hair: Color) -> void:
 		if _look.get("glasses", false):
 			for i in 26:
 				var a := i * TAU / 26.0
-				_oval(Color("1a1d22"), Vector3(side * (0.0325 + 0.0225 * cos(a)), 0.1165 + 0.0170 * sin(a), -0.0985 + 0.010 * absf(cos(a)) * float(side * cos(a) * side > 0.0)), Vector3(0.0070, 0.0070, 0.0034))
+				_oval(Color("1a1d2200"), Vector3(side * (0.0325 + 0.0225 * cos(a)), 0.1165 + 0.0170 * sin(a), -0.0985 + 0.010 * absf(cos(a)) * float(side * cos(a) * side > 0.0)), Vector3(0.0070, 0.0070, 0.0034))
 			for i in 10:
-				_oval(Color("1a1d22"), Vector3(side * lerpf(0.0560, 0.0790, minf(1.0, i / 4.0)), 0.1200, lerpf(-0.0880, 0.0040, i / 9.0)), Vector3(0.0045, 0.0042, 0.0260))
+				_oval(Color("1a1d2200"), Vector3(side * lerpf(0.0560, 0.0790, minf(1.0, i / 4.0)), 0.1200, lerpf(-0.0880, 0.0040, i / 9.0)), Vector3(0.0045, 0.0042, 0.0260))
 	if _look.get("glasses", false):
-		_oval(Color("1a1d22"), Vector3(0.0, 0.1210, -0.1050), Vector3(0.0190, 0.0036, 0.0036))
+		_oval(Color("1a1d2200"), Vector3(0.0, 0.1210, -0.1050), Vector3(0.0190, 0.0036, 0.0036))
 	match _look.get("style", "short"):
 		"bun":
 			_oval(hair.darkened(0.06), Vector3(0.0, 0.158, 0.128), Vector3(0.076, 0.072, 0.062))

@@ -88,6 +88,12 @@ static func _apply_shared_albedos(node: Node) -> void:
 				var material := original.duplicate() as StandardMaterial3D
 				material.albedo_texture = texture
 				material.albedo_color = Color.WHITE
+				var relief := path.trim_suffix(".png")
+				material.normal_enabled = true
+				material.normal_texture = load(relief + "_normal.png")
+				material.normal_scale = 0.5
+				material.roughness_texture = load(relief + "_orm.png")
+				material.roughness_texture_channel = BaseMaterial3D.TEXTURE_CHANNEL_GREEN
 				material.uv1_triplanar = true
 				material.uv1_world_triplanar = false
 				var repeats := 6.0 if texture_id == "black_rubber" else 4.0

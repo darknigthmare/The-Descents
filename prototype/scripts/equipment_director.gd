@@ -1,5 +1,6 @@
 extends RefCounted
 ## Contextual rescue work persists in the existing supplies_used checkpoint ledger.
+const Loadout = preload("res://scripts/loadout.gd")
 const TOOLS: Array[String] = ["fire_axe", "extinguisher", "halligan", "bolt_cutter"]
 const TITLES: Dictionary = {"fire_axe": "Hache de secours", "extinguisher": "Extincteur", "halligan": "Outil Halligan", "bolt_cutter": "Coupe-boulon"}
 const WORKSITES: Dictionary = {
@@ -88,7 +89,7 @@ func prompt(id: String) -> String:
 		return ""
 	var tool: String = str(ACTIONS[id]["tool"])
 	if selected != tool:
-		return "%d  %s · %s" % [TOOLS.find(tool) + 1, TITLES[tool], ACTIONS[id]["title"]]
+		return "%d  %s · %s" % [TOOLS.find(tool) + 1, Loadout.title(tool), ACTIONS[id]["title"]]
 	if active_id == id:
 		return "Maintenir E · %s · %d %%" % [ACTIONS[id]["title"], roundi(float(snapshot()["ratio"]) * 100.0)]
 	return "Maintenir E · %s" % ACTIONS[id]["title"]

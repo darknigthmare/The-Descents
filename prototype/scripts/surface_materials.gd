@@ -1,26 +1,25 @@
 extends RefCounted
 class_name DescentSurfaceMaterials
 
-## Authored albedo PNGs plus small deterministic procedural microdetail maps.
-## The normal/roughness maps are authored approximations, not scanned PBR data.
+## Authored albedo PNGs, with relief, occlusion and roughness read from them.
+## These maps are approximations, not scanned PBR data.
 ## World-space triplanar UVs keep walls, slabs and furniture at metre scale.
 ## Movers get object-space variants so surfaces do not swim as they move.
 
 const ASSET_ROOT: String = "res://assets/materials/v011/"
-const DETAIL_SIZE: int = 128
 const CATALOG: Dictionary = {
-	"salt_concrete": {"repeat_m": 2.0, "roughness": 0.92, "metallic": 0.0, "normal": 0.24, "fallback": Color("697275")},
-	"smoked_oak": {"repeat_m": 1.4, "roughness": 0.73, "metallic": 0.0, "normal": 0.16, "fallback": Color("675449")},
-	"dark_stone": {"repeat_m": 1.8, "roughness": 0.47, "metallic": 0.0, "normal": 0.13, "fallback": Color("3b444a")},
-	"brushed_steel": {"repeat_m": 0.8, "roughness": 0.44, "metallic": 0.78, "normal": 0.09, "fallback": Color("9ba5a8")},
-	"rescue_red_paint": {"repeat_m": 0.8, "roughness": 0.57, "metallic": 0.15, "normal": 0.09, "fallback": Color("a84336")},
-	"black_rubber": {"repeat_m": 0.5, "roughness": 0.88, "metallic": 0.0, "normal": 0.17, "fallback": Color("283034")},
-	"teal_carpet": {"repeat_m": 1.0, "roughness": 0.96, "metallic": 0.0, "normal": 0.27, "fallback": Color("42656c")},
-	"porcelain_tile": {"repeat_m": 1.2, "roughness": 0.34, "metallic": 0.0, "normal": 0.10, "fallback": Color("c0c4bd")},
-	"ivory_terrazzo": {"repeat_m": 2.0, "roughness": 0.64, "metallic": 0.0, "normal": 0.06, "fallback": Color("b9b7a8"), "root": "res://assets/materials/v012/"},
-	"kitchen_sage_tile": {"repeat_m": 2.0, "roughness": 0.88, "metallic": 0.0, "normal": 0.08, "fallback": Color("829187"), "root": "res://assets/materials/v012/"},
-	"linen_wallpaper": {"repeat_m": 1.2, "roughness": 0.94, "metallic": 0.0, "normal": 0.12, "fallback": Color("bcb3a2"), "root": "res://assets/materials/v013/"},
-	"antistatic_floor": {"repeat_m": 1.8, "roughness": 0.78, "metallic": 0.0, "normal": 0.07, "fallback": Color("424f56"), "root": "res://assets/materials/v013/"}
+	"salt_concrete": {"repeat_m": 2.0, "roughness": 0.92, "metallic": 0.0, "normal": 0.55, "fallback": Color("697275")},
+	"smoked_oak": {"repeat_m": 1.4, "roughness": 0.73, "metallic": 0.0, "normal": 0.60, "fallback": Color("675449")},
+	"dark_stone": {"repeat_m": 1.8, "roughness": 0.47, "metallic": 0.0, "normal": 0.50, "fallback": Color("3b444a")},
+	"brushed_steel": {"repeat_m": 0.8, "roughness": 0.44, "metallic": 0.78, "normal": 0.35, "fallback": Color("9ba5a8")},
+	"rescue_red_paint": {"repeat_m": 0.8, "roughness": 0.57, "metallic": 0.15, "normal": 0.35, "fallback": Color("a84336")},
+	"black_rubber": {"repeat_m": 0.5, "roughness": 0.88, "metallic": 0.0, "normal": 0.60, "fallback": Color("283034")},
+	"teal_carpet": {"repeat_m": 1.0, "roughness": 0.96, "metallic": 0.0, "normal": 0.80, "fallback": Color("42656c")},
+	"porcelain_tile": {"repeat_m": 1.2, "roughness": 0.34, "metallic": 0.0, "normal": 0.70, "fallback": Color("c0c4bd")},
+	"ivory_terrazzo": {"repeat_m": 2.0, "roughness": 0.64, "metallic": 0.0, "normal": 0.35, "fallback": Color("b9b7a8"), "root": "res://assets/materials/v012/"},
+	"kitchen_sage_tile": {"repeat_m": 2.0, "roughness": 0.88, "metallic": 0.0, "normal": 0.70, "fallback": Color("829187"), "root": "res://assets/materials/v012/"},
+	"linen_wallpaper": {"repeat_m": 1.2, "roughness": 0.94, "metallic": 0.0, "normal": 0.70, "fallback": Color("bcb3a2"), "root": "res://assets/materials/v013/"},
+	"antistatic_floor": {"repeat_m": 1.8, "roughness": 0.78, "metallic": 0.0, "normal": 0.45, "fallback": Color("424f56"), "root": "res://assets/materials/v013/"}
 }
 
 var _materials: Dictionary = {}
@@ -53,13 +52,18 @@ func get_surface(id: String, tint: Color = Color.WHITE) -> StandardMaterial3D:
 	material.normal_enabled = true
 	material.normal_texture = detail["normal"]
 	material.normal_scale = float(spec["normal"])
-	material.roughness_texture = detail["roughness"]
-	material.roughness_texture_channel = BaseMaterial3D.TEXTURE_CHANNEL_RED
+	material.roughness_texture = detail["orm"]
+	material.roughness_texture_channel = BaseMaterial3D.TEXTURE_CHANNEL_GREEN
+	material.ao_enabled = true
+	material.ao_texture = detail["orm"]
+	material.ao_texture_channel = BaseMaterial3D.TEXTURE_CHANNEL_RED
+	# A little of the hollow survives under a direct lamp.
+	material.ao_light_affect = 0.4
 	material.set_meta("v011_surface", id)
 	material.set_meta("albedo_asset", asset)
 	material.set_meta("asset_loaded", texture != null)
 	material.set_meta("metres_per_repeat", float(spec["repeat_m"]))
-	material.set_meta("microdetail_source", "deterministic procedural approximation")
+	material.set_meta("microdetail_source", "derived from the authored albedo")
 	_materials[key] = material
 	return material
 
@@ -116,40 +120,18 @@ func snapshot() -> Dictionary:
 	for id: String in CATALOG:
 		var path: String = asset_path(id)
 		assets.append({"id": id, "file": path, "loaded": ResourceLoader.exists(path), "repeat_m": CATALOG[id]["repeat_m"]})
-	return {"assets": assets, "albedo_source": "authored PNG assets", "microdetail_source": "deterministic procedural approximation", "projection": "world-space triplanar; local-space for movers"}
+	return {"assets": assets, "albedo_source": "authored PNG assets", "microdetail_source": "derived from the authored albedo", "projection": "world-space triplanar; local-space for movers"}
 
 static func asset_path(id: String) -> String:
 	return str(CATALOG.get(id, {}).get("root", ASSET_ROOT)) + id + ".png"
 
+## Written by tools/build_surface_maps.py beside the albedo. Occlusion is red,
+## roughness green, height blue.
 func _get_detail_maps(id: String) -> Dictionary:
-	if _detail_maps.has(id):
-		return _detail_maps[id]
-	var height: Image = Image.create(DETAIL_SIZE, DETAIL_SIZE, false, Image.FORMAT_RGB8)
-	var roughness: Image = Image.create(DETAIL_SIZE, DETAIL_SIZE, false, Image.FORMAT_RGB8)
-	# Integer-frequency waves are periodic across each edge, preventing a
-	# generated seam. They only add restrained relief to the authored colour.
-	for y in range(DETAIL_SIZE):
-		for x in range(DETAIL_SIZE):
-			var u: float = TAU * float(x) / float(DETAIL_SIZE)
-			var v: float = TAU * float(y) / float(DETAIL_SIZE)
-			var relief: float = 0.5 + 0.10 * sin(u * 17.0 + sin(v * 9.0)) + 0.08 * sin(v * 23.0 + u * 11.0)
-			if id == "smoked_oak":
-				relief = 0.5 + 0.14 * sin(u * 25.0 + 0.8 * sin(v * 2.0)) + 0.03 * sin(v * 11.0)
-			elif id == "brushed_steel":
-				relief = 0.5 + 0.06 * sin(u * 51.0) + 0.025 * sin(u * 29.0 + v * 2.0)
-			elif id == "teal_carpet":
-				relief = 0.5 + 0.12 * sin(u * 39.0) * sin(v * 37.0)
-			elif id == "porcelain_tile":
-				relief = 0.5 + 0.025 * sin(u * 21.0 + v * 13.0)
-			height.set_pixel(x, y, Color(relief, relief, relief))
-			var rough: float = 0.88 + 0.10 * relief
-			roughness.set_pixel(x, y, Color(rough, rough, rough))
-	height.bump_map_to_normal_map(0.8)
-	height.generate_mipmaps(true)
-	roughness.generate_mipmaps()
-	var result: Dictionary = {"normal": ImageTexture.create_from_image(height), "roughness": ImageTexture.create_from_image(roughness)}
-	_detail_maps[id] = result
-	return result
+	if not _detail_maps.has(id):
+		var base := asset_path(id).trim_suffix(".png")
+		_detail_maps[id] = {"normal": load(base + "_normal.png"), "orm": load(base + "_orm.png")}
+	return _detail_maps[id]
 
 static func _plain_fallback(tint: Color) -> StandardMaterial3D:
 	var material: StandardMaterial3D = StandardMaterial3D.new()

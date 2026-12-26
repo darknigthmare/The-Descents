@@ -8,6 +8,8 @@ const SOUNDS := {
 	"draw": preload("res://assets/audio/gestes/sortie.ogg"), "torch": preload("res://assets/audio/gestes/torche.ogg")}
 const LEVELS := {"fire_axe": -7.0, "halligan": -10.0, "bolt_cutter": -9.0, "draw": -21.0, "torch": -20.0}
 const JET := -14.0
+const Loadout = preload("res://scripts/loadout.gd")
+const Surfaces = preload("res://scripts/surface_materials.gd")
 const Assets = preload("res://scripts/rescue_asset_catalog.gd")
 const MODEL := preload("res://content/descente/formes/mains.glb")
 ## The hands keep their size whatever field of view the player chose.
@@ -57,6 +59,9 @@ var _torch := Node3D.new()
 var _fists: Array[Node3D] = []
 var _open: Node3D
 var _tool := ""
+## Its place in the hand: HELD, less what an alternative tool changes.
+var _spec := {}
+var _worn := Loadout.revision
 var _next := ""
 var _work := {}
 var _raise := 0.0
@@ -136,14 +141,31 @@ static func glove(side: float) -> Node3D:
 		part.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		part.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
 		part.layers = 4
-		var skin := StandardMaterial3D.new()
-		skin.vertex_color_use_as_albedo = true
-		skin.roughness = 0.82
-		part.material_override = skin
+		part.material_override = _cloth()
 	hand.scale.x = side
 	hand.get_node("Arm").position = WRIST
 	curl(hand, [1.0, 1.0, 1.0, 1.0], 1.0)
 	return hand
+
+static func _cloth() -> Material:
+	var chosen := Loadout.gloves()
+	if chosen:
+		return chosen
+	var skin := StandardMaterial3D.new()
+	skin.vertex_color_use_as_albedo = true
+	skin.roughness = 0.82
+	Surfaces.add_grain(skin, false)
+	skin.uv1_scale = Vector3.ONE / 0.045
+	skin.normal_scale = 0.5
+	return skin
+
+## Another tool, finish or pair of gloves was picked in the locker.
+func _change() -> void:
+	_worn = Loadout.revision
+	for hand: Node3D in [_fists[0], _fists[1], _open]:
+		for part: MeshInstance3D in hand.find_children("*", "MeshInstance3D", true, false):
+			part.material_override = _skin(_cloth())
+	_take(_tool)
 
 ## Bends the fingers of a glove, index first, then the thumb: 0 straight, 1 closed.
 static func curl(hand: Node3D, fingers: Array[float], thumb: float) -> void:
@@ -199,6 +221,8 @@ func thrust() -> void:
 	if LEVELS.has(_tool): _sound(_tool)
 
 func _process(delta: float) -> void:
+	if _worn != Loadout.revision:
+		_change()
 	if delta <= 0.0 or not is_inside_tree():
 		return
 	_clock += delta
@@ -250,7 +274,7 @@ func _pose(delta: float) -> void:
 	_both = move_toward(_both, 1.0 if working else 0.0, delta * 6.0)
 	_thrust = move_toward(_thrust, 0.0, delta * 3.2)
 	if not _tool.is_empty():
-		var spec: Dictionary = HELD[_tool]
+		var spec := _spec
 		var rest := Transform3D(Basis.from_euler(spec.lean * RADIANS), spec.at)
 		var act := _gesture(working)
 		var shove := sin(_thrust * PI) * (0.4 if reduced else 1.0)
@@ -271,9 +295,9 @@ func _pose(delta: float) -> void:
 	var second: bool = _both > 0.5 and not _tool.is_empty()
 	_torch.visible = not second
 	if second:
-		var hold_at := right.transform * Transform3D(Basis.IDENTITY, Vector3(0.0, HELD[_tool].second, 0.0))
+		var hold_at := right.transform * Transform3D(Basis.IDENTITY, Vector3(0.0, _spec.second, 0.0))
 		left.transform = Transform3D(Basis.IDENTITY, Vector3(-0.12, -0.34, 0.10) * (1.0 - _ease(_both * 2.0 - 1.0))) * hold_at
-		_fists[1].transform = _in_hand(-1.0, HELD[_tool].palm, HELD[_tool].close)
+		_fists[1].transform = _in_hand(-1.0, _spec.palm, _spec.close)
 	else:
 		var away := maxf(_ease(_both * 2.0), 1.0 - _ease(_torch_up))
 		var sprint := _run * calm
@@ -299,7 +323,7 @@ func _close(delta: float, working: bool, second: bool) -> void:
 	_squeeze = move_toward(_squeeze, 0.0, delta * 4.0)
 	_click = maxf(0.0, _click - delta)
 	var alive := 0.0 if reduced else 1.0
-	var close: float = HELD[_tool].close if not _tool.is_empty() else 1.0
+	var close: float = _spec.close if not _tool.is_empty() else 1.0
 	var grip := lerpf(0.55, close, _ease(_raise * 2.0 - 0.9)) + _squeeze * 0.05
 	var index := grip
 	if working and _tool == "fire_axe":
@@ -385,14 +409,17 @@ func _take(id: String) -> void:
 		old.free()
 	if id.is_empty():
 		return
-	var model := Assets.instantiate(id)
+	var model := Loadout.instantiate(id)
 	if model == null:
 		return
 	_sound("draw")
-	var spec: Dictionary = HELD[id]
+	var other := Loadout.tool(id)
+	_spec = HELD[id].merged(other, true)
+	var spec := _spec
+	var offset := Vector3.ZERO if other.has("model") else Assets.grip_offset(id) * Vector3(1, 0, 1)
 	var around := Basis(Vector3.UP, spec.spin * RADIANS)
 	_item.add_child(model)
-	model.transform = Transform3D(around, -(around * (spec.grip + (Vector3(Assets.grip_offset(id).x, 0, Assets.grip_offset(id).z) if spec.grip.x == 0.0 else Vector3.ZERO))))
+	model.transform = Transform3D(around, -(around * (spec.grip + (offset if spec.grip.x == 0.0 else Vector3.ZERO))))
 	_fists[0].transform = _in_hand(1.0, spec.palm, spec.close)
 	_dress(_item)
 
@@ -418,6 +445,10 @@ func _dress(node: Node) -> void:
 		_dress(child)
 
 func _skin(from: Material) -> Material:
+	if from is ShaderMaterial and from.shader == Loadout.FINISH:
+		from.set_shader_parameter("lens", VIEW_FOV)
+		from.set_shader_parameter("nearer", NEARER)
+		from.set_shader_parameter("pace", 0.0 if reduced else 1.0)
 	if not from is BaseMaterial3D:
 		return from
 	if not _skins.has(from):

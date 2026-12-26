@@ -10,6 +10,8 @@ varying vec3 axis;
 void vertex() {
 	chart = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	axis = abs(normalize(MODEL_NORMAL_MATRIX * NORMAL));
+	// Clear of the surface it stains, or the two fight in stripes at a distance.
+	VERTEX += NORMAL * 0.0025;
 }
 
 void fragment() {
@@ -50,4 +52,8 @@ void fragment() {
 	}
 	ALBEDO = mix(vec3(0.008, 0.015, 0.017), vec3(0.085, 0.039, 0.019), rust);
 	ALPHA = clamp(0.06 + dark * 0.76, 0.0, 0.82);
+	if (OUTPUT_IS_SRGB) {
+		// Blended after encoding there: the same veil lets as much light through.
+		ALPHA = 1.0 - pow(1.0 - ALPHA, 1.0 / 2.2);
+	}
 }

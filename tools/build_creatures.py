@@ -543,8 +543,69 @@ def hands():
     write("mains", [hand, ("Arm", np.zeros(3), arm, paint(sleeve, tones, arm[0], arm[1], .22))], bones)
 
 
+def arms():
+    """Other tools for the same four jobs. A node is one material, named after it
+    (scripts/loadout.gd); the handle stands on Y as in rescue_asset_catalog.gd."""
+    global OUT
+    keep, OUT = OUT, OUT.parents[2] / "assets/models/outils"
+    P, A, C, B, L = "Peinture", "Acier", "Caoutchouc", "Bois", "Laiton"
+
+    def tool(name, step=.0032, k=.004, **parts):
+        nodes = []
+        for title, add in parts.items():
+            m = lighten(mesh(add, step, k), .16)
+            nodes.append((title, np.zeros(3), m, np.ones((len(m[0]), 3))))
+        write(name, nodes)
+
+    def rings(ys, r, t=.0035, x=0.0):
+        return [ring((x, y, 0), r, t, (0, 1, 0)) for y in ys]
+    grip = lambda a, b, r: [cap((0, a, 0), (0, b, 0), r, r, 0, (1, 1, .84))] + rings(np.arange(a + .015, b, .022), r * .93, .0032)
+    # Sledge: a square head with worn faces on a glass-fibre handle.
+    tool("masse", **{P: [cap((0, .30, 0), (0, .74, 0), .0165, .0175, 0, (1, 1, .82)), box((0, .765, 0), (.050, .050, .048), .008)],
+                     A: [box((0, .800, 0), (.128, .062, .062), .010), box((-.070, .800, 0), (.020, .054, .054), .008), box((.070, .800, 0), (.020, .054, .054), .008), drum((0, .828, 0), .016, .012, .012, edge=.003)],
+                     C: grip(.02, .32, .0190) + [cap((0, .012, 0), (0, .020, 0), .024, .021)]})
+    # Pick mattock: a drawn point, a flat adze, an ash handle that flares at the eye.
+    arc = lambda x: .800 - 1.55 * x * x
+    pick = [cap((x, arc(x), 0), (x + .02, arc(x + .02), 0), .0155 - .056 * (x - .02), .0155 - .056 * x, 0, (1, 1, .9)) for x in np.arange(.02, .215, .02)]
+    adze = [box((-x, arc(x) - .001, 0), (.030, .020 - .055 * x, .026 + .27 * x), .003, 0, 0, 3.1 * x) for x in np.arange(.03, .185, .018)]
+    tool("pioche", k=.009, **{A: pick + adze + [box((0, .795, 0), (.062, .058, .046), .010)],
+                      B: [cap((0, .02, 0), (0, .55, 0), .0165, .0160, 0, (1, 1, .80)), cap((0, .55, 0), (0, .83, 0), .0160, .0205, 0, (1, 1, .84)), cap((0, .012, 0), (0, .03, 0), .022, .018)],
+                      P: [ring((0, .752, 0), .0215, .007, (0, 1, 0)), ring((0, .700, 0), .0185, .0045, (0, 1, 0)), ring((0, .30, 0), .0170, .0040, (0, 1, 0)), ring((0, .315, 0), .0170, .0040, (0, 1, 0))]})
+    # Crowbar: hexagonal bar, swan neck, split claw.
+    neck = [(-.062 * (1 - np.cos(a)), .735 + .062 * np.sin(a), 0) for a in np.linspace(0, 3.0, 13)]
+    claw = [cap((-.124, .728, z * .5), (-.150, .678, z * 1.5), .0085, .0035) for z in (-.009, .009)]
+    tool("pied_de_biche", **{A: [cap(a, b, .0125, .0125 if i < 11 else .010) for i, (a, b) in enumerate(zip(neck, neck[1:]))] + claw + [cap((0, .66, 0), (0, .74, 0), .0125), cap((0, .10, 0), (0, .05, 0), .0125, .012), box((0, .028, 0), (.034, .058, .010), .003)],
+                             P: [cap((0, .10, 0), (0, .67, 0), .0145, .0145, 0)], C: grip(.24, .46, .0170)})
+    # Wrecking bar: long, one chisel, one rolling heel, a striking collar.
+    tool("barre_mine", **{A: [cap((0, .03, 0), (0, .60, 0), .0140), cap((0, .60, 0), (0, .88, 0), .0150, .0165), box((0, .915, 0), (.052, .075, .018), .004), box((0, .958, 0), (.062, .026, .008), .003), cap((.018, .846, 0), (.052, .862, 0), .014, .018), drum((0, .010, 0), .017, .035, .022, edge=.004)],
+                          P: [drum((0, .640, 0), .026, .030, edge=.006), cap((0, .665, 0), (0, .80, 0), .0185, .0185)] + rings((.10, .12), .015, .004),
+                          C: grip(.22, .52, .0185)})
+    # Carbon dioxide: slim steel bottle and its black horn.
+    tool("co2", **{P: [drum((0, .010, 0), .062, .420, edge=.03), drum((0, .40, 0), .058, .065, .024, edge=.012)],
+                   A: [drum((0, .455, 0), .019, .055, edge=.004), box((.0, .500, 0), (.050, .030, .034), .006), cap((-.052, .530, 0), (.056, .550, 0), .0075), cap((-.056, .572, 0), (.050, .568, 0), .0070), cap((.034, .500, 0), (.048, .560, 0), .007)],
+                   C: [cap((0, .495, -.020), (0, .485, -.072), .010), cap((0, .485, -.072), (0, .40, -.092), .0095), cap((0, .40, -.092), (0, .33, -.092), .013, .017), cap((0, .33, -.092), (0, .17, -.094), .017, .036), drum((0, .004, 0), .064, .020, edge=.005), cap((-.050, .572, 0), (.044, .569, 0), .0095)],
+                   L: [ring((0, .468, 0), .021, .004, (0, 1, 0)), drum((.026, .492, -.016), .007, .018, edge=.002)]})
+    # Water mist: wide pale bottle, gauge, short lance clipped to its side.
+    tool("brouillard", **{P: [drum((0, .012, 0), .082, .400, edge=.045), box((0, .23, -.079), (.090, .130, .010), .004)],
+                          A: [drum((0, .40, 0), .024, .075, edge=.004), box((0, .492, 0), (.054, .036, .038), .008), cap((-.052, .528, 0), (.058, .548, 0), .0075), cap((-.056, .572, 0), (.050, .568, 0), .0070), cap((.036, .495, 0), (.050, .558, 0), .007), cap((.098, .15, -.012), (.098, .37, -.012), .0085), drum((.098, .110, -.012), .015, .045, .010, edge=.003)],
+                          C: [cap((.022, .485, 0), (.070, .470, -.006), .0085), cap((.070, .470, -.006), (.098, .430, -.012), .0085), cap((.098, .430, -.012), (.098, .34, -.012), .0095, .012), drum((0, .004, 0), .084, .026, edge=.008), cap((-.050, .572, 0), (.044, .569, 0), .0095)],
+                          L: [ring((0, .492, -.022), .016, .0045, (0, 0, 1)), cap((0, .492, -.016), (0, .492, -.024), .015, .015, 0, (1, 1, .4))]})
+    # Hydraulic shears: two hooked blades, a pinned yoke, a battery at the heel.
+    jaw = lambda s: [cap((s * .018, .455, 0), (s * .062, .515, 0), .020, .017, 0, (1, 1, .55)), cap((s * .062, .515, 0), (s * .060, .575, 0), .017, .012, 0, (1, 1, .5)), cap((s * .060, .575, 0), (s * .016, .628, 0), .012, .005, 0, (1, 1, .5))]
+    tool("cisaille", **{A: jaw(-1) + jaw(1) + [cap((0, .455, -.030), (0, .455, .030), .015), drum((0, .335, 0), .020, .100, edge=.004), box((0, .425, 0), (.060, .055, .044), .008)],
+                        P: [drum((0, .235, 0), .036, .120, edge=.010), drum((0, .345, 0), .031, .040, .025, edge=.006), box((0, .046, .010), (.078, .072, .096), .010)],
+                        C: grip(.085, .235, .0195) + [ring((.0, .290, 0), .037, .004, (0, 1, 0)), ring((.0, .310, 0), .037, .004, (0, 1, 0)), box((.0, .195, -.024), (.014, .040, .016), .005), box((0, .008, .010), (.082, .012, .100), .005)]})
+    # Cut-off saw: a guarded disc on a gearbox, a long body to hold it by.
+    disc = [drum((0, 0, 0), .064, .003, edge=.0008)]
+    turned = [(lambda p, f=disc[0][0]: f(np.stack([p[:, 0], p[:, 2] + .040, p[:, 1] - .525], 1)), 0, np.array((-.068, .455, -.046)), np.array((.068, .595, -.032)))]
+    tool("disqueuse", step=.0026, k=.003, **{A: turned + [cap((0, .525, -.048), (0, .525, .0), .010), box((0, .505, .004), (.052, .070, .050), .010)],
+                           P: [drum((0, .225, 0), .031, .250, .029, edge=.008), box((0, .046, .012), (.072, .070, .100), .010)] + [ring((0, .525, -.040), .066, .008, (0, 0, 1))],
+                           C: grip(.085, .235, .0200) + [cap((.026, .470, 0), (.105, .485, 0), .012, .014), box((0, .195, -.025), (.015, .050, .016), .005), box((0, .008, .012), (.076, .012, .104), .005)] + [ring((0, y, 0), .031, .003, (0, 1, 0)) for y in (.34, .355, .37, .385)]})
+    OUT = keep
+
+
 if __name__ == "__main__":
     # Names on the command line limit the work to those families.
-    for make in (drowned, bearer, watcher, digger, penitent, blower, guardian, choir, scenery, furniture, mountain, hands):
+    for make in (drowned, bearer, watcher, digger, penitent, blower, guardian, choir, scenery, furniture, mountain, hands, arms):
         if len(sys.argv) < 2 or make.__name__ in sys.argv[1:]:
             make()

@@ -3,39 +3,41 @@ extends RefCounted
 ## character pivots. Faces, toes, radios and chest straps point towards -Z.
 const GRAPHITE := Color("17222e")
 const RUBBER := Color("10171e")
-const NAVY := Color("28394b")
+const CLOTH := 0.5
+const NAVY := Color("28394b80")
 const STEEL := Color("9facb3")
 const TAPE := Color("f5ed9b")
 const SHELL := Color("e6e5d6")
-const SKIN := Color("bd8c70")
+const SKIN := Color("bd8c7000")
 const SALVAGE := Color("d95629")
 const SIDES := [-1.0,1.0]
 const STEPS := 16
 const HEAD := Vector3(0,1.555,-0.008)
 const NECK := Vector3(0,1.57,0.02)
 
-var _bare := SKIN
+var _bare := Color(SKIN, 0.0)
 var _cube := BoxMesh.new().get_mesh_arrays()
 var _round: Array
 var _vertices := PackedVector3Array()
 var _normals := PackedVector3Array()
 var _colors := PackedColorArray()
 var _indices := PackedInt32Array()
-var _fabric := StandardMaterial3D.new()
+static var _fabric: ShaderMaterial
 
 func _init() -> void:
 	var sphere := SphereMesh.new()
 	sphere.radial_segments = 18
 	sphere.rings = 9
 	_round = sphere.get_mesh_arrays()
-	_fabric.vertex_color_use_as_albedo = true
-	_fabric.vertex_color_is_srgb = true
-	_fabric.roughness = 0.67
-	preload("res://scripts/surface_materials.gd").add_grain(_fabric, false)
+	if _fabric == null:
+		_fabric = ShaderMaterial.new()
+		_fabric.shader = preload("res://shaders/clothing.gdshader")
 
 # One palette per outfit. No material or mesh allocations while animating.
 func build(cloth: Color, crew: bool, person := "") -> Dictionary:
-	_bare = Color(preload("res://scripts/figure_head.gd").LOOKS.get(person, {}).get("skin", "c1926f"))
+	# Vertex alpha tells the shader what folds: see clothing.gdshader.
+	cloth.a = CLOTH
+	_bare = Color(Color(preload("res://scripts/figure_head.gd").LOOKS.get(person, {}).get("skin", "c1926f")), 0.0)
 	_body(cloth,crew)
 	if crew:
 		_visor_face()
@@ -81,6 +83,13 @@ func _body(cloth: Color, crew: bool) -> void:
 		_box(cloth.darkened(0.14),Vector3(0.115,1.294,-0.166),Vector3(0.081,0.086,0.014))
 		_box(cloth.darkened(0.26),Vector3(0.115,1.330,-0.169),Vector3(0.083,0.022,0.010))
 
+static var _shared_skin: ShaderMaterial
+static func _skin() -> ShaderMaterial:
+	if _shared_skin == null:
+		_shared_skin = ShaderMaterial.new()
+		_shared_skin.shader = preload("res://shaders/skin.gdshader")
+	return _shared_skin
+
 # Bare heads have their own surface: skin and hair are smoother than cloth.
 func _skin_mesh(head: RefCounted) -> ArrayMesh:
 	var data := []
@@ -91,12 +100,7 @@ func _skin_mesh(head: RefCounted) -> ArrayMesh:
 	data[Mesh.ARRAY_INDEX] = head.indices
 	var mesh := ArrayMesh.new()
 	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, data)
-	var skin := StandardMaterial3D.new()
-	skin.vertex_color_use_as_albedo = true
-	skin.vertex_color_is_srgb = true
-	skin.roughness = 0.52
-	skin.metallic_specular = 0.38
-	mesh.surface_set_material(0, skin)
+	mesh.surface_set_material(0, _skin())
 	return mesh
 
 # The visor hides everything above the cheeks.
