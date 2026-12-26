@@ -1011,14 +1011,18 @@ func _build_roof_reception(roof: Node3D) -> void:
 					_box(reception, Vector3(wheel_x, 0.30, wheel_z), Vector3(0.045, 0.48, 0.045), materials["metal"])
 					var wheel: MeshInstance3D = _cylinder(reception, Vector3(wheel_x, 0.13, wheel_z), 0.12, 0.06, materials["black_metal"])
 					wheel.rotation.z = PI / 2
-			_box(reception, Vector3(0, 0.9, -0.16), Vector3(0.69, 0.13, 1.12), materials["white"])
+			patient.sling.show()
 		else:
 			var patient: Node3D = _human(reception, Vector3.ZERO, materials["blue"] if index == 1 else materials["cream"], false, "samuel" if index == 1 else "nora")
 			patient.name = "Patient"
 			if index == 2:
-				patient.scale.y = 0.78
+				# Nora sits on a folding cot, hands on her knees.
+				patient.position.y = 0.50 - patient.get_node("LeftLeg").position.y
+				patient.knees = PI * 0.5
+				for side: String in ["Left", "Right"]:
+					patient.get_node(side + "Leg").rotation.x = PI * 0.5
+					patient.get_node(side + "Arm").rotation.x = 0.62
 				_box(reception, Vector3(0, 0.34, 0.09), Vector3(0.85, 0.12, 0.7), materials["green"])
-			_box(reception, Vector3(0, 0.88 if index == 1 else 0.68, 0.02), Vector3(0.78, 0.78, 0.43), materials["yellow"] if index == 1 else materials["white"])
 		_label(reception, Vector3(0, 2.42, 0), "%s\nÀ L’ABRI" % str(record[1]), 25, Color("a8e9d7"), 0.007)
 		roof_rescued_people[str(record[0])] = reception
 	roof_medical_sign = _label(roof_medical_group, Vector3(8, 45.5, -9.6), "MÉDICAL\n0 SUR 3 À L’ABRI", 37, Color("a8e9d7"), 0.010)

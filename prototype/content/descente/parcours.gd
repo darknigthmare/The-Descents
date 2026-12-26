@@ -156,7 +156,8 @@ func _dress(mark: String) -> void:
 		var person: Node3D = Geometry.human(architecture, node, Vector3.ZERO, cloth, false, point.look)
 		person.scale = Vector3.ONE * float(point.get("size", 1.0))
 		if point.get("pose", "") == "assis":
-			person.position.y = -0.42
+			person.position.y = 0.52 - person.get_node("LeftLeg").position.y
+			person.knees = PI * 0.5
 			for limb: String in ["LeftLeg", "RightLeg"]:
 				person.get_node(limb).rotation.x = PI * 0.5
 			_piece(node, Vector3(0, 0.22, 0.05), Vector3(0.6, 0.44, 0.5), "bois")

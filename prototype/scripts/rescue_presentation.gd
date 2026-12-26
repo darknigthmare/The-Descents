@@ -62,21 +62,16 @@ func _build_carry() -> void:
 	# presentation meshes only; the existing carrying speed stays authoritative.
 	var across := Vector3(0.90, 0.34, 0.10).normalized()
 	var chest := (Vector3(0.0, 0.92, 0.40) - across * across.dot(Vector3(0.0, 0.92, 0.40))).normalized()
-	for record: Array in [["survivor_30", "cream"], ["survivor_28", "blue"], ["survivor_26", "cream"]]:
-		var figure: Node3D = Geometry.human(world, carry_rig, Vector3.ZERO, world.materials[record[1]], false)
+	for record: Array in [["survivor_30", "cream", "ana"], ["survivor_28", "blue", "samuel"], ["survivor_26", "cream", "nora"]]:
+		var figure: Node3D = Geometry.human(world, carry_rig, Vector3.ZERO, world.materials[record[1]], false, record[2])
+		figure.get_node("Body/Head").set_process(false)
 		figure.name = "Carried_" + str(record[0])
 		figure.transform = Transform3D(Basis(across.cross(-chest), across, -chest).scaled(Vector3.ONE * 0.78), Vector3(-0.70, -0.90, -0.80))
 		for side: String in ["Left", "Right"]:
 			figure.get_node(side + "Leg").rotation.x = 0.22
 			# Forearms rest on the belly, over the sling.
 			figure.get_node(side + "Arm").rotation = Vector3(-0.62, 0.0, 0.42 if side == "Left" else -0.42)
-		# Sling and crossed restraints move with the casualty.
-		world._box(figure, Vector3(0, 0.99, -0.20), Vector3(0.53, 0.52, 0.045), world.materials["orange"])
-		var restraint: MeshInstance3D = world._box(figure, Vector3(0, 1.06, -0.235), Vector3(0.06, 0.62, 0.022), world.materials["yellow"])
-		restraint.rotation.z = 0.51
-		restraint = world._box(figure, Vector3(0, 1.06, -0.25), Vector3(0.06, 0.62, 0.022), world.materials["yellow"])
-		restraint.rotation.z = -0.51
-		world._box(figure, Vector3(0, 1.01, -0.28), Vector3(0.12, 0.11, 0.045), world.materials["metal"])
+		figure.sling.show()
 		figure.hide()
 		carry_people[record[0]] = figure
 	# Alex's own gloves close on the two handles of the sling.

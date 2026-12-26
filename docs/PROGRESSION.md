@@ -2,7 +2,7 @@
 
 Référence des bilans. Chaque ligne compte ce qui est jouable face à ce que la bible et le catalogue prévoient. Mettre à jour les chiffres dans la même livraison que le contenu, et noter la date.
 
-Relevé du 26 décembre 2026. L’écart se mesure depuis la cinquième livraison du 23 décembre.
+Relevé du 26 décembre 2026. L’écart se mesure depuis la première livraison du 26 décembre.
 
 | Indicateur | Fait | Prévu | Part | Écart | Source du total |
 | --- | ---: | ---: | ---: | ---: | --- |
@@ -17,11 +17,12 @@ Relevé du 26 décembre 2026. L’écart se mesure depuis la cinquième livraiso
 | Outils et corde avec leur propre son | 5 | 5 | 100 % | 0 | [Mains et outils](MAINS_ET_OUTILS.md) |
 | Étages A30 à A15 traversés par script avec les vraies commandes | 16 | 16 | 100 % | 0 | [Six parcours](MAINS_ET_OUTILS.md) enchaînés par points de sauvegarde. Aucun parcours sous le 15 |
 | Personnes escortées de A24 à A17 qui réagissent en chemin | 8 | 8 | 100 % | 0 | [Effondrements et détours](EFFONDREMENTS_ET_DETOURS.md). Léa parle pour Idris |
-| Outils alternatifs, deux par emplacement | 8 | 8 | 100 % | +8 | [Mains et outils](MAINS_ET_OUTILS.md). Total fixé dans cette livraison |
-| Finitions spéciales d’outils et paires de gants spéciales | 20 | 20 | 100 % | +20 | 12 finitions et 8 paires. Même document |
-| Surfaces avec normales, occlusion et rugosité | 12 | 12 | 100 % | +12 | [Rendu](RENDU.md). Cartes déduites des couleurs |
+| Outils alternatifs, deux par emplacement | 8 | 8 | 100 % | 0 | [Mains et outils](MAINS_ET_OUTILS.md). Total fixé dans cette livraison |
+| Finitions spéciales d’outils et paires de gants spéciales | 20 | 20 | 100 % | 0 | 12 finitions et 8 paires. Même document |
+| Surfaces avec normales, occlusion et rugosité | 12 | 12 | 100 % | 0 | [Rendu](RENDU.md). Cartes déduites des couleurs |
+| Personnages humains réalistes, sur squelette | 26 | 26 | 100 % | +26 | [Personnages](PERSONNAGES.md) : 18 personnes nommées, 4 secouristes, 4 anonymes |
 | Campagne jouée à la main du toit à une fin | 0 | 1 | 0 % | 0 | Aucune partie humaine complète n’a encore été rapportée |
 
-Sans total prévu, campagne de Nacre : 20 personnes ou groupes à secourir, 28 preuves dans la descente, 14 barricades, 5 puits encombrés et 4 boyaux qui s’effondrent dans les étages hauts (inchangés). Mountain Hole ajoute 7 personnes, 6 preuves et 3 fins, comptées à part. 93 suites de tests (+1) et 20 299 contrôles (+459), plus 486 contrôles sur le pack exporté (+42). Pack Web : 55,1 Mo (+4,5).
+Sans total prévu, campagne de Nacre : 20 personnes ou groupes à secourir, 28 preuves dans la descente, 14 barricades, 5 puits encombrés et 4 boyaux qui s’effondrent dans les étages hauts (inchangés). Mountain Hole ajoute 7 personnes, 6 preuves et 3 fins, comptées à part. 93 suites de tests (0) et 20 475 contrôles (+176), plus 514 contrôles sur le pack exporté (+28). Pack Web : 93,2 Mo (+38,1), pour une limite de 100 Mo par fichier.
 
 Ces parts mesurent la présence du contenu, pas sa finition : décors, personnages et réglages restent ceux d’un prototype. Aucun pourcentage global n’est calculé, car ces lignes n’ont pas le même poids.

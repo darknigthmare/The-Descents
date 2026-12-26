@@ -128,7 +128,7 @@ En mouvements réduits, la caméra reste fixe devant les façades jusqu’à 14 
 
 ### Visages
 
-Les personnes nommées ont chacune un visage modelé (`figure_head.gd`). En jeu, elles suivent Alex du regard à moins de 7 m et clignent des yeux (`figure_gaze.gd`) ; les caméras de cinéma sont ignorées. Il n’y a pas d’animation des lèvres.
+Les personnes nommées ont chacune un visage sculpté et une peau photographiée ([Personnages](PERSONNAGES.md)). En jeu, elles suivent Alex du regard à moins de 7 m et clignent des yeux (`figure_gaze.gd`) ; les caméras de cinéma sont ignorées. Il n’y a pas d’animation des lèvres.
 
 ### Dépose et déplacements de la version 0.5
 

@@ -1,7 +1,8 @@
 extends SceneTree
-## Named faces: valid geometry, distinct people, gaze limited to the player.
-const Heads = preload("res://scripts/figure_head.gd")
-const Figures = preload("res://scripts/figure_mesh.gd")
+## People: sound skinned bodies, distinct faces, joints that follow the pivots,
+## gaze limited to the player.
+const Person = preload("res://scripts/person.gd")
+const People = preload("res://scripts/people_tones.gd").PEOPLE
 const Presentation = preload("res://scripts/presentation_geometry.gd")
 const Gaze = preload("res://scripts/figure_gaze.gd")
 var checks := 0
@@ -12,20 +13,26 @@ func _initialize() -> void:
 
 func _run() -> void:
 	var seen := {}
-	for id: String in Heads.LOOKS:
-		var parts: Dictionary = Figures.new().build(Color.GRAY, false, id)
-		var head: ArrayMesh = parts.Head
-		var data := head.surface_get_arrays(0)
-		var sound := true
-		for i in data[Mesh.ARRAY_VERTEX].size():
-			sound = sound and data[Mesh.ARRAY_VERTEX][i].is_finite() and is_equal_approx(data[Mesh.ARRAY_NORMAL][i].length(), 1.0)
-		_check(sound, "Géométrie invalide pour « %s »." % id)
-		_check(head.get_aabb().size.y < 0.42 and head.get_aabb().size.x < 0.24, "Tête hors d’échelle pour « %s » : %s." % [id, head.get_aabb().size])
-		_check(parts.Lids.surface_get_array_index_len(0) > 0, "Paupières absentes.")
-		var mark := hash([data[Mesh.ARRAY_VERTEX], data[Mesh.ARRAY_COLOR]])
-		_check(not seen.has(mark), "Deux personnes ont le même visage : %s." % id)
-		seen[mark] = true
-	_check(not Figures.new().build(Color.GRAY, true).has("Head"), "Le casque reçoit une seconde tête.")
+	for id: String in People:
+		var body := Person.new()
+		root.add_child(body)
+		body.build(id, Color.GRAY, false)
+		var tall := 0.0
+		var floor_at := 1.0
+		for mesh: MeshInstance3D in body.find_children("*", "MeshInstance3D", true, false):
+			tall = maxf(tall, mesh.mesh.get_aabb().end.y)
+			floor_at = minf(floor_at, mesh.mesh.get_aabb().position.y)
+			for i in mesh.mesh.get_surface_count():
+				var data: Array = mesh.mesh.surface_get_arrays(i)
+				_check(data[Mesh.ARRAY_WEIGHTS] != null and mesh.get_surface_override_material(i) != null, "Surface sans os ou sans matière chez « %s »." % id)
+				if mesh.mesh.surface_get_material(i).resource_name.begins_with("peau_"):
+					var mark := hash(data[Mesh.ARRAY_VERTEX])
+					_check(not seen.has(mark), "Deux personnes ont le même visage : %s." % id)
+					seen[mark] = true
+		_check(tall > 1.5 and tall < 2.0 and absf(floor_at) < 0.005, "« %s » : taille %.2f, sol %.3f." % [id, tall, floor_at])
+		body.free()
+	for id: String in Person.CREW + Person.STRANGERS:
+		_check(People.has(id), "Modèle absent : %s." % id)
 	var world := Node3D.new()
 	root.add_child(world)
 	var figure: Node3D = Presentation.human(world, world, Vector3.ZERO, StandardMaterial3D.new(), false, "ana")
@@ -49,23 +56,37 @@ func _run() -> void:
 		camera.position = far
 		_look(head, 160)
 		_check(head.rotation.length() < 0.01, "La tête ne revient pas au repos.")
+	# Whoever animates a figure turns plain pivots; the skeleton must answer.
+	figure.get_node("LeftLeg").rotation.x = PI * 0.5
+	figure.get_node("RightArm").rotation.x = PI * 0.5
+	figure.knees = PI * 0.5
+	figure._pose()
+	var hip := _joint(figure, "thigh_l")
+	var knee := _joint(figure, "calf_l")
+	var ankle := _joint(figure, "foot_l")
+	_check(knee.z < hip.z - 0.3 and absf(knee.y - hip.y) < 0.08, "La cuisse ne suit pas son pivot : %s → %s." % [hip, knee])
+	_check(ankle.y < knee.y - 0.3 and absf(ankle.z - knee.z) < 0.08, "Le genou ne plie pas : %s → %s." % [knee, ankle])
+	_check(_joint(figure, "hand_r").z < _joint(figure, "upperarm_r").z - 0.35, "Le bras ne se tend pas vers l’avant.")
 	var blinks := 0
 	var shut := false
 	for i in 444:
 		head._process(1.0 / 60.0)
-		if head.lids.visible and not shut:
+		if head.shut and not shut:
 			blinks += 1
-		shut = head.lids.visible
+		shut = head.shut
 	_check(blinks == 2, "Clignements attendus : 2, obtenus : %d." % blinks)
 	world.free()
 	if failures.is_empty():
-		print("PASS figure heads: %d checks; thirteen distinct faces, player-only gaze, neck limits and blinks." % checks)
+		print("PASS figure heads: %d checks; %d distinct people, bones on their pivots, player-only gaze, neck limits and blinks." % [checks, People.size()])
 		quit(0)
 	else:
 		for failure: String in failures:
 			push_error(failure)
 		print("FAIL figure heads: %d failures / %d checks." % [failures.size(), checks])
 		quit(1)
+
+func _joint(figure: Node3D, bone: String) -> Vector3:
+	return figure.skeleton.get_bone_global_pose(figure.skeleton.find_bone(bone)).origin
 
 func _look(head: Node3D, frames: int) -> void:
 	for i in frames:
