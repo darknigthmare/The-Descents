@@ -87,36 +87,26 @@ func _figure(id_value: String, position_value: Vector3, materials: Array[Standar
 	figure.position = position_value
 	figure.set_meta("role", "unverified_perception")
 	figure.set_meta("collision_free", true)
+	# Someone, seen badly: no eye light, no weapon, no threatening pose. The bowed
+	# head leaves a plausible distant bystander who fades with the perception.
 	var coat: StandardMaterial3D = _material(Color("283338") if spa else Color("293438"), 0.96)
-	var seam: StandardMaterial3D = _material(Color("414746"), 0.92)
 	var skin: StandardMaterial3D = _material(Color("57615e"), 0.98)
-	var dark: StandardMaterial3D = _material(Color("101c22"), 0.92)
-	materials.append_array([coat, seam, skin, dark])
-	# Human proportions and a closed coat, with no eye lights, horns, weapon
-	# or aggressive pose. The bowed head gives a plausible distant bystander.
-	_sphere(figure, Vector3(0, 1.57, -0.025), Vector3(0.17, 0.225, 0.17), skin)
-	_sphere(figure, Vector3(0, 1.70, 0.015), Vector3(0.18, 0.11, 0.175), dark)
-	_sphere(figure, Vector3(0, 1.17, 0), Vector3(0.25, 0.34, 0.15), coat)
-	var hem: MeshInstance3D = _cylinder(figure, Vector3(0, 0.78, 0), 0.21, 0.27, 0.52, coat)
-	hem.scale.z = 0.67
-	_box(figure, Vector3(0.01, 1.11, -0.152), Vector3(0.025, 0.53, 0.012), seam)
-	for side: float in [-1.0, 1.0]:
-		var arm: MeshInstance3D = _cylinder(figure, Vector3(side * 0.285, 1.08, 0.015), 0.073, 0.085, 0.54, coat)
-		arm.rotation.z = side * 0.075
-		_sphere(figure, Vector3(side * 0.31, 0.79, 0.015), Vector3(0.065, 0.10, 0.055), dark)
-		_cylinder(figure, Vector3(side * 0.105, 0.32, 0.02), 0.082, 0.075, 0.55, dark)
-		_sphere(figure, Vector3(side * 0.105, 0.07, -0.045), Vector3(0.085, 0.075, 0.15), dark)
-	if spa:
-		# A folded towel is just a pale edge; the figure remains interpretable
-		# as a resident without copying the named survivor or medical receipt.
-		_box(figure, Vector3(-0.12, 1.25, -0.16), Vector3(0.10, 0.35, 0.025), seam)
+	materials.append_array([coat, skin])
+	var person := preload("res://scripts/person.gd").new()
+	figure.add_child(person)
+	person.build("anonyme_1" if spa else "anonyme_3", coat.albedo_color, false)
+	person.get_node("Body/Head").rotation.x = -0.32
+	for part: MeshInstance3D in person.find_children("*", "MeshInstance3D", true, false):
+		part.material_override = skin if part.name == &"Corps" else coat
+		part.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	return figure
 
 func _material(color: Color, roughness: float) -> StandardMaterial3D:
 	var material: StandardMaterial3D = StandardMaterial3D.new()
 	material.albedo_color = color
 	material.roughness = roughness
-	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	# One outline, not a pile of see-through layers.
+	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_DEPTH_PRE_PASS
 	material.cull_mode = BaseMaterial3D.CULL_BACK
 	material.disable_receive_shadows = true
 	return material
@@ -142,24 +132,6 @@ func _mesh(parent: Node3D, position_value: Vector3, mesh: Mesh, material: Materi
 func _box(parent: Node3D, position_value: Vector3, size: Vector3, material: Material) -> MeshInstance3D:
 	var mesh: BoxMesh = BoxMesh.new()
 	mesh.size = size
-	return _mesh(parent, position_value, mesh, material)
-
-func _sphere(parent: Node3D, position_value: Vector3, size: Vector3, material: Material) -> MeshInstance3D:
-	var mesh: SphereMesh = SphereMesh.new()
-	mesh.radius = 1.0
-	mesh.height = 2.0
-	mesh.radial_segments = 16
-	mesh.rings = 8
-	var node: MeshInstance3D = _mesh(parent, position_value, mesh, material)
-	node.scale = size
-	return node
-
-func _cylinder(parent: Node3D, position_value: Vector3, top: float, bottom: float, height: float, material: Material) -> MeshInstance3D:
-	var mesh: CylinderMesh = CylinderMesh.new()
-	mesh.top_radius = top
-	mesh.bottom_radius = bottom
-	mesh.height = height
-	mesh.radial_segments = 16
 	return _mesh(parent, position_value, mesh, material)
 
 func _flat_oval(parent: Node3D, position_value: Vector3, size: Vector2, material: Material) -> MeshInstance3D:

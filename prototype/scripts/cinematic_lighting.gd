@@ -17,6 +17,7 @@ var static_revision: int = 0
 var last_refresh_reason: String = "initial_build"
 var _environment: Environment
 var _world: Node3D
+var _outside := false
 var _moon: DirectionalLight3D
 var _refresh_pending: bool = false
 var _configured: bool = false
@@ -33,12 +34,43 @@ static func choose_profile(requested: String, capabilities: Dictionary) -> Strin
 		return "portable"
 	return "cinematic" if bool(capabilities.get("native_forward_plus", false)) else "portable"
 
+## The last touches shared by the tower and every chapter below, in both
+## renderers: ACES film response, halation round what gives light, contact
+## shade in the corners. Screen reflections and fog volumes need Forward+.
+static func finish(environment: Environment) -> void:
+	var native: bool = runtime_capabilities().native_forward_plus
+	environment.tonemap_mode = Environment.TONE_MAPPER_ACES
+	environment.tonemap_white = 6.0
+	environment.ssao_enabled = true
+	environment.ssao_radius = 0.55 if native else 0.9
+	environment.ssao_intensity = 0.65 if native else 1.7
+	environment.ssao_power = 1.25 if native else 1.5
+	environment.glow_enabled = true
+	environment.glow_normalized = native
+	environment.glow_intensity = 0.34 if native else 0.42
+	environment.glow_strength = 0.80
+	environment.glow_bloom = 0.0
+	environment.glow_hdr_threshold = 1.2 if native else 1.0
+	environment.glow_blend_mode = Environment.GLOW_BLEND_MODE_SCREEN
+
 func configure(world: Node3D, environment: Environment, moon: DirectionalLight3D, requested: String = "auto") -> Dictionary:
 	_world = world
 	_environment = environment
 	_moon = moon
 	_configured = true
 	return set_profile(requested)
+
+## The film and the menu are daylight over open sea: the exposure that lets a
+## torch read indoors would burn them.
+func open_air(outside: bool) -> void:
+	if outside != _outside:
+		_outside = outside
+		if _environment != null:
+			_expose()
+
+func _expose() -> void:
+	var cinematic: bool = active_profile == "cinematic"
+	_environment.tonemap_exposure = (1.06 if cinematic else 0.78) if _outside else (1.42 if cinematic else 1.45)
 
 func set_profile(requested: String = "auto") -> Dictionary:
 	requested_profile = requested if requested in VALID_PROFILES else "auto"
@@ -57,9 +89,11 @@ func set_profile(requested: String = "auto") -> Dictionary:
 	_environment.ambient_light_energy = 0.17 if cinematic else 0.40
 	_environment.ambient_light_sky_contribution = 0.0
 	_environment.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
-	_environment.tonemap_mode = Environment.TONE_MAPPER_ACES if cinematic else Environment.TONE_MAPPER_FILMIC
-	_environment.tonemap_exposure = 1.06 if cinematic else 1.0
-	_environment.tonemap_white = 6.0
+	# Wider, smoother shadow edges; one step down where the machine is weaker.
+	RenderingServer.directional_soft_shadow_filter_set_quality(RenderingServer.SHADOW_QUALITY_SOFT_HIGH if cinematic else RenderingServer.SHADOW_QUALITY_SOFT_MEDIUM)
+	RenderingServer.positional_soft_shadow_filter_set_quality(RenderingServer.SHADOW_QUALITY_SOFT_HIGH if cinematic else RenderingServer.SHADOW_QUALITY_SOFT_MEDIUM)
+	finish(_environment)
+	_expose()
 	# SMAA only exists in this renderer; it cleans the hotel mullions at distance.
 	if is_inside_tree():
 		get_viewport().screen_space_aa = Viewport.SCREEN_SPACE_AA_SMAA if cinematic else Viewport.SCREEN_SPACE_AA_DISABLED
@@ -77,22 +111,11 @@ func set_profile(requested: String = "auto") -> Dictionary:
 	_environment.ssil_radius = 2.2
 	_environment.ssil_intensity = 0.42
 	_environment.ssil_normal_rejection = 1.1
-	_environment.ssao_enabled = cinematic
-	_environment.ssao_radius = 0.55
-	_environment.ssao_intensity = 0.65
-	_environment.ssao_power = 1.25
 	_environment.ssr_enabled = cinematic
 	_environment.ssr_max_steps = 48
 	_environment.ssr_depth_tolerance = 0.20
 	_environment.ssr_fade_in = 0.12
 	_environment.ssr_fade_out = 1.4
-	_environment.glow_enabled = cinematic
-	_environment.glow_normalized = true
-	_environment.glow_intensity = 0.22
-	_environment.glow_strength = 0.65
-	_environment.glow_bloom = 0.0
-	_environment.glow_hdr_threshold = 1.35
-	_environment.glow_blend_mode = Environment.GLOW_BLEND_MODE_SOFTLIGHT
 	_environment.volumetric_fog_enabled = cinematic
 	_environment.volumetric_fog_density = 0.0025
 	_environment.volumetric_fog_albedo = Color("a2b7bf")
@@ -111,6 +134,8 @@ func set_profile(requested: String = "auto") -> Dictionary:
 		_moon.light_indirect_energy = 0.45
 		_moon.light_volumetric_fog_energy = 0.25
 		_moon.shadow_enabled = true
+		# The edge of a shadow softens with its distance (Forward+ only).
+		_moon.light_angular_distance = 0.6 if cinematic else 0.0
 		_moon.shadow_bias = 0.035 if cinematic else 0.10
 		_moon.shadow_normal_bias = 1.2 if cinematic else 3.6
 		_moon.directional_shadow_max_distance = 95.0 if cinematic else 70.0

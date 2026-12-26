@@ -21,10 +21,10 @@ func _run() -> void:
 		_check(material.uv1_triplanar and material.uv1_world_triplanar and material.texture_repeat, "Static surface is not repeated triplanar in world units: " + id)
 		_check(material.uv1_scale.is_equal_approx(Vector3.ONE / float(spec["repeat_m"])), "Material repeat size does not match metres: " + id)
 		_check(material.roughness >= 0.3 and material.roughness <= 1.0, "Roughness would erase useful material differentiation: " + id)
-		_check(material.normal_enabled and material.normal_texture != null and material.roughness_texture != null, "Procedural microdetail is missing: " + id)
-		_check(material.normal_scale > 0.0 and material.normal_scale <= 0.3, "Microdetail creates oversized relief: " + id)
-		_check(material.normal_texture.get_width() == Surfaces.DETAIL_SIZE, "Normal map is not the bounded procedural detail texture: " + id)
-		_check(material.get_meta("microdetail_source", "") == "deterministic procedural approximation", "Procedural maps are misidentified as scanned assets: " + id)
+		_check(material.normal_enabled and material.normal_texture != null and material.roughness_texture != null, "Derived microdetail is missing: " + id)
+		_check(material.normal_scale > 0.0 and material.normal_scale <= 1.0, "Microdetail creates oversized relief: " + id)
+		_check(material.normal_texture.get_width() == 512 and material.ao_enabled and material.ao_texture == material.roughness_texture, "Relief, occlusion and roughness are not the bounded derived maps: " + id)
+		_check(material.get_meta("microdetail_source", "") == "derived from the authored albedo", "Derived maps are misidentified as scanned assets: " + id)
 		_check(library.get_surface(id) == material, "Repeated material lookup duplicates resources: " + id)
 		var local: StandardMaterial3D = library.local_variant(material)
 		_check(local != material and local.uv1_triplanar and not local.uv1_world_triplanar, "Moving variant does not use object-local projection: " + id)
@@ -43,7 +43,7 @@ func _run() -> void:
 	for record: Dictionary in snapshot["assets"]:
 		_check(record["loaded"], "Material manifest reports a missing final PNG: " + str(record["file"]))
 	if failures.is_empty():
-		print("PASS surface materials v0.11: %d checks; ten authored assets, metre-scale UVs, bounded procedural detail and local moving variants." % checks)
+		print("PASS surface materials v0.11: %d checks; ten authored assets, metre-scale UVs, bounded derived detail and local moving variants." % checks)
 		quit(0)
 	else:
 		for failure: String in failures:

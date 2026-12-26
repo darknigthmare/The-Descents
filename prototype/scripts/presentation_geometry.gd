@@ -66,8 +66,10 @@ static func aircraft(w: Node3D, parent: Node3D, pos: Vector3, aircraft_name: Str
 		var pilot: Node3D = human(w,h,Vector3(side*0.44,-0.32,-1.42),m["blue"],true)
 		pilot.name = "PilotLeft" if side < 0 else "PilotRight"
 		pilot.scale = Vector3.ONE*0.8
+		pilot.position.y = 0.40 - 0.8 * pilot.get_node("LeftLeg").position.y
+		pilot.knees = PI*0.5
 		for limb: String in ["Left","Right"]:
-			pilot.get_node(limb+"Leg").rotation.x = 1.25
+			pilot.get_node(limb+"Leg").rotation.x = 1.45
 			pilot.get_node(limb+"Arm").rotation.x = 0.95
 		_sphere(h,Vector3(side*1.3,1.63,0.95),Vector3(0.07,0.07,0.09),m["lit_red"] if side < 0 else m["lit_green"])
 	seats.flush(h,m,true)
@@ -109,44 +111,14 @@ static func aircraft(w: Node3D, parent: Node3D, pos: Vector3, aircraft_name: Str
 	w._light(h,Vector3(0,-0.4,-1.75),Color("d3e9e6"),1.6,10)
 	return {"helicopter":h,"rotor":rotor}
 
-static func human(w: Node3D, parent: Node3D, pos: Vector3, clothing: Material, helmet: bool, person := "") -> Node3D:
-	var p: Node3D = Node3D.new()
+static func human(_w: Node3D, parent: Node3D, pos: Vector3, clothing: Material, helmet: bool, person := "") -> Node3D:
+	var p := preload("res://scripts/person.gd").new()
 	p.name = "RescueFigure" if helmet else "CivilianFigure"
 	parent.add_child(p)
 	p.position = pos
 	p.set_meta("presentation_model","articulated_human_v05")
-	# Reuse one set of five meshes for every deployment of a given uniform.
 	var shade: Color = clothing.albedo_color
-	var key := "figure_" + ("rescue_" if helmet else "civilian_") + shade.to_html() + person
-	if not w.has_meta(key):
-		var builder := preload("res://scripts/figure_mesh.gd").new()
-		w.set_meta(key, builder.build(shade, helmet, person))
-	var parts: Dictionary = w.get_meta(key)
-	for part: String in parts:
-		if part in ["Head","Lids"]:
-			continue
-		var joint := MeshInstance3D.new()
-		joint.name = part
-		joint.mesh = parts[part]
-		p.add_child(joint)
-		var side := -1.0 if part.begins_with("Left") else 1.0
-		if part.ends_with("Leg"):
-			joint.position = Vector3(side*0.145,0.88,0)
-		elif part.ends_with("Arm"):
-			joint.position = Vector3(side*(0.29 if helmet else 0.268),1.41 if helmet else 1.395,0)
-			joint.rotation.z = side*0.09
-			joint.set_meta("rest_rotation",joint.rotation)
-	if not helmet:
-		var head := preload("res://scripts/figure_gaze.gd").new()
-		head.name = "Head"
-		head.mesh = parts["Head"]
-		head.position = preload("res://scripts/figure_mesh.gd").NECK
-		p.get_node("Body").add_child(head)
-		head.lids = MeshInstance3D.new()
-		head.lids.mesh = parts["Lids"]
-		head.lids.hide()
-		head.add_child(head.lids)
-		head.set_process(person != "")
+	p.build(p.who(person, helmet, p.global_position if p.is_inside_tree() else pos, shade), shade, person != "" and not helmet)
 	return p
 
 static func roof_dressing(w: Node3D, roof: Node3D) -> void:

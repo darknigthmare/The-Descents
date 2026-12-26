@@ -21,7 +21,7 @@ Les nouvelles fiches d’observation n’ajoutent aucune transmission à l’his
 | Bravo à la galerie | Hespérie face au 29 | Deux silhouettes observables avant le choc et le repli |
 | Pilotes Alpha et Bravo | Deux appareils distincts | Dépose, départ et limitation météorologique du retour |
 
-Les figurants sont construits avec la même géométrie simple que le reste du monde. Leurs vêtements et casques suffisent à distinguer secours et civils. Les gestes fins, les visages, les voix enregistrées et une navigation autonome demeurent des besoins artistiques et techniques de campagne.
+Les figurants sont des [personnages réalistes](PERSONNAGES.md) sur squelette. Leurs vêtements et casques suffisent à distinguer secours et civils. Les gestes fins, les visages, les voix enregistrées et une navigation autonome demeurent des besoins artistiques et techniques de campagne.
 
 ## Repli de Bravo
 

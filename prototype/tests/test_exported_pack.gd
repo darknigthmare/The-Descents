@@ -65,6 +65,7 @@ func _run() -> void:
 		_check(texture != null and texture.get_width() == 1254 and texture.get_height() == 1254, "Missing or resized exported albedo: " + id)
 	_test_packed_commerce_assets()
 	_test_packed_residential_assets()
+	_test_packed_look()
 	var kit = Equipment.new()
 	kit.select_tool("extinguisher")
 	_check(kit.begin("equipment_fire_28"), "Packed equipment cannot begin its contextual action.")
@@ -115,6 +116,17 @@ func _run() -> void:
 		_check(card["card"] == "epilogue" and card["shot"] == shot and not str(card["message"]).is_empty() and (camera["position"] as Vector3).is_finite() and (camera["target"] as Vector3).is_finite(), "Packed closing director lost a staged shot or transmission.")
 	epilogue.finish()
 	_check(not epilogue.active and epilogue.elapsed == 15.0 and epilogue.presentation()["progress"] == 1.0, "Packed closing director did not reach its stable final state.")
+	for id: String in load("res://scripts/people_tones.gd").PEOPLE:
+		var person: Node3D = load("res://scripts/person.gd").new()
+		root.add_child(person)
+		person.build(id, Color.GRAY, false)
+		var dressed := true
+		for part: MeshInstance3D in person.find_children("*", "MeshInstance3D", true, false):
+			for i in part.mesh.get_surface_count():
+				var cover: Material = part.get_surface_override_material(i)
+				dressed = dressed and cover != null and (not cover is ShaderMaterial or cover.shader == person.KIT or cover.get_shader_parameter("picture") != null)
+		_check(dressed, "Personne sans matière dans le paquet : " + id)
+		person.free()
 	_check(ResourceLoader.exists("res://scripts/horror_director.gd") and ResourceLoader.exists("res://scripts/horror_presentation.gd"), "The mounted pack lost the v0.8 perception director or presentation module.")
 	_check(not ResourceLoader.exists("res://tests/test_horror.gd") and not ResourceLoader.exists("res://tests/test_horror_integration.gd"), "The v0.8 developer tests unexpectedly shipped inside the pack.")
 	var perception = Horror.new()
@@ -606,6 +618,22 @@ func _test_packed_residential(mission: Node3D) -> void:
 	for id: String in Residential.PERSON_IDS: _check(mission.residential_visuals.physically_arrived(id), "The mounted final17 restore lost the supported refuge20 arrival of " + id)
 	_check(FileAccess.get_file_as_bytes(TEST_PATH) == before, "Reading the mounted final17 report rewrites its checkpoint.")
 
+
+## Relief maps, alternative tools and basin: a missing one falls back in silence.
+func _test_packed_look() -> void:
+	for id in ["v011/black_rubber", "v011/brushed_steel", "v011/dark_stone", "v011/porcelain_tile", "v011/rescue_red_paint", "v011/salt_concrete", "v011/smoked_oak", "v011/teal_carpet", "v012/ivory_terrazzo", "v012/kitchen_sage_tile", "v013/antistatic_floor", "v013/linen_wallpaper"]:
+		for map in ["_normal", "_orm"]:
+			_check(load("res://assets/materials/" + id + map + ".png") is Texture2D, "Missing mounted relief map: " + id + map)
+	var loadout: GDScript = load("res://scripts/loadout.gd")
+	for slot: String in loadout.TOOLS:
+		for index in loadout.TOOLS[slot].size():
+			loadout.apply({"tool_" + slot: index, "finish_" + slot: 1})
+			var tool: Node3D = loadout.instantiate(slot)
+			_check(tool != null and not tool.find_children("*", "MeshInstance3D", true, false).is_empty(), "Missing mounted tool: %s %d" % [slot, index])
+			tool.free()
+	loadout.apply({})
+	for path in ["pool_water", "caustics", "person_skin", "person_cloth", "person_hair", "person_kit", "finish", "light_shaft"]:
+		_check(load("res://shaders/" + path + ".gdshader") is Shader, "Missing mounted shader: " + path)
 
 func _collect_residential_models(parent: Node, result: Dictionary) -> void:
 	var id: String = str(parent.get_meta("residential_asset_id", ""))

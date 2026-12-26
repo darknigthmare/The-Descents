@@ -21,7 +21,7 @@ Les chemins sont relatifs au dépôt. Une taille physique décrit la surface cou
 
 Les huit images sont des **PNG RGB 8 bits de 1254 × 1254 pixels**, à leur résolution native. Une taille de 2048 × 2048 était demandée dans les prompts, mais l’outil a retourné 1254 × 1254. Aucun agrandissement, recadrage, correction colorimétrique ou traitement des pixels n’a été appliqué aux livrables.
 
-Les textures sont destinées au canal de couleur de base en sRGB. Elles ne constituent pas un ensemble PBR complet : ce lot ne contient ni normales, ni rugosité, ni métallicité, ni hauteur, ni occlusion, ni émission. Ces propriétés relèvent des matériaux du moteur. Les couleurs produites sont des choix artistiques plausibles, pas des mesures de réflectance.
+Les textures sont destinées au canal de couleur de base en sRGB. Le lot d’origine ne contient ni normales, ni rugosité, ni métallicité, ni hauteur, ni occlusion, ni émission. `tools/build_surface_maps.py` en déduit ensuite deux cartes de 512 pixels par surface : `<nom>_normal.png` et `<nom>_orm.png` (rouge : occlusion, vert : rugosité, bleu : hauteur). Ce sont des approximations lues dans la couleur, pas des mesures. Ces propriétés relèvent des matériaux du moteur. Les couleurs produites sont des choix artistiques plausibles, pas des mesures de réflectance.
 
 Le fichier `manifest.json` conserve les prompts exacts, la provenance, les dimensions, le poids, les empreintes SHA256 et les identifiants des blobs Git. Il distingue les vérifications réalisées et celles restant à effectuer.
 

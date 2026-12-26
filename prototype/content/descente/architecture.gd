@@ -149,7 +149,7 @@ func _light() -> void:
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	env.ambient_light_color = Color(mood.ambient[0])
 	env.ambient_light_energy = mood.ambient[1] * 1.45
-	env.tonemap_mode = Environment.TONE_MAPPER_AGX
+	preload("res://scripts/cinematic_lighting.gd").finish(env)
 	env.tonemap_exposure = 1.25
 	if mood.has("fog"):
 		env.fog_enabled = true

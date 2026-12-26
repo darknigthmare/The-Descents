@@ -213,8 +213,10 @@ func _build_cabin() -> void:
 	medic.rotation.y = -PI * 0.5
 	# The same person as on the roof, seated: hips on the bench, hands on the bag.
 	var figure: Node3D = Presentation.human(world, medic, Vector3(0, -0.40, 0), world.materials["orange"], true)
+	figure.position.y = 0.55 - figure.get_node("LeftLeg").position.y
+	figure.knees = PI * 0.5
 	for side: String in ["Left", "Right"]:
-		figure.get_node(side + "Leg").rotation.x = 1.25
+		figure.get_node(side + "Leg").rotation.x = 1.45
 		figure.get_node(side + "Arm").rotation.x = 0.72
 	# Reuse the ship's orange cabin shell, door mouths, pilot and pilot seat.
 	# Only interior-facing dress is added to the existing operational aircraft.

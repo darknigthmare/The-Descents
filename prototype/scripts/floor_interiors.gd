@@ -480,7 +480,9 @@ func _watch(r: Rect2, c: Vector3) -> void:
 func _basin(r: Rect2, c: Vector3) -> void:
 	var size := Vector2(r.size.x - 0.6, minf(r.size.y - 2.0, 16.0))
 	_wing._block(Vector3(c.x, 0.2, c.z), Vector3(size.x, 0.4, size.y), "stone", true)
-	_wing._block(Vector3(c.x, 0.41, c.z), Vector3(size.x - 0.9, 0.03, size.y - 0.9), "pool")
+	var water := preload("res://scripts/pool.gd").new(size - Vector2(0.9, 0.9), 0.9, 4.6)
+	_wing.add_child(water)
+	water.position = Vector3(c.x, 0.425, c.z)
 	for x: float in [-1.0, 1.0]:
 		for i in 4:
 			var p := Vector3(c.x + x * (size.x * 0.5 - 0.35), 0, c.z + (i - 1.5) * size.y / 3.6)

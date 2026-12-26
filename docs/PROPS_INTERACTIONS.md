@@ -114,7 +114,7 @@ Les sons de confirmation, de refus et de fonctionnement ont des rôles distincts
 
 ### P10 Couverture de réception
 
-**Présent comme présentation. Fonction et gabarit.** Volumes simples sur les figures reçues : jaune pour Samuel, claire pour Nora et Ana. Cible textile déployée de 1,4 × 2 m, épaisseur visuelle faible ; une silhouette et un visage restent reconnaissables.
+**Retirée de la présentation. Fonction et gabarit.** Les volumes simples posés sur les figures reçues masquaient les [personnages](PERSONNAGES.md). Ana garde ses sangles sur la civière. Cible pour une vraie couverture : textile déployé de 1,4 × 2 m, épaisseur visuelle faible ; une silhouette et un visage restent reconnaissables.
 
 **Interaction et états.** Elle suit l’état du rescapé confirmé, sans consommable ni soin supplémentaire. La campagne pourra animer l’ajustement par un secouriste, mais n’ajoutera pas une tâche obligatoire après chaque remontée.
 

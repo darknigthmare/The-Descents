@@ -221,6 +221,8 @@ func _environment() -> void:
 		env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 		env.ambient_light_color = Color("#c3d3dc")
 		env.ambient_light_energy = 0.72
+		preload("res://scripts/cinematic_lighting.gd").finish(env)
+		env.tonemap_exposure = 1.25
 		var node := WorldEnvironment.new()
 		node.environment = env
 		node.name = "environment"

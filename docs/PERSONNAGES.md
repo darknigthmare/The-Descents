@@ -1,0 +1,55 @@
+# Personnages
+
+Depuis le 26 décembre 2026, chaque humain du jeu est un corps sculpté dans Blender, avec peau, cheveux et vêtements photographiés, posé sur un squelette. Les anciennes silhouettes géométriques ont été retirées.
+
+## Qui
+
+`tools/people_catalogue.py` décrit les 26 modèles : âge, origine, taille, corpulence, peau, yeux, coiffure, tenue.
+
+- 18 personnes nommées, de Varga à Salomé. Chacune garde son visage partout où elle apparaît, y compris quand Alex la porte.
+- 4 secouristes : combinaison, casque à lampe et protège-oreilles, harnais, longe, radio, sac, genouillères et bandes réfléchissantes. Ces équipements sont modelés sur la combinaison elle-même.
+- 4 anonymes, tirés selon la position pour les personnes sans nom. Les deux présences des suites et du spa utilisent aussi ces corps.
+
+Ana, Samuel et Nora ont en plus des sangles de sauvetage, visibles seulement quand elles servent.
+
+## Comment ils bougent
+
+`scripts/person.gd` garde les pivots que les scènes tournent déjà : `Body`, `Body/Head`, `LeftArm`, `RightArm`, `LeftLeg`, `RightLeg`. Les os suivent, et ajoutent ce que les pivots ne disent pas :
+
+- le genou plie quand la jambe part en arrière, et selon `knees` pour une personne assise ;
+- le coude cède quand le bras monte, l’épaule se lève avec lui ;
+- le buste s’incline sur trois vertèbres, la tête tourne avec le cou ;
+- la poitrine respire, les paupières se ferment (`figure_gaze.gd`).
+
+Au-delà de 24 m, le squelette n’est recalculé que si une articulation bouge.
+
+## Matières
+
+| Shader | Rôle |
+| --- | --- |
+| `person_skin.gdshader` | Photo de peau, pores tirés de la photo, diffusion sous la peau dans les deux moteurs |
+| `person_cloth.gdshader` | Photo du vêtement : plis, coutures et usure. Le rouge de sommet désigne la pièce qui prend la couleur donnée par la scène |
+| `person_hair.gdshader` | Mèches découpées par leur transparence, teintes par personne |
+| `person_kit.gdshader` | Casque, sangles, bottes et sac en une seule surface : couleur au sommet, métal et rugosité dans les coordonnées d’image |
+
+Les images sont partagées entre les modèles et importées en Basis Universal, pour diviser par quatre leur place en mémoire vidéo.
+
+## Refaire ou ajouter une personne
+
+1. `pip install bpy numpy pillow scipy` dans un environnement Python à part.
+2. Installer l’extension [MPFB](https://extensions.blender.org/add-ons/mpfb/) dans un dossier utilisateur Blender.
+3. Télécharger les [paquets d’éléments MakeHuman](https://static.makehumancommunity.org/assets/assetpacks.html) en version CC0 et les décompresser dans un même dossier.
+4. Modifier le catalogue, puis lancer `python tools/build_people.py <dossier utilisateur> <dossier des éléments> [identifiant…]`.
+5. Rouvrir le projet Godot pour l’import, puis lancer `tests/test_figure_heads.gd`.
+
+Le script fabrique l’ensemble en une minute environ. Il écrit les modèles et les images dans `prototype/assets/models/personnes`, et `scripts/people_tones.gd` quand tout le catalogue est refait.
+
+## Licences
+
+Le corps de base, les peaux, les cheveux et les vêtements employés viennent de MakeHuman et de sa communauté, sous CC0. L’en-tête de chaque élément retenu a été contrôlé ; ceux sous une autre licence ont été écartés. MPFB est un outil sous GPL : il n’est ni inclus dans le dépôt ni dans le jeu, et sa licence ne couvre pas ce qu’il produit.
+
+## Limites
+
+- Pas de mouvement des lèvres pendant les dialogues.
+- Pas de simulation de tissu ni de cheveux.
+- Les mains d’Alex à la première personne et les créatures non humaines gardent leurs modèles précédents.

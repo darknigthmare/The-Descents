@@ -41,7 +41,7 @@ func start(player: CharacterBody3D) -> void:
 	_figures.nurse.rotation.y = PI
 	_figures.maelle.rotation.y = PI * 0.8
 	# Rémi sits up on the cot, legs along the blanket.
-	_figures.remi.position.y = -0.24
+	_figures.remi.position.y = 0.66 - _figures.remi.get_node("LeftLeg").position.y
 	_figures.remi.rotation.y = PI * 0.5
 	for side: String in ["LeftLeg", "RightLeg"]:
 		_figures.remi.get_node(side).rotation.x = PI * 0.5

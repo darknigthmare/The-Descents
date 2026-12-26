@@ -73,6 +73,7 @@ var fragment_origins: Array[Vector3] = []
 var dust_group: Node3D
 # Cosmetic settling is independent of the stable persistent incident clock.
 var aftermath_dust_elapsed: float = 10.0
+const Pool := preload("res://scripts/pool.gd")
 const AFTERMATH_DUST_DURATION: float = 10.0
 var emergency_group: Node3D
 var broken_connection: Node3D
@@ -295,6 +296,9 @@ func _process(delta: float) -> void:
 
 func set_reduced_motion(enabled: bool) -> void:
 	reduced_motion = enabled
+	for pool: Node in find_children("Bassin*", "", true, false):
+		if pool is Pool:
+			pool.still(enabled)
 	if prologue_coast.phase != PrologueCoast.AFTERMATH:
 		prologue_coast.sample_weather(elapsed, reduced_motion)
 		return
@@ -354,7 +358,12 @@ func _make_materials() -> void:
 	dust_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	dust_material.cull_mode = BaseMaterial3D.CULL_DISABLED
 	materials["dust"] = dust_material
-	materials["pool"] = _mat(Color("1a6a78"), 0.15, 0.4)
+	materials["pool"] = _mat(Color("124f5c"), 0.10, 0.0)
+	materials["pool"].normal_enabled = true
+	materials["pool"].normal_texture = preload("res://assets/weather/houle_nacre.png")
+	materials["pool"].normal_scale = 0.3
+	materials["pool"].uv1_triplanar = true
+	materials["pool"].uv1_scale = Vector3.ONE * 0.6
 	var haze: StandardMaterial3D = _mat(Color(0.48, 0.56, 0.59, 0.07), 1.0)
 	haze.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	haze.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
@@ -639,12 +648,23 @@ func _build_floor(number: int, spec: Dictionary) -> void:
 			continue
 		var debris: MeshInstance3D = _box(damaged_dressing, Vector3(xx, y + 0.09, zz), Vector3(prop_rng.randf_range(0.3, 0.9), 0.16, prop_rng.randf_range(0.2, 0.6)), materials["edge"])
 		debris.rotation.y = prop_rng.randf_range(-PI, PI)
+	_shafts(damaged_dressing, y, Color("ffd6a3") if number in [30, 29] else Color("c0dfe2"))
 	var hazard: String = str(spec.get("hazard", "none"))
 	floor_node.set_meta("hazard", hazard)
 	if hazard == "smoke":
 		for index in range(4):
 			_sphere(damaged_dressing, Vector3(-7 + index * 2.5, y + 3.4, -7), Vector3(5.0, 1.2, 4.0), materials["haze"])
 		_light(damaged_dressing, Vector3(-8, y + 1.4, -9), Color("ff8052"), 0.8, 5)
+		# True volume where the renderer has fog volumes; the veils above elsewhere.
+		if CinematicLighting.runtime_capabilities().native_forward_plus:
+			var smoke := FogVolume.new()
+			smoke.size = Vector3(13, 3.2, 8)
+			smoke.material = FogMaterial.new()
+			smoke.material.density = 0.22
+			smoke.material.albedo = Color("8b8f90")
+			smoke.material.edge_fade = 0.7
+			damaged_dressing.add_child(smoke)
+			smoke.position = Vector3(-4, y + 3.3, -7)
 	if hazard == "water":
 		_box(damaged_dressing, Vector3(7, y + 0.025, 5), Vector3(7, 0.015, 9), materials["pool"])
 	_make_beacon(floor_node, number, y)
@@ -991,14 +1011,18 @@ func _build_roof_reception(roof: Node3D) -> void:
 					_box(reception, Vector3(wheel_x, 0.30, wheel_z), Vector3(0.045, 0.48, 0.045), materials["metal"])
 					var wheel: MeshInstance3D = _cylinder(reception, Vector3(wheel_x, 0.13, wheel_z), 0.12, 0.06, materials["black_metal"])
 					wheel.rotation.z = PI / 2
-			_box(reception, Vector3(0, 0.9, -0.16), Vector3(0.69, 0.13, 1.12), materials["white"])
+			patient.sling.show()
 		else:
 			var patient: Node3D = _human(reception, Vector3.ZERO, materials["blue"] if index == 1 else materials["cream"], false, "samuel" if index == 1 else "nora")
 			patient.name = "Patient"
 			if index == 2:
-				patient.scale.y = 0.78
+				# Nora sits on a folding cot, hands on her knees.
+				patient.position.y = 0.50 - patient.get_node("LeftLeg").position.y
+				patient.knees = PI * 0.5
+				for side: String in ["Left", "Right"]:
+					patient.get_node(side + "Leg").rotation.x = PI * 0.5
+					patient.get_node(side + "Arm").rotation.x = 0.62
 				_box(reception, Vector3(0, 0.34, 0.09), Vector3(0.85, 0.12, 0.7), materials["green"])
-			_box(reception, Vector3(0, 0.88 if index == 1 else 0.68, 0.02), Vector3(0.78, 0.78, 0.43), materials["yellow"] if index == 1 else materials["white"])
 		_label(reception, Vector3(0, 2.42, 0), "%s\nÀ L’ABRI" % str(record[1]), 25, Color("a8e9d7"), 0.007)
 		roof_rescued_people[str(record[0])] = reception
 	roof_medical_sign = _label(roof_medical_group, Vector3(8, 45.5, -9.6), "MÉDICAL\n0 SUR 3 À L’ABRI", 37, Color("a8e9d7"), 0.010)
@@ -1484,6 +1508,27 @@ func _light(parent: Node3D, pos: Vector3, color: Color, energy: float, light_ran
 	parent.add_child(light)
 	light.position = pos
 	return light
+
+## Dust shows the light of both ceiling lamps once the tower has been struck.
+func _shafts(parent: Node3D, y: float, tint: Color) -> void:
+	var material := ShaderMaterial.new()
+	material.shader = preload("res://shaders/light_shaft.gdshader")
+	material.set_shader_parameter("dust", preload("res://assets/weather/houle_nacre.png"))
+	material.set_shader_parameter("tint", tint)
+	for side: float in [-1.0, 1.0]:
+		var cone := MeshInstance3D.new()
+		cone.name = "Faisceau"
+		cone.mesh = CylinderMesh.new()
+		cone.mesh.top_radius = 0.22
+		cone.mesh.bottom_radius = 2.3
+		cone.mesh.height = 4.2
+		cone.mesh.cap_top = false
+		cone.mesh.cap_bottom = false
+		cone.material_override = material
+		cone.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		cone.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
+		parent.add_child(cone)
+		cone.position = Vector3(side * 7.3, y + 2.95, side * 2.8)
 
 func _ceiling_practical(parent: Node3D, pos: Vector3, color: Color, portable_shadow: bool) -> SpotLight3D:
 	var light: SpotLight3D = SpotLight3D.new()

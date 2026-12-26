@@ -24,7 +24,7 @@ La scène d'entrée `prototype/scenes/main.tscn` instancie le contrôleur princi
 | `save_store.gd` | Schéma 3, migration stricte en lecture des schémas 1 et 2, progression et données radio, remplacement contrôlé du checkpoint |
 | `cinematic_director.gd` | Échantillonnage du prologue de 15 s et de l’arrivée de 28 s, plan-séquence depuis la cabine, quatre repères de communication, contexte du menu |
 | `arrival_lookout.gd` | Regard libre pendant l’arrivée, quatre signaux de détresse, bilan et récompense |
-| `figure_head.gd`, `figure_gaze.gd` | Visages des personnes nommées ; regard vers Alex et clignements |
+| `person.gd`, `people_tones.gd`, `figure_gaze.gd` | [Personnages](PERSONNAGES.md) : corps articulé, matières, regard vers Alex et clignements |
 | `frontend_menu.gd` | Accueil, reprise, nouveau déploiement confirmé, dossier et réglages de confort |
 | `cinematic_overlay.gd` | Cartons, bandes, sous-titres et commande de passage des séquences |
 | `preferences_store.gd` | Préférences booléennes validées, indépendantes de la mission et chargées avant le prologue |

@@ -5,7 +5,7 @@ const Places = preload("res://content/descente/catalogue.gd")
 const Carte = preload("res://content/descente/carte.gd")
 const Menace = preload("res://content/descente/menace.gd")
 const Moods = preload("res://content/descente/ambiances.gd")
-const Heads = preload("res://scripts/figure_head.gd")
+const People = preload("res://scripts/people_tones.gd").PEOPLE
 const KINDS := ["read", "talk", "act", "rope", "exit", "rest", "escort", "mark", "measure", "choice", "call", "lure", "light", "path"]
 var checks := 0
 var failures: Array[String] = []
@@ -51,7 +51,7 @@ func _drawing(id: String) -> void:
 		if point.kind in ["read", "talk", "escort", "choice", "call"]:
 			_check(point.has("text"), "%s %s sans texte" % [id, mark])
 		if point.kind == "escort" or (point.kind == "talk" and not point.has("prop")):
-			_check(Heads.LOOKS.has(point.get("look", "")), "%s %s visage inconnu %s" % [id, mark, point.get("look", "")])
+			_check(People.has(point.get("look", "")), "%s %s visage inconnu %s" % [id, mark, point.get("look", "")])
 		if point.kind in ["escort", "rope", "measure"]:
 			_check(carte.anchors.has(point.to), "%s %s vers %s inconnu" % [id, mark, point.to])
 		if point.kind == "exit":

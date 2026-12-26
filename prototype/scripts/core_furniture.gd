@@ -1,6 +1,7 @@
 extends RefCounted
 ## Furniture round the vertical core. One batch per floor; the few solid pieces
 ## keep the footprints that the routes and rescue sockets were laid out around.
+const Pool = preload("res://scripts/pool.gd")
 const Batches = preload("res://scripts/fixture_batches.gd")
 const FONT = preload("res://assets/fonts/OpenSans-CondBold.ttf")
 const SIDES := [-1.0, 1.0]
@@ -263,7 +264,9 @@ func spa() -> void:
 		for z: float in [-5.3, -4.5]:
 			_parts.drum("metal", Vector3(-7 + side * 3.46, 0.72, z), 0.05, 0.86)
 		_parts.box("metal", Vector3(-7 + side * 3.46, 1.15, -4.9), Vector3(0.05, 0.05, 0.85))
-	_parts.box("pool", Vector3(-7, 0.32, -6.8), Vector3(6.3, 0.02, 5.8))
+	var water := Pool.new(Vector2(6.3, 5.8), 1.5, 4.82)
+	_root.add_child(water)
+	water.position = Vector3(-7, 0.33, -6.8)
 	for i in 5:
 		_parts.drum("lit_blue", Vector3(-9.4 + i * 1.2, 0.333, -9.45), 0.20, 0.006)
 	for p: Vector3 in [Vector3(-8, 0, 7), Vector3(-5, 0, 7), Vector3(9, 0, -9)]:
