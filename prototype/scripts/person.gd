@@ -133,6 +133,10 @@ func _pose() -> void:
 					way = Basis(Vector3.BACK, side * 0.30 * smoothstep(1.1, 2.6, turn.x))
 		skeleton.set_bone_pose_rotation(joint[1], (joint[3] * way * joint[4]).get_rotation_quaternion())
 
+## A creature wears a person's skin, and a hood is cut from its robe: one picture each.
+static func _sheet(name_value: String) -> String:
+	return name_value.trim_suffix("_hood").replace("cuir_", "peau_")
+
 ## Pictures and colours are shared: one material per person, cloth and dye.
 static func surface(name_value: String, id: String, cloth: Color) -> Material:
 	var kind := name_value.get_slice("_", 0)
@@ -141,7 +145,7 @@ static func surface(name_value: String, id: String, cloth: Color) -> Material:
 		return _shared[key]
 	var picture: Texture2D = null
 	if kind != "equipement":
-		picture = load(FOLDER + "textures/" + name_value + ".webp")
+		picture = load(FOLDER + "textures/" + _sheet(name_value) + ".webp")
 	var look: Dictionary = Tones.PEOPLE.get(id, Tones.CREATURES.get(id, {}))
 	var material: Material
 	match kind:
@@ -156,7 +160,7 @@ static func surface(name_value: String, id: String, cloth: Color) -> Material:
 			if kind in ["peau", "cuir"]:
 				material.set_shader_parameter("tone", Color(look.tone))
 			elif kind == "habit":
-				var relief := FOLDER + "textures/" + name_value + "_relief.webp"
+				var relief := FOLDER + "textures/" + _sheet(name_value) + "_relief.webp"
 				if ResourceLoader.exists(relief):
 					material.set_shader_parameter("relief", load(relief))
 				material.set_shader_parameter("dye", cloth)

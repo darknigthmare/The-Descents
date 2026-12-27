@@ -2,7 +2,7 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bidbi07pdecr5"
+uid="uid://8khiuwpxdtj5"
 path="res://.godot/imported/habit_female_casualsuit01.webp-12ce9da2707b7fe3616e8b873e76b360.ctex"
 metadata={
 "vram_texture": false
@@ -19,7 +19,7 @@ compress/mode=4
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0
-compress/rdo_quality_loss=6.0
+compress/rdo_quality_loss=12.0
 compress/hdr_compression=1
 compress/normal_map=0
 compress/channel_pack=0

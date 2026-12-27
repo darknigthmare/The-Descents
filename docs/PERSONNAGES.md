@@ -46,6 +46,29 @@ Trois expressions s’ajoutent à la parole : `Peur`, `Douleur` et `Soulagement`
 
 Le Noyé sec, le Porteur, le Veilleur et le Pénitent sont fabriqués par le même outil, avec `CREATURES` dans `tools/people_catalogue.py` : corps déformé, vêtements usés, croûte de sel, de rouille ou de braise, et leur charge, caméra ou chaînes. Le Creuseur, le Souffleur et le Gardien n’ont pas de corps humain : `tools/build_creatures.py` les sculpte.
 
+## Attaques
+
+`BLOWS`, dans `content/descente/menace.gd`, donne à chaque menace trois poses : ramassée, portée, épuisée. L’annonce tient la première en tremblant ; le bras part 0,16 s avant la fin, donc le coup touche au moment prévu par la [fiche](ENNEMIS_STATISTIQUES.md). La récupération garde la troisième, essoufflée, puis rend la marche. Délais, portées et parades n’ont pas changé. `tests/test_descente_gestes.gd` le vérifie pour les dix menaces qui frappent.
+
+| Menace | Coup |
+| --- | --- |
+| Noyé sec | Deux mains levées qui retombent, le corps suit |
+| Porteur | Se ramasse derrière sa charge, puis coup d’épaule |
+| Veilleur | Bras en retrait, objectif immobile, frappe droite |
+| Creuseur | S’aplatit, bondit des quatre pattes |
+| Personne déliée | Mains qui protègent, puis repoussent |
+| Contremaître | Clé à tube par-dessus l’épaule, abattue en travers |
+| Fidèle du protocole | Avant-bras armé, poussée unique |
+| Pénitent | Chaînes ramenées en arrière, puis fouettées |
+| Souffleur | Se gonfle et recule, se vide vers l’avant |
+| Gardien | Lève un appui et ses deux marteaux, tout retombe |
+
+## Le Répondant et le Chœur
+
+Le Répondant porte le corps de la personne qu’il imite, vu comme un enregistrement : bandes manquantes, tranches décalées quand il appelle, vide à l’intérieur, ni yeux ni traits. Pendant l’appel, sa tête tourne plus loin qu’un cou ne le permet. Shader `answerer.gdshader`.
+
+Le Chœur est un tronc sculpté d’où sortent les visages de dix personnes du jeu, yeux fermés. Trois groupes chantent en décalé ; la vague leur ouvre la bouche, et couper les liaisons les fait taire. Refaire le Chœur (`build_creatures.py choir`) après les personnes : il reprend leurs modèles.
+
 ## Matières
 
 | Shader | Rôle |
@@ -54,6 +77,8 @@ Le Noyé sec, le Porteur, le Veilleur et le Pénitent sont fabriqués par le mê
 | `person_cloth.gdshader` | Photo du vêtement : plis, coutures et usure. Le rouge de sommet désigne la pièce qui prend la couleur donnée par la scène |
 | `person_hair.gdshader` | Mèches découpées par leur transparence, teintes par personne |
 | `person_kit.gdshader` | Casque, sangles, bottes et sac en une seule surface : couleur au sommet, métal et rugosité dans les coordonnées d’image |
+
+Les formes du visage (paroles, paupières, expressions) sont limitées à la tête : le reste du corps est un maillage à part, avec les mêmes normales au raccord. Une créature emploie la photo de peau d’une personne.
 
 Les images sont partagées entre les modèles et importées en Basis Universal, pour diviser par quatre leur place en mémoire vidéo.
 
@@ -75,4 +100,5 @@ Le corps de base, les peaux, les cheveux et les vêtements employés viennent de
 
 - Les lèvres suivent le volume et le timbre, pas chaque consonne.
 - Pas de simulation de tissu ni de cheveux.
-- Le Répondant, le Chœur et les décors vivants gardent leurs modèles précédents.
+- Les gestes d’attaque sont trois poses reliées à la main, sans capture de mouvement ; les pieds glissent un peu pendant l’élan.
+- Les décors vivants gardent leurs modèles précédents.

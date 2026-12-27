@@ -140,7 +140,8 @@ def paint(parts, palette, pos, normal, grime):
 
 def write(name, nodes, bones=()):
     """bones: (name, parent index, place) for the first node, whose tuple then ends
-    with the four bones of each vertex and their weights."""
+    with the four bones of each vertex and their weights. A node may end instead with
+    one shape: (name, how far each vertex goes)."""
     blob, views, access, meshes, gl = b"", [], [], [], []
     for title, pivot, (pos, normal, tri), color, *hung in nodes:
         def put(a, target, kind, comp):
@@ -157,10 +158,13 @@ def write(name, nodes, bones=()):
         rgba = np.concatenate([color, np.ones((len(color), 1))], 1)
         attrs = {"POSITION": put((pos - pivot).astype("<f4"), 34962, "VEC3", 5126), "NORMAL": put(normal.astype("<f4"), 34962, "VEC3", 5126),
                  "COLOR_0": put((rgba * 255).round().astype("u1"), 34962, "VEC4", 5121)}
-        if hung:
+        if len(hung) == 2:
             attrs["JOINTS_0"] = put(hung[0].astype("<u2"), 34962, "VEC4", 5123)
             attrs["WEIGHTS_0"] = put(hung[1].astype("<f4"), 34962, "VEC4", 5126)
-        meshes.append({"name": title, "primitives": [{"attributes": attrs, "indices": put(tri.astype("<u4").ravel(), 34963, "SCALAR", 5125), "material": 0}]})
+        shape = {}
+        if len(hung) == 1:
+            shape = {"extras": {"targetNames": [hung[0][0]]}, "weights": [0.0]}
+        meshes.append({"name": title, **shape, "primitives": [{**({"targets": [{"POSITION": put(hung[0][1].astype("<f4"), 34962, "VEC3", 5126)}]} if shape else {}), "attributes": attrs, "indices": put(tri.astype("<u4").ravel(), 34963, "SCALAR", 5125), "material": 0}]})
         gl.append({"name": title, "mesh": len(meshes) - 1, "translation": [float(x) for x in pivot]})
     scene, extra = list(range(len(gl))), {}
     if bones:
@@ -395,26 +399,128 @@ def guardian():
     sculpt("e16", ["3d2d2d", "74443a", "b3a286", "211a1a", "6b645c", "ff5a22"], out, .027, .024, .006, .5, .30)
 
 
+def singer(who):
+    """The front of one person's head, eyes shut: points, faces, colour, and the way the mouth opens."""
+    raw = (OUT.parents[2] / f"assets/models/personnes/{who}.glb").read_bytes()
+    size = int.from_bytes(raw[12:16], "little")
+    doc = json.loads(raw[20:20 + size])
+
+    def table(index):
+        a = doc["accessors"][index]
+        wide = {"SCALAR": 1, "VEC2": 2, "VEC3": 3}[a["type"]]
+        def view(v, kind, count, more=0):
+            return np.frombuffer(raw, kind, count, 28 + size + doc["bufferViews"][v].get("byteOffset", 0) + more)
+        out = view(a["bufferView"], {5126: "<f4", 5125: "<u4", 5123: "<u2"}[a["componentType"]], a["count"] * wide, a.get("byteOffset", 0)).reshape(-1, wide).copy() if "bufferView" in a else np.zeros((a["count"], wide), "<f4")
+        if "sparse" in a:
+            sp = a["sparse"]
+            where = view(sp["indices"]["bufferView"], {5123: "<u2", 5125: "<u4", 5121: "u1"}[sp["indices"]["componentType"]], sp["count"])
+            out[where] = view(sp["values"]["bufferView"], "<f4", sp["count"] * wide).reshape(-1, wide)
+        return out
+    skin = next(m for m in doc["meshes"] if m["name"] == "Corps")
+    part = next(p for p in skin["primitives"] if doc["materials"][p["material"]]["name"].startswith("peau_"))
+    pos, uv, tri = (table(i) for i in (part["attributes"]["POSITION"], part["attributes"]["TEXCOORD_0"], part["indices"]))
+    move = {n: table(t["POSITION"]) for n, t in zip(skin["extras"]["targetNames"], part["targets"])}
+    # The picture's seams split points the sculpture wants whole.
+    _, first, same = np.unique((pos * 8192).round().astype(int), axis=0, return_index=True, return_inverse=True)
+    pos, uv, tri = pos[first].astype(float), uv[first], same.ravel()[tri.reshape(-1, 3)]
+    move = {n: m[first].astype(float) for n, m in move.items()}
+    top, front = pos[:, 1].max(), pos[pos[:, 1] > pos[:, 1].max() - .2][:, 2].min()
+    pos = pos + .94 * move["Clin"] + .30 * move["Rond"] + .20 * move["Douleur"]
+    keep = (pos[:, 1] > top - .275) & (pos[:, 2] < front + .135)
+    tri = tri[keep[tri].all(1)]
+    tri = tri[(tri[:, 0] != tri[:, 1]) & (tri[:, 1] != tri[:, 2]) & (tri[:, 0] != tri[:, 2])]
+    used, at = np.unique(tri, return_inverse=True)
+    dark = (uv[used, 0] > .764) & (uv[used, 1] > .863)
+    middle = np.array([0, top - .125, front + .10])
+    full, sing = pos[used] - middle, (.62 * move["Ouvre"] + .30 * move["Rond"])[used]
+    # Seen from the floor below: a quarter of a portrait's triangles is enough.
+    small, faces = fast_simplification.simplify(full.astype("f4"), at.reshape(-1, 3).astype("i4"), target_count=1400)
+    near = np.concatenate([np.linalg.norm(full - p, axis=1).argmin(keepdims=True) for p in small])
+    return small.astype(float), faces, dark[near], sing[near]
+
+
 def choir():
+    """A trunk of braided muscle. The people it kept lean out of it, eyes shut, and sing."""
     r = np.random.default_rng(6)
-    add = [cap((0, 0, 0), (0, 5.2, 0), 1.15, .5), cap((0, 5.0, 0), (0, 6.6, 0), .5, 1.0)]
-    cut, voids = [], []
-    for i in range(26):
-        a, y = r.uniform(0, 6.28), .5 + i * .18
-        R = 1.18 - .12 * y
-        c, z = np.cos(a), np.sin(a)
-        s = r.uniform(.8, 1.35)
-        n = np.array([c, 0, z])
-        t = np.array([-z, 0, c])
-        f = np.array([c * R, y, z * R])
-        add.append(cap(f - (0, .06 * s, 0), f + (0, .07 * s, 0), .115 * s, .125 * s, 1))
-        add.append(cap(f + n * .1 * s, f + n * .14 * s - (0, .03 * s, 0), .03 * s, .035 * s, 1))
-        for q in (-1, 1):
-            cut.append(cap(f + n * .14 * s + t * q * .05 * s + (0, .05 * s, 0), f + n * .2 * s + t * q * .05 * s + (0, .05 * s, 0), .027 * s))
-        cut.append(cap(f + n * .12 * s - (0, .10 * s, 0), f + n * .2 * s - (0, .13 * s, 0), .042 * s, .05 * s))
-    for a in np.linspace(0, 5.5, 8):
-        add.append(cap((np.cos(a) * .9, .4, np.sin(a) * .9), (np.cos(a) * 2.6, .02, np.sin(a) * 2.6), .3, .08))
-    sculpt("e10", ["3a2b2c", "8a6a5c"], {"Body": {"at": (0, 0, 0), "add": add, "cut": cut}}, .055, .05, .015, .6)
+    R = lambda y: 1.02 - .30 * np.clip(y / 3.2, 0, 1) + .34 * np.clip((y - 4.4) / 2.0, 0, 1) ** 2
+    add = [cap((0, 0, 0), (0, 4.4, 0), .84, .52), cap((0, 4.4, 0), (0, 6.3, 0), .52, .74)]
+    for i in range(15):
+        a = i * 2 * np.pi / 15
+        last = None
+        for y in np.linspace(.1, 6.5, 17):
+            w = a + .42 * y + .12 * np.sin(y * 2.1 + i)
+            p = np.array([np.cos(w) * (R(y) - .10), y, np.sin(w) * (R(y) - .10)])
+            if last is not None:
+                add.append(cap(last, p, .115 + .03 * np.sin(y * 3 + i), .115 + .03 * np.sin(y * 3 + .4 + i), i % 3 == 0))
+            last = p
+    # Roots, and the ragged rim it breathes through.
+    for i in range(11):
+        a = i * 2 * np.pi / 11 + .2
+        far = r.uniform(2.0, 2.9)
+        foot = np.array([np.cos(a) * far, .02, np.sin(a) * far])
+        add += twist((np.cos(a) * .72, .75, np.sin(a) * .72), foot, .24, (a, 3, .12), i % 2) + [cap(foot, foot * 1.22, .11, .02)]
+    for i in range(14):
+        a = i * 2 * np.pi / 14
+        add.append(cap((np.cos(a) * .92, 6.35, np.sin(a) * .92), (np.cos(a) * r.uniform(1.0, 1.35), r.uniform(6.6, 7.1), np.sin(a) * 1.1), .12, .015, 1))
+    voices = [singer(who) for who in ("ana", "marc", "jeanne", "samuel", "mina", "veilleur", "sofia", "varga", "salome", "magasinier")]
+    crowd = [[[], [], [], []] for _ in range(3)]
+    placed = []
+    for i in range(400):
+        if len(placed) == 36:
+            break
+        y = r.uniform(.8, 5.9)
+        a = r.uniform(np.pi * .98, np.pi * 2.02) if r.random() < .82 else r.uniform(0, np.pi)
+        s = r.uniform(2.1, 4.2) if len(placed) > 5 else r.uniform(3.9, 4.6)
+        out = np.array([np.cos(a), 0, np.sin(a)])
+        at = out * (R(y) + .012 * s) + (0, y, 0)
+        if any(np.linalg.norm(at - q) < .100 * (s + z) for q, z in placed):
+            continue
+        placed.append((at, s))
+        # Heads thrown back, each towards the opening above.
+        lift, roll = r.uniform(-.10, .38), r.uniform(-.35, .35)
+        ahead = out + (0, 0, -.45) if out[2] < 0 else out
+        ahead = ahead / np.linalg.norm(ahead) * np.cos(lift) + np.array([0, np.sin(lift), 0])
+        side = np.cross(ahead, [0, 1, 0]); side /= np.linalg.norm(side)
+        up = np.cross(side, ahead)
+        side, up = side * np.cos(roll) + up * np.sin(roll), up * np.cos(roll) - side * np.sin(roll)
+        turn = np.stack([side, up, -ahead]) * s
+        pos, tri, dark, sing = voices[(len(placed) - 1) % len(voices)]
+        # What holds a head: a neck of the same flesh, and folds closing round the face.
+        root = out * (R(y) - .30) + (0, y - .28 * s, 0)
+        add += [cap(root, at - ahead * .050 * s, .100 * s, .066 * s, 1), cap(at - ahead * .02 * s + up * .025 * s, at - ahead * .02 * s - up * .05 * s, .062 * s, .048 * s, 1)]
+        for k in range(12):
+            b, c = k * np.pi / 6, (k + 1) * np.pi / 6
+            p, q = (at - ahead * (.012 + .014 * np.sin(3 * w + i)) * s + (side * np.cos(w) * .080 + up * (np.sin(w) * .112 - .005)) * s for w in (b, c))
+            add.append(cap(p, q, .021 * s, .021 * s, k % 2))
+        group = crowd[len(placed) % 3]
+        start = sum(map(len, group[0]))
+        group[0].append(pos @ turn + at)
+        group[1].append(tri + start)
+        # Skin turns into trunk before the cut edge is reached.
+        edge = np.clip((np.maximum(np.hypot(pos[:, 0] / .078, (pos[:, 1] + .004) / .118), .55 + pos[:, 2] / .075) - .62) / .38, 0, 1)[:, None] ** 1.5
+        tone = np.array([(.72, .58, .52), (.60, .47, .42), (.80, .68, .61), (.54, .43, .39)][len(placed) % 4]) * r.uniform(.85, 1.1)
+        hollow = np.exp(-((np.abs(pos[:, 0]) - .032) ** 2 + (pos[:, 1] - .018) ** 2) / .0004) * .45
+        rough = .5 + .5 * np.clip(noise(pos * 9 + i), -1, 1)
+        group[2].append(np.where(dark[:, None], (.035, .006, .004), (tone * (1 - edge) + np.array((.44, .34, .31)) * edge) * ((1 - hollow) * (.72 + .28 * rough))[:, None]) ** 2.2)
+        group[3].append(sing @ turn)
+    body = lighten(mesh(add, .058, .035, .010, fold=lambda p: .010 * np.sin(p[:, 1] * 38 + 5 * noise(p * .6))), .30)
+    nodes = [("Body", np.zeros(3), body, paint(add, ["6a544d", "94776c"], body[0], body[1], .5))]
+    for i, (pos, tri, color, sing) in enumerate(crowd):
+        pos, tri = np.concatenate(pos), np.concatenate(tri)
+        flat = np.cross(pos[tri[:, 1]] - pos[tri[:, 0]], pos[tri[:, 2]] - pos[tri[:, 0]])
+        normal = np.zeros_like(pos)
+        for corner in tri.T:
+            np.add.at(normal, corner, flat)
+        nodes.append((f"Voix{i + 1}", np.zeros(3), (pos, normal / np.maximum(np.linalg.norm(normal, axis=1), 1e-12)[:, None], tri), np.concatenate(color), ("Chant", np.concatenate(sing))))
+    write("e10", nodes)
+
+
+def spanner():
+    """The Foreman's pipe wrench, held where its handle begins: it points away from the hand."""
+    steel = [cap((0, 0, .10), (0, 0, -.30), .016, .019, 0, (.62, 1, 1)), box((0, .004, -.335), (.026, .066, .075), .008), cap((0, .030, -.36), (0, .046, -.455), .017, .013, 0, (.8, 1, 1)), box((0, .034, -.452), (.024, .060, .026), .005)]
+    jaw = [cap((0, -.034, -.30), (0, -.034, -.415), .010, .010, 1), box((0, -.018, -.418), (.022, .052, .024), .005, 1)] + [ring((0, -.034, z), .013, .0035, (0, 0, 1), 1) for z in np.linspace(-.375, -.325, 5)]
+    eye = [ring((0, 0, .112), .015, .007, (1, 0, 0), 0)]
+    sculpt("cle", ["8d8c86", "5d5a55"], {"Cle": {"at": (0, 0, 0), "add": steel + eye, "crisp": jaw}}, .0052, .006, .0006, .55, .45)
 
 
 def scenery():
@@ -648,6 +754,6 @@ def arms():
 
 if __name__ == "__main__":
     # Names on the command line limit the work to those families.
-    for make in (digger, blower, guardian, choir, scenery, furniture, mountain, arms):
+    for make in (digger, blower, guardian, choir, spanner, scenery, furniture, mountain, arms):
         if len(sys.argv) < 2 or make.__name__ in sys.argv[1:]:
             make()

@@ -2,7 +2,7 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://dabkkd4us36yu"
+uid="uid://0ew4hdkvrjck"
 path="res://.godot/imported/habit_donitz_monk_robe_relief.webp-34c6e6f47e4de727744d78c649cf19d5.ctex"
 metadata={
 "vram_texture": false
@@ -19,7 +19,7 @@ compress/mode=4
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0
-compress/rdo_quality_loss=6.0
+compress/rdo_quality_loss=12.0
 compress/hdr_compression=1
 compress/normal_map=1
 compress/channel_pack=0

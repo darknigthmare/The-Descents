@@ -77,6 +77,20 @@ func setup(threat: Dictionary, map: RefCounted, workshop: Node3D) -> void:
 		cloth.albedo_color = Color(threat.get("cloth", sheet.get("cloth", "5a625c")))
 		figure = Geometry.human(workshop, self, Vector3.ZERO, cloth, false, sheet.get("body", threat.get("person", "")))
 		_light(figure.find_child("Glow", true, false), threat)
+		if kind == "E08":
+			var wrench: Node3D = load(SHAPES + "cle.glb").instantiate()
+			var steel: StandardMaterial3D = load("res://content/descente/architecture.gd")._skin((wrench.get_child(0) as MeshInstance3D).mesh)
+			steel.metallic = 0.45
+			steel.roughness = 0.45
+			wrench.get_child(0).material_override = steel
+			# In the hand itself: a chest that turns takes the hand further than the arm's pivot.
+			var bones: Skeleton3D = figure.skeleton
+			var fist := BoneAttachment3D.new()
+			bones.add_child(fist)
+			fist.bone_name = "hand_r"
+			var hand: Transform3D = figure.transform * bones.transform * bones.get_bone_global_rest(bones.find_bone("hand_r"))
+			fist.add_child(wrench)
+			wrench.transform = hand.affine_inverse() * Transform3D(Basis(), hand.origin + Vector3(0.0, -0.085, -0.02))
 	else:
 		figure = load(SHAPES + sheet.look + ".glb").instantiate()
 		add_child(figure)
@@ -113,6 +127,12 @@ static func hide_of(mesh: Mesh, kind: String) -> StandardMaterial3D:
 	skin.roughness = 0.85
 	skin.uv1_triplanar = true
 	skin.uv1_scale = Vector3.ONE * {"E06": 4.0, "E10": 0.6}.get(kind, 0.9)
+	if mesh.get_blend_shape_count() > 0:
+		# The faces of the Choir keep their features: the hide only gives them pores.
+		skin.normal_scale = 0.35
+		skin.uv1_scale = Vector3.ONE * 1.6
+		skin.roughness = 1.0
+		skin.albedo_color = Color(1.9, 1.9, 1.9)
 	if kind in ["E15", "E16"]:
 		skin.emission_enabled = true
 		skin.emission_texture = load(HIDE + "_braise.png")
@@ -433,44 +453,119 @@ func face(direction: Vector3, weight: float) -> void:
 func _part(title: String) -> Node3D:
 	return figure.get_node_or_null(title)
 
+## One blow in three poses: gathered, landed, spent. Turns in radians: Body (forward is
+## negative), arms and legs (forward is positive), `at` moves the whole figure.
+const BLOWS := {
+	# Two dry hands that fall together, then the whole body with them.
+	"E03": [{"Body": Vector3(0.24, 0.10, 0), "Head": Vector3(0.30, 0, 0.16), "LeftArm": Vector3(2.35, 0, -0.30), "RightArm": Vector3(2.65, 0, 0.30), "LeftLeg": Vector3(0.18, 0, 0), "RightLeg": Vector3(-0.22, 0, 0), "at": Vector3(0, 0, 0.12)},
+		{"Body": Vector3(-0.50, -0.06, 0), "Head": Vector3(0.36, 0, 0), "LeftArm": Vector3(0.95, 0, 0.10), "RightArm": Vector3(0.85, 0, -0.10), "LeftLeg": Vector3(-0.30, 0, 0), "RightLeg": Vector3(0.42, 0, 0), "at": Vector3(0, -0.05, -0.30)},
+		{"Body": Vector3(-0.42, 0, 0.05), "Head": Vector3(-0.35, 0, 0.12), "LeftArm": Vector3(0.45, 0, 0), "RightArm": Vector3(0.38, 0, 0), "LeftLeg": Vector3(-0.10, 0, 0), "RightLeg": Vector3(0.14, 0, 0), "at": Vector3(0, -0.02, 0)}],
+	# He crouches behind his load, then throws his weight with a shoulder.
+	"E04": [{"Body": Vector3(-0.38, -0.50, 0), "Head": Vector3(0.42, 0.40, 0), "LeftArm": Vector3(-0.50, 0, -0.20), "RightArm": Vector3(-0.80, 0, 0.30), "LeftLeg": Vector3(0.46, 0, 0), "RightLeg": Vector3(-0.50, 0, 0), "at": Vector3(0, -0.14, 0.22)},
+		{"Body": Vector3(-0.46, 0.55, 0), "Head": Vector3(0.30, -0.45, 0), "LeftArm": Vector3(0.60, 0, -0.35), "RightArm": Vector3(1.55, 0, -0.25), "LeftLeg": Vector3(-0.55, 0, 0), "RightLeg": Vector3(0.62, 0, 0), "at": Vector3(0, -0.12, -0.42)},
+		{"Body": Vector3(-0.40, 0.12, 0), "Head": Vector3(-0.20, 0, 0), "LeftArm": Vector3(0.52, 0, 0), "RightArm": Vector3(0.60, 0, 0), "LeftLeg": Vector3(0.20, 0, 0), "RightLeg": Vector3(-0.24, 0, 0), "at": Vector3(0, -0.05, 0)}],
+	# The lens stays level while the arm coils; a straight, exact jab.
+	"E05": [{"Body": Vector3(0.04, -0.62, 0), "Head": Vector3(0.0, 0.60, 0), "LeftArm": Vector3(1.35, 0, 0), "RightArm": Vector3(-0.75, 0, 0.12), "LeftLeg": Vector3(0.30, 0, 0), "RightLeg": Vector3(-0.32, 0, 0), "at": Vector3(0, -0.04, 0.10)},
+		{"Body": Vector3(-0.16, 0.62, 0), "Head": Vector3(0.12, -0.60, 0), "LeftArm": Vector3(-0.50, 0, -0.10), "RightArm": Vector3(1.18, 0, -0.08), "LeftLeg": Vector3(0.48, 0, 0), "RightLeg": Vector3(-0.45, 0, 0), "at": Vector3(0, -0.05, -0.28)},
+		{"Body": Vector3(-0.06, 0.10, 0), "Head": Vector3(-0.30, 0, 0.22), "LeftArm": Vector3(0.10, 0, 0), "RightArm": Vector3(0.18, 0, 0), "at": Vector3.ZERO}],
+	# Flat on its haunches, then all four off the ground.
+	"E06": [{"Body": Vector3(0.34, 0, 0), "LeftArm": Vector3(0.95, 0, -0.20), "RightArm": Vector3(0.95, 0, 0.20), "LeftLeg": Vector3(0.55, 0, 0), "RightLeg": Vector3(0.55, 0, 0), "at": Vector3(0, -0.04, 0.22)},
+		{"Body": Vector3(-0.22, 0, 0), "LeftArm": Vector3(1.35, 0, 0.10), "RightArm": Vector3(1.35, 0, -0.10), "LeftLeg": Vector3(-0.95, 0, 0), "RightLeg": Vector3(-0.95, 0, 0), "at": Vector3(0, 0.34, -0.55)},
+		{"Body": Vector3(-0.14, 0, 0.06), "LeftArm": Vector3(-0.25, 0, -0.15), "RightArm": Vector3(-0.25, 0, 0.15), "LeftLeg": Vector3(0.20, 0, 0), "RightLeg": Vector3(0.20, 0, 0), "at": Vector3(0, -0.03, 0)}],
+	# Not a blow: hands that ward off, and a push nobody meant.
+	"E07": [{"Body": Vector3(0.20, 0.18, 0), "Head": Vector3(0.10, -0.30, 0), "LeftArm": Vector3(1.55, 0, 0.25), "RightArm": Vector3(1.75, 0, -0.25), "LeftLeg": Vector3(0.14, 0, 0), "RightLeg": Vector3(-0.20, 0, 0), "at": Vector3(0, 0, 0.10)},
+		{"Body": Vector3(-0.24, -0.10, 0), "Head": Vector3(-0.15, 0, 0), "LeftArm": Vector3(1.40, 0, -0.05), "RightArm": Vector3(1.45, 0, 0.05), "LeftLeg": Vector3(-0.24, 0, 0), "RightLeg": Vector3(0.32, 0, 0), "at": Vector3(0, 0, -0.18)},
+		{"Body": Vector3(-0.22, 0, 0), "Head": Vector3(-0.35, 0, 0), "LeftArm": Vector3(0.75, 0, 0.30), "RightArm": Vector3(0.80, 0, -0.30), "at": Vector3.ZERO}],
+	# A spanner taken over the shoulder, brought down across.
+	"E08": [{"Body": Vector3(0.14, -0.55, 0), "Head": Vector3(-0.08, 0.50, 0), "LeftArm": Vector3(1.10, 0, 0.10), "RightArm": Vector3(2.75, 0, 0.35), "LeftLeg": Vector3(0.34, 0, 0), "RightLeg": Vector3(-0.30, 0, 0), "at": Vector3(0, 0, 0.12)},
+		{"Body": Vector3(-0.42, 0.55, 0), "Head": Vector3(0.25, -0.40, 0), "LeftArm": Vector3(-0.60, 0, -0.15), "RightArm": Vector3(0.62, 0, -0.45), "LeftLeg": Vector3(0.52, 0, 0), "RightLeg": Vector3(-0.50, 0, 0), "at": Vector3(0, -0.06, -0.26)},
+		{"Body": Vector3(-0.30, 0.20, 0), "Head": Vector3(-0.10, 0, 0), "LeftArm": Vector3(0.40, 0, 0), "RightArm": Vector3(0.20, 0, 0), "LeftLeg": Vector3(0.16, 0, 0), "RightLeg": Vector3(-0.16, 0, 0), "at": Vector3(0, -0.02, 0)}],
+	# As the manual shows it: upright, forearm across, one shove.
+	"E13": [{"Body": Vector3(0.08, -0.40, 0), "Head": Vector3(0, 0.40, 0), "LeftArm": Vector3(0.90, 0, 0.45), "RightArm": Vector3(1.95, 0, 0.10), "LeftLeg": Vector3(0.22, 0, 0), "RightLeg": Vector3(-0.24, 0, 0), "at": Vector3(0, 0, 0.08)},
+		{"Body": Vector3(-0.28, 0.42, 0), "Head": Vector3(0.16, -0.38, 0), "LeftArm": Vector3(0.10, 0, -0.10), "RightArm": Vector3(1.20, 0, -0.35), "LeftLeg": Vector3(0.45, 0, 0), "RightLeg": Vector3(-0.42, 0, 0), "at": Vector3(0, -0.04, -0.24)},
+		{"Body": Vector3(-0.10, 0, 0), "Head": Vector3(-0.12, 0, 0), "LeftArm": Vector3(0.30, 0, 0.20), "RightArm": Vector3(0.30, 0, -0.20), "at": Vector3.ZERO}],
+	# Both chains drawn back as far as they go, whipped round, and their weight bends him double.
+	"E14": [{"Body": Vector3(0.30, -0.45, 0), "Head": Vector3(0.20, 0.35, 0), "LeftArm": Vector3(2.60, 0, -0.35), "RightArm": Vector3(2.90, 0, 0.45), "LeftLeg": Vector3(0.20, 0, 0), "RightLeg": Vector3(-0.20, 0, 0), "at": Vector3(0, 0, 0.18)},
+		{"Body": Vector3(-0.62, 0.60, 0), "Head": Vector3(0.45, -0.40, 0), "LeftArm": Vector3(0.75, 0, 0.30), "RightArm": Vector3(0.90, 0, -0.55), "LeftLeg": Vector3(0.34, 0, 0), "RightLeg": Vector3(-0.32, 0, 0), "at": Vector3(0, -0.05, -0.36)},
+		{"Body": Vector3(-0.55, 0, 0), "Head": Vector3(-0.30, 0, 0), "LeftArm": Vector3(0.62, 0, 0.15), "RightArm": Vector3(0.62, 0, -0.15), "LeftLeg": Vector3(0.26, 0, 0), "RightLeg": Vector3(-0.26, 0, 0), "at": Vector3(0, -0.04, 0)}],
+	# Rooted: the bag fills and leans away, then empties forward and sags.
+	"E15": [{"Body": Vector3(0.16, 0, 0), "Jaw": Vector3(-0.80, 0, 0), "swell": 0.09, "at": Vector3(0, 0, 0.16)},
+		{"Body": Vector3(-0.20, 0, 0), "Jaw": Vector3(-0.95, 0, 0), "swell": -0.08, "at": Vector3(0, 0, -0.14)},
+		{"Body": Vector3(-0.10, 0, 0), "Jaw": Vector3(-0.30, 0, 0), "swell": -0.05, "at": Vector3.ZERO}],
+	# A limb leaves the floor, both hammers go up, everything comes down.
+	"E16": [{"Body": Vector3(0.20, 0, 0), "LeftArm": Vector3(2.15, 0, -0.12), "RightArm": Vector3(2.35, 0, 0.12), "LeftLeg": Vector3(0.10, 0, 0), "RightLeg": Vector3(0.42, 0, 0), "BackLeg": Vector3(0.16, 0, 0), "at": Vector3(0, 0.05, 0.28)},
+		{"Body": Vector3(-0.34, 0, 0), "LeftArm": Vector3(0.62, 0, 0.10), "RightArm": Vector3(0.55, 0, -0.10), "LeftLeg": Vector3(-0.12, 0, 0), "RightLeg": Vector3(-0.16, 0, 0), "BackLeg": Vector3(-0.22, 0, 0), "at": Vector3(0, -0.20, -0.34)},
+		{"Body": Vector3(-0.24, 0, 0), "LeftArm": Vector3(0.45, 0, 0.05), "RightArm": Vector3(0.40, 0, -0.05), "at": Vector3(0, -0.12, 0)}]}
+## The arm leaves this long before the blow lands, and stays there this long.
+const SWING := 0.16
+const HELD := 0.45
+
+## What the blow asks of a part now, and how far it replaces the walk.
+func _gesture() -> Array:
+	var poses: Array = BLOWS.get(kind, [])
+	if poses.is_empty() or data.has("carry"):
+		return [{}, {}, 0.0, 0.0]
+	if state == State.WINDUP:
+		var end := maxf(1.0, sheet.windup * patience)
+		if clock >= end - SWING:
+			return [poses[0], poses[1], clampf((clock - end + SWING) / SWING, 0.0, 1.0) ** 2, 1.0]
+		return [poses[0], poses[0], 0.0, smoothstep(0.0, minf(0.6 * end, 1.1), clock)]
+	if state == State.RECOVER:
+		return [poses[1], poses[2], smoothstep(HELD, HELD + 0.8, clock), 1.0 - smoothstep(sheet.recover - 0.9, float(sheet.recover), clock)]
+	return [{}, {}, 0.0, 0.0]
+
 func _animate(delta: float, speed: float) -> void:
 	_stride += speed * delta * (9.0 if kind == "E06" else 4.4)
-	var swing := sin(_stride) * clampf(speed, 0.0, 1.0) * (0.42 if kind != "E06" else 0.6)
-	for side: Array in [["Left", 1.0], ["Right", -1.0]]:
-		var leg := _part(side[0] + "Leg")
-		var arm := _part(side[0] + "Arm")
-		if leg: leg.rotation.x = swing * side[1]
-		if arm: arm.rotation.x = -swing * side[1] * 0.8
-	var back := _part("BackLeg")
-	if back: back.rotation.x = swing * 0.5
-	var body := _part("Body")
-	if body: body.rotation.x = 0.0
-	var arm := _part("RightArm")
-	var other := _part("LeftArm")
+	var pace := clampf(speed, 0.0, 1.0)
+	var swing := sin(_stride) * pace * (0.42 if kind != "E06" else 0.6)
+	var goal := {"Body": Vector3.ZERO, "LeftLeg": Vector3(swing, 0, 0), "RightLeg": Vector3(-swing, 0, 0), "BackLeg": Vector3(swing * 0.5, 0, 0),
+		"LeftArm": Vector3(-swing * 0.8, 0, 0), "RightArm": Vector3(swing * 0.8, 0, 0), "Jaw": Vector3.ZERO}
+	if sheet.look == "human":
+		goal["Body/Head"] = Vector3.ZERO
 	match state:
 		State.WARN:
-			if other: other.rotation.x = 1.3
+			goal.LeftArm.x = 1.3
 		State.HUNT:
-			if arm and kind in ["E03", "E05", "E07"]:
-				arm.rotation.x += 0.7
-				other.rotation.x += 0.7
-		State.WINDUP:
-			var raised := smoothstep(0.0, 0.7, clock / maxf(sheet.windup * patience, 1.0))
-			if arm: arm.rotation.x = lerpf(0.4, 2.5 if kind != "E06" else 0.9, raised)
-			if other and kind in ["E04", "E14", "E16", "E06"]: other.rotation.x = arm.rotation.x * 0.9
-			if body and kind == "E06": body.rotation.x = 0.25 * raised
-		State.RECOVER:
-			if body: body.rotation.x = -0.14
-			if arm: arm.rotation.x = 0.5 * maxf(0.0, 1.0 - clock)
+			if kind in ["E03", "E05", "E07"]:
+				goal.RightArm.x += 0.7
+				goal.LeftArm.x += 0.7
+			elif kind in ["E04", "E14", "E16"]:
+				goal.Body.x = -0.14
 		State.STUNNED:
-			if body: body.rotation.x = 0.18 + 0.03 * sin(clock * 11.0)
-			if other: other.rotation.x = 1.6
+			# Struck off balance, then held there.
+			goal.Body = Vector3(0.18 + 0.22 * exp(-3.0 * clock) + 0.03 * sin(clock * 11.0), 0.0, 0.06 * sin(clock * 4.0))
+			goal.LeftArm.x = 1.6
+			goal.RightArm.x = 0.5 + 0.5 * exp(-2.0 * clock)
+	var blow := _gesture()
+	var share: float = blow[3]
+	# Muscles held too long shake, a little more with every tenth of a second.
+	var strain := 0.022 * sin(clock * 47.0) * smoothstep(0.3, 1.0, clock / maxf(1.0, sheet.get("windup", 1.0) * patience)) if state == State.WINDUP else 0.0
+	# Out of breath afterwards.
+	var spent := 0.035 * sin(clock * 5.2) * share if state == State.RECOVER and clock > HELD else 0.0
+	for title: String in goal:
+		var part := _part(title)
+		if part == null:
+			continue
+		var key := title.get_file()
+		var turn: Vector3 = goal[title].lerp((blow[0].get(key, Vector3.ZERO) as Vector3).lerp(blow[1].get(key, Vector3.ZERO), blow[2]), share)
+		if key != "Jaw":
+			turn.x += (strain if key != "Body" else 0.3 * strain) * share + (spent if key == "Body" else 0.0)
+		# A blow is exact; everything else takes the time a body needs.
+		part.rotation = turn if share >= 1.0 or key == "Jaw" else part.rotation.lerp(turn, 1.0 - exp(-14.0 * delta))
+	var arm := _part("RightArm")
+	var other := _part("LeftArm")
+	if state != State.DONE:
+		var from: Vector3 = blow[0].get("at", Vector3.ZERO)
+		var move: Vector3 = from.lerp(blow[1].get("at", Vector3.ZERO), blow[2]) * share
+		# Two feet leave the ground by turns: the body rises over each of them.
+		move.y += absf(cos(_stride)) * pace * (0.03 if kind != "E06" else 0.05) * (1.0 - share)
+		figure.position = figure.position.lerp(Basis(Vector3.UP, figure.rotation.y) * move, 1.0 if share >= 1.0 else 1.0 - exp(-14.0 * delta))
+	if kind == "E15":
+		var full: float = lerpf(blow[0].get("swell", 0.0), blow[1].get("swell", 0.0), blow[2]) * share + 0.012 * sin(Time.get_ticks_msec() * 0.0014)
+		_part("Body").scale = Vector3(1.0 + full, 1.0 + full * 0.4, 1.0 + full)
 	if data.has("carry"):
 		arm.rotation = Vector3(0.85, 0.0, 0.0)
 		other.rotation = Vector3(0.85, 0.0, 0.0)
-	var jaw := _part("Jaw")
-	if jaw:
-		jaw.rotation.x = -0.75 * smoothstep(0.0, 1.8, clock) if state == State.WINDUP else move_toward(jaw.rotation.x, 0.0, delta)
 	if _glow:
 		var fire := 5.0 if state == State.WINDUP else (0.15 if state in [State.DONE, State.STUNNED] else 1.6)
 		_glow.material_override.emission_energy_multiplier = lerpf(_glow.material_override.emission_energy_multiplier, fire, minf(1.0, delta * 3.0))

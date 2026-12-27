@@ -2,7 +2,7 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://cs883quxfcft6"
+uid="uid://v46lb72ujgao"
 path="res://.godot/imported/habit_toigo_ballet_flats_relief.webp-b278d6c12acd48fd367c985f8549d8c5.ctex"
 metadata={
 "vram_texture": false
@@ -19,7 +19,7 @@ compress/mode=4
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0
-compress/rdo_quality_loss=6.0
+compress/rdo_quality_loss=12.0
 compress/hdr_compression=1
 compress/normal_map=1
 compress/channel_pack=0

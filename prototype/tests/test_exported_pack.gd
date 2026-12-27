@@ -54,7 +54,8 @@ func _run() -> void:
 		"res://shaders/nacre_stone.gdshader", "res://shaders/book_spines.gdshader", "res://shaders/contact_shadow.gdshader", "res://shaders/hotel_glass.gdshader",
 		"res://shaders/creature_skin.gdshader", "res://shaders/rope_sheath.gdshader", "res://assets/materials/betes/cuir_normal.png", "res://assets/materials/betes/cuir_braise.png",
 		"res://assets/models/personnes/noye.glb", "res://assets/models/personnes/porteur.glb", "res://assets/models/personnes/sillage.glb", "res://assets/models/personnes/penitent.glb",
-		"res://content/descente/formes/e06.glb", "res://content/descente/formes/e15.glb", "res://content/descente/formes/e16.glb"
+		"res://content/descente/formes/e06.glb", "res://content/descente/formes/e15.glb", "res://content/descente/formes/e16.glb",
+		"res://content/descente/formes/e10.glb", "res://content/descente/formes/cle.glb", "res://shaders/answerer.gdshader"
 	]:
 		_check(ResourceLoader.exists(path), "Ressource du littoral absente du paquet : "+path)
 	_check(RescueAssets.all_ids().size() == 16, "The exported kit lost an authored rescue model.")

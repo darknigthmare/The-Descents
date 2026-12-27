@@ -2,7 +2,7 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://ca8udebubtgct"
+uid="uid://dxqc5g4pvjipk"
 path="res://.godot/imported/habit_shoes01_relief.webp-eec80c59e541e68092a69215d6240319.ctex"
 metadata={
 "vram_texture": false
@@ -19,7 +19,7 @@ compress/mode=4
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0
-compress/rdo_quality_loss=6.0
+compress/rdo_quality_loss=12.0
 compress/hdr_compression=1
 compress/normal_map=1
 compress/channel_pack=0

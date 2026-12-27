@@ -228,26 +228,44 @@ def pieces(bm):
 
 
 def still_pieces(body):
-    """Hands and calves, cut off by the clothes, need none of the face's shapes."""
+    """Everything below the face needs none of its shapes: they are paid for vertex by vertex."""
     keys = body.data.shape_keys.key_blocks
     at = [np.array([p.co for p in key.data]) for key in keys]
-    moved = sum(np.abs(a - at[0]).sum(axis=1) for a in at[1:]) > 1e-6
-    bm = bmesh.new(); bm.from_mesh(body.data)
-    still = [i for piece in pieces(bm) if not moved[piece].any() for i in piece]
-    bm.free()
+    moved = sum(np.abs(a - at[0]).sum(axis=1) for a in at[1:]) > 1e-4  # a tenth of a millimetre
+    still = [p.index for p in body.data.polygons if not moved[list(p.vertices)].any()]
     if not still:
         return []
     for group in (body.data.polygons, body.data.edges, body.data.vertices):
         group.foreach_set("select", [False] * len(group))
     for i in still:
-        body.data.vertices[i].select = True
+        body.data.polygons[i].select = True
     before = set(bpy.data.objects)
     bpy.ops.object.select_all(action="DESELECT"); body.select_set(True); bpy.context.view_layer.objects.active = body
-    bpy.ops.object.mode_set(mode="EDIT"); bpy.ops.mesh.select_mode(type="VERT"); bpy.ops.mesh.separate(type="SELECTED"); bpy.ops.object.mode_set(mode="OBJECT")
+    bpy.ops.object.mode_set(mode="EDIT"); bpy.ops.mesh.select_mode(type="FACE"); bpy.ops.mesh.separate(type="SELECTED"); bpy.ops.object.mode_set(mode="OBJECT")
     made = list(set(bpy.data.objects) - before)
     for ob in made:
         ob.shape_key_clear()
     return made
+
+
+def mend(path):
+    """The skin was cut below the face: both sides of the cut get one normal back."""
+    raw = bytearray(open(path, "rb").read())
+    size = int.from_bytes(raw[12:16], "little")
+    doc = json.loads(raw[20:20 + size])
+    def table(index):
+        a = doc["accessors"][index]; v = doc["bufferViews"][a["bufferView"]]
+        return np.frombuffer(raw, "<f4", a["count"] * 3, 28 + size + v.get("byteOffset", 0) + a.get("byteOffset", 0)).reshape(-1, 3)
+    skins = [(table(p["attributes"]["POSITION"]), table(p["attributes"]["NORMAL"])) for m in doc["meshes"] for p in m["primitives"] if doc["materials"][p["material"]]["name"].startswith(("peau_", "cuir_"))]
+    sums = {}
+    for at, normal in skins:
+        for key, n in zip(map(bytes, at), normal):
+            sums.setdefault(key, []).append(n)
+    for at, normal in skins:
+        for i, key in enumerate(map(bytes, at)):
+            whole = np.sum(sums[key], axis=0)
+            normal[i] = whole / max(np.linalg.norm(whole), 1e-9)
+    open(path, "wb").write(raw)
 
 
 def row_below(ob):
@@ -493,6 +511,7 @@ def build(who):
     bpy.ops.export_scene.gltf(filepath=f"{OUT}/{who}.glb", export_format="GLB", export_image_format="NONE", export_skins=True,
                               export_morph=True, export_morph_normal=False, export_animations=False, export_vertex_color="ACTIVE", export_def_bones=False,
                               export_all_influences=False, export_influence_nb=4, export_yup=True)
+    mend(f"{OUT}/{who}.glb")
     tall = max(world(ob)[:, 2].max() for ob in (skin, rest, *slings))
     print(f"BUILT {who} {tall:.2f} m, {len(skin.data.vertices)}+{len(rest.data.vertices)} vertices, {os.path.getsize(f'{OUT}/{who}.glb') // 1024} KiB", flush=True)
     return used
@@ -958,10 +977,12 @@ def texture(name):
         path = f"{folder}/{name}.webp"
         picture.save(path, quality=90 if not normal else 84, method=6)
         if not os.path.exists(path + ".import"):
-            open(path + ".import", "w").write(PARAMS % (6.0, normal))
+            open(path + ".import", "w").write(PARAMS % (12.0, normal))
+    if name.startswith("cuir_") or name.endswith("_hood"):
+        return  # person.gd reads the skin and the robe they come from.
     colour, normal, shade = source(name)
     kind = name.partition("_")[0]
-    size = {"peau": 1280, "cuir": 1024, "oeil": 512, "cils": 512, "sourcils": 512, "cheveux": 768}.get(kind, 512 if any(k in name for k in ("shoe", "flats", "boots")) else 1024)
+    size = {"peau": 1280, "oeil": 512, "cils": 512, "sourcils": 512, "cheveux": 768}.get(kind, 512 if any(k in name for k in ("shoe", "flats", "boots")) else 1024)
     picture = Image.open(colour)
     if name == "habit_male_casualsuit05" or kind == "habit" and picture.mode == "RGBA":
         # Nothing shows through a garment: cut-outs take the cloth beside them.

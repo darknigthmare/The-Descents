@@ -82,6 +82,8 @@ func _answerer(id: String, mark: String, right: String, wrong: String) -> void:
 	_check(other.unmasked, id + " : la radio coupée ne démasque pas la voix.")
 	_steps(30.0)
 	_check(other.calls == 1, id + " : E02 insiste trop.")
+	_check(other._echo.size() > 6 and other._echo.any(func(m: ShaderMaterial) -> bool: return m.get_shader_parameter("absent") == 1.0), id + " : E02 a un regard.")
+	_check(other._figure.get_node("Body/Head").rotation.y > 1.5 or other.calling <= 0.0, id + " : E02 appelle sans se tourner.")
 	# Lit, it is not there. It never hurts and never moves.
 	var place: Vector3 = other.global_position
 	player.global_position = place + (rooms.carte.anchors[mark] - place).limit_length(7.0)
@@ -140,6 +142,7 @@ func _choir() -> void:
 	await physics_frame
 	_steps(12.0, func() -> bool: return course.wave() > 0.0)
 	_check(course.wave() > 0.0 and course.wave() < 1.0, "E10 : la vague n’est pas annoncée.")
+	_check(choir._voices.size() == 3 and choir._voices.all(func(m: MeshInstance3D) -> bool: return m.get_blend_shape_value(0) > 0.05), "E10 : les visages ne chantent pas.")
 	course.force_hold = true
 	_steps(2.0)
 	_check(course.held == 0.0 and "tension" in course.prompt(), "E10 : on isole pendant la vague.")
@@ -151,4 +154,4 @@ func _choir() -> void:
 	course.learn("motif")
 	course.learn("isole")
 	_steps(4.0)
-	_check(choir.links == 0 and choir._flesh.all(func(m: StandardMaterial3D) -> bool: return m.emission_energy_multiplier < 0.02), "E10 : il chante encore.")
+	_check(choir.links == 0 and choir._flesh.all(func(m: StandardMaterial3D) -> bool: return m.emission_energy_multiplier < 0.02) and choir._voices.all(func(m: MeshInstance3D) -> bool: return m.get_blend_shape_value(0) < 0.02), "E10 : il chante encore.")
