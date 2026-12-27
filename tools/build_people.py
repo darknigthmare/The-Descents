@@ -15,7 +15,9 @@ import numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.join(HERE, "../prototype/assets/models/personnes")
 sys.path.insert(0, HERE)
-from people_catalogue import PEOPLE  # noqa: E402
+from people_catalogue import CREATURES, PEOPLE  # noqa: E402
+
+EVERYONE = {**PEOPLE, **CREATURES}
 
 os.environ["BLENDER_USER_RESOURCES"] = os.path.abspath(sys.argv[1])
 DATA = os.path.abspath(sys.argv[2])
@@ -97,6 +99,18 @@ def aim(rig, bone, direction):
     pivot = Matrix.Translation(pb.head)
     pb.matrix = pivot @ turn.to_matrix().to_4x4() @ pivot.inverted() @ pb.matrix
     bpy.context.view_layer.update()
+
+
+def misshape(rig, spec):
+    """A back that bends and limbs that outgrew the rest, before the arms fall."""
+    for bone, much in spec.get("swell", {}).items():
+        for name in (bone, bone + "_l", bone + "_r"):
+            if name in rig.pose.bones:
+                rig.pose.bones[name].scale = (much,) * 3
+    for bone, degrees in spec.get("bend", {}).items():
+        bpy.context.view_layer.update()
+        pb = rig.pose.bones[bone]; pivot = Matrix.Translation(pb.head)
+        pb.matrix = pivot @ Matrix.Rotation(np.radians(degrees), 4, "X") @ pivot.inverted() @ pb.matrix
 
 
 def relax(rig):
@@ -187,7 +201,13 @@ def slot(ob, name):
 # colour, metal, roughness; the lamp is the only thing this smooth, and it glows
 KIT = {"mat_coque": ("e9e6dc", 0.0, 0.28), "mat_caoutchouc": ("15181b", 0.0, 0.62), "mat_sangle": ("22272d", 0.0, 0.92),
        "mat_secours": ("d85f1e", 0.0, 0.85), "mat_acier": ("b9c0c5", 0.9, 0.34), "mat_bande": ("d9dfbf", 0.1, 0.30), "mat_sac": ("c8461f", 0.0, 0.80),
-       "mat_dents": ("b9a18c", 0.0, 0.60), "mat_lampe": ("d8f3ff", 0.0, 0.08), "mat_monture": ("1b1c20", 0.1, 0.30), "mat_botte": ("1d1a18", 0.0, 0.55), "mat_gant": ("22262a", 0.0, 0.80)}
+       "mat_dents": ("b9a18c", 0.0, 0.60), "mat_lampe": ("d8f3ff", 0.0, 0.08), "mat_monture": ("1b1c20", 0.1, 0.30), "mat_botte": ("1d1a18", 0.0, 0.55), "mat_gant": ("22262a", 0.0, 0.80),
+       "mat_rouille": ("4a3026", 0.55, 0.62), "mat_braise": ("ff5a18", 0.0, 0.05), "mat_boitier": ("8d938e", 0.35, 0.42), "mat_oeilleton": ("ffd9a0", 0.0, 0.05),
+       "mat_valise": ("5c3a22", 0.0, 0.58), "mat_malle": ("2c3a35", 0.0, 0.66), "mat_carton": ("7d6242", 0.0, 0.92), "mat_corde": ("9a8a66", 0.0, 0.95)}
+
+
+def ob_kind(ob):
+    return ob.data.materials[0].name.partition("_")[0]
 
 
 def pieces(bm):
@@ -244,6 +264,10 @@ def row_below(ob):
 SHAPES = {"Clin": {"eyeBlinkLeft": 1, "eyeBlinkRight": 1},
           "Ouvre": {"jawOpen": 0.75, "mouthLowerDownLeft": 0.06, "mouthLowerDownRight": 0.06, "mouthUpperUpLeft": 0.10, "mouthUpperUpRight": 0.10},
           "Rond": {"jawOpen": 0.28, "mouthFunnel": 0.18, "mouthPucker": 0.85}}
+SIDED = lambda much, **more: {**{unit + side: v for unit, v in much.items() for side in ("Left", "Right")}, **more}
+MOODS = {"Peur": SIDED({"eyeWide": 0.75, "browOuterUp": 0.25, "mouthStretch": 0.45, "mouthFrown": 0.15}, browInnerUp=0.75, jawOpen=0.06),
+         "Douleur": SIDED({"browDown": 0.75, "eyeSquint": 0.80, "cheekSquint": 0.55, "noseSneer": 0.45, "mouthStretch": 0.30, "mouthUpperUp": 0.18, "mouthFrown": 0.20}, browInnerUp=0.35),
+         "Soulagement": SIDED({"mouthSmile": 0.50, "cheekSquint": 0.35, "eyeSquint": 0.25}, browInnerUp=0.35)}
 
 
 def kit(ob):
@@ -272,7 +296,7 @@ def join(objects, name):
 def build(who):
     bpy.ops.wm.read_factory_settings(use_empty=True)
     addon_utils.enable("bl_ext.user_default.mpfb", default_set=True)
-    spec = PEOPLE[who]
+    spec = EVERYONE[who]
     macro = TargetService.get_default_macro_info_dict()
     macro.update({k: spec[k] for k in ("gender", "age", "muscle", "weight", "height") if k in spec})
     macro["proportions"] = spec.get("proportions", 0.75)
@@ -320,7 +344,7 @@ def build(who):
     base = world(body)
     units = os.path.join(DATA, "targets/faceunits")
     moves = {}
-    for key, files in SHAPES.items():
+    for key, files in (SHAPES if who in CREATURES else {**SHAPES, **MOODS}).items():
         d = np.zeros_like(base)
         for f, much in files.items():
             with open(f"{units}/{f}.target") as lines:
@@ -347,11 +371,11 @@ def build(who):
             # Teeth are hard: the upper row stays, the lower one goes with the jaw.
             lower = row_below(ob)
         for key, d in moves.items():
-            jaw = SHAPES[key].get("jawOpen", 0) / SHAPES["Ouvre"]["jawOpen"]
+            jaw = {**SHAPES, **MOODS}[key].get("jawOpen", 0) / SHAPES["Ouvre"]["jawOpen"]
             shift = np.outer(lower, moves["Ouvre"][np.linalg.norm(moves["Ouvre"], axis=1).argmax()] * 0.85 * jaw) if ob is teeth else d if near is None else np.array([sum(d[i] * w for i, w in n) / sum(w for _, w in n) for n in near])
             block = ob.shape_key_add(name=key)
             block.data.foreach_set("co", (here + shift).ravel())
-    slot(body, "peau_" + spec["skin"])
+    slot(body, ("cuir_" if who in CREATURES else "peau_") + spec["skin"])
     for ob, name in parts.items():
         slot(ob, name)
     drop_hidden(body)
@@ -377,6 +401,7 @@ def build(who):
             settle(under, over, 0.009, 1)
     for over in outfit:
         settle(body, over, 0.005, 3)
+    misshape(rig, spec)
     relax(rig)
     everything = [body] + list(parts)
     hip = rig.data.bones["thigh_l"].head_local.z
@@ -411,6 +436,14 @@ def build(who):
         gear.helmet(); gear.harness("mat_sangle", True); gear.bands()
         parts.update((ob, "") for ob in gear.made)
     slings = []
+    if spec.get("gear"):
+        gear = Gear(rig, clothes[0], body)
+        glow = getattr(gear, spec["gear"])(parts, eyes)
+        parts.update((ob, "") for ob in gear.made if ob is not glow)
+        if glow:
+            kit(glow)
+            glow.name = glow.data.name = "Glow"
+            slings = [glow]
     if spec.get("rescued"):
         gear = Gear(rig, clothes[0], body)
         gear.harness("mat_secours", False)
@@ -726,6 +759,140 @@ class Gear:
             self.solid("mat_sangle", "spine_03", back + Vector((x, -0.080, 0.0)), (0.026, 0.166, 0.455), 0.25)
         self.solid("mat_bande", "spine_03", back + Vector((0, -0.157, 0.105)), (0.215, 0.006, 0.026), 0.3)
 
+    def links(self, path, bone=None, size=0.038, material="mat_rouille"):
+        """A chain along a path: every other link turned a quarter."""
+        far = [0.0]
+        for a, b in zip(path, path[1:]):
+            far.append(far[-1] + (Vector(b) - Vector(a)).length)
+        count = int(far[-1] / (size * 1.5)); verts, faces = [], []
+        for n in range(count):
+            at = (n + 0.5) / count * far[-1]; k = max(1, int(np.searchsorted(far, at)))
+            a, b = Vector(path[k - 1]), Vector(path[k]); c = a.lerp(b, (at - far[k - 1]) / max(far[k] - far[k - 1], 1e-6))
+            along = (b - a).normalized(); side = along.orthogonal().normalized(); up = along.cross(side)
+            if n % 2:
+                side, up = up, side
+            first = len(verts)
+            for i in range(10):
+                t = i * 2 * np.pi / 10; out = along * np.cos(t) + side * np.sin(t)
+                middle = c + along * np.cos(t) * size + side * np.sin(t) * size * 0.62
+                for j in range(5):
+                    u = j * 2 * np.pi / 5
+                    verts.append(middle + (out * np.cos(u) + up * np.sin(u)) * size * 0.21)
+                    faces.append((first + i * 5 + j, first + i * 5 + (j + 1) % 5, first + (i + 1) % 10 * 5 + (j + 1) % 5, first + (i + 1) % 10 * 5 + j))
+        return self.mesh("Chaine", material, verts, faces, bone)
+
+    def tube(self, path, radius, material, bone, sides=10):
+        """A pipe through points, with a radius for each when a list is given."""
+        verts, faces = [], []
+        radii = radius if isinstance(radius, (list, tuple)) else [radius] * len(path)
+        side = None
+        for i, p in enumerate(path):
+            along = (Vector(path[min(i + 1, len(path) - 1)]) - Vector(path[max(i - 1, 0)])).normalized()
+            side = (along.orthogonal() if side is None else side - along * side.dot(along)).normalized(); up = along.cross(side)
+            for k in range(sides):
+                a = k * 2 * np.pi / sides
+                verts.append(Vector(p) + (side * np.cos(a) + up * np.sin(a)) * radii[i])
+        for i in range(len(path) - 1):
+            for k in range(sides):
+                faces.append((i * sides + k, i * sides + (k + 1) % sides, (i + 1) * sides + (k + 1) % sides, (i + 1) * sides + k))
+        faces += [tuple(range(sides)), tuple(range((len(path) - 1) * sides, len(path) * sides))]
+        return self.mesh("Tube", material, verts, faces, bone)
+
+    def without_head(self, parts, eyes):
+        """Nothing above the collar: what a machine or a mask replaces."""
+        neck = self.bone("neck_01", 0.45).z
+        for ob in [self.skin] + [p for p in parts if ob_kind(p) in ("oeil", "cils", "sourcils", "cheveux", "mat")]:
+            bm = bmesh.new(); bm.from_mesh(ob.data)
+            bmesh.ops.delete(bm, geom=[v for v in bm.verts if v.co.z > neck], context="VERTS")
+            bm.to_mesh(ob.data); bm.free()
+
+    def camera(self, parts, eyes):
+        """The Watchers look through a survey camera."""
+        self.without_head(parts, eyes)
+        n = self.bone("neck_01"); h = self.bone("head"); at = Vector((0, h.y + 0.035, h.z + 0.115))
+        self.tube([n + Vector((0, -0.005, -0.02)), h, at - Vector((0, 0.02, 0.07))], [0.066, 0.050, 0.040], "mat_caoutchouc", "neck_01", 18)
+        rim = self.bone("neck_01", 0.45)
+        self.tube([rim + Vector((0, 0.004, z)) for z in (-0.030, -0.026, 0.004, 0.010)], [0.074, 0.082, 0.080, 0.060], "mat_acier", "neck_01", 28)
+        for k in range(7):
+            p = n.lerp(at - Vector((0, 0.02, 0.07)), 0.2 + 0.11 * k)
+            self.tube([p - Vector((0, 0, 0.004)), p, p + Vector((0, 0, 0.004))], [0.045, 0.054, 0.045], "mat_caoutchouc", "head" if k > 3 else "neck_01", 14)
+        self.solid("mat_boitier", "head", at, (0.170, 0.290, 0.150), 0.12)
+        self.solid("mat_boitier", "head", at + Vector((0, 0.050, 0.086)), (0.196, 0.330, 0.012), 0.35)
+        self.solid("mat_caoutchouc", "head", at + Vector((0, -0.150, 0)), (0.140, 0.020, 0.120), 0.25)
+        for side in (-1, 1):
+            self.solid("mat_acier", "head", at + Vector((side * 0.088, -0.02, 0.0)), (0.010, 0.150, 0.090), 0.3)
+            for z in (-0.045, 0.045):
+                self.tube([at + Vector((side * 0.052, 0.140, z)), at + Vector((side * 0.052, 0.156, z))], 0.013, "mat_acier", "head", 12)
+            down = self.bone("spine_02")
+            self.tube([at + Vector((side * 0.045, -0.155, -0.03)), at + Vector((side * 0.060, -0.215, -0.10)), Vector((side * 0.075, n.y - 0.13, n.z - 0.02)), Vector((side * 0.06, down.y - 0.155, down.z + 0.10)), Vector((side * 0.045, down.y - 0.10, down.z - 0.04))], 0.0085, "mat_caoutchouc", None, 8)
+        f = at + Vector((0, 0.145, 0))
+        self.tube([f, f + Vector((0, 0.020, 0)), f + Vector((0, 0.022, 0)), f + Vector((0, 0.060, 0)), f + Vector((0, 0.062, 0)), f + Vector((0, 0.084, 0)), f + Vector((0, 0.080, 0)), f + Vector((0, 0.050, 0))], [0.062, 0.062, 0.055, 0.055, 0.060, 0.060, 0.050, 0.046], "mat_caoutchouc", "head", 28)
+        return self.tube([f + Vector((0, 0.050, 0)), f + Vector((0, 0.060, 0)), f + Vector((0, 0.066, 0)), f + Vector((0, 0.069, 0))], [0.045, 0.040, 0.026, 0.008], "mat_oeilleton", "head", 24)
+
+    def bagages(self, parts, eyes):
+        """Everything he was ever asked to carry, tied to his back."""
+        low, top = self.bone("spine_01"), self.bone("upperarm_l"); axis = self.bone("spine_03")
+        back = min(self.ring(Vector((0, axis.y, axis.z)), Vector((0, 0, 1)), 0.7, 56), key=lambda e: e[1].y)[0]
+        lean = 0.42
+        def bag(material, x, y, z, size, turn=0.0, straps=2, corners=True):
+            m = Matrix.Rotation(-lean, 4, "X") @ Matrix.Rotation(turn, 4, "Y")
+            at = back + Vector((x, y, z)); self.solid(material, "spine_03", at, size, 0.16, m)
+            for i in range(straps):
+                o = (i - (straps - 1) / 2) * size[0] * 0.5
+                self.solid("mat_sangle", "spine_03", at + m @ Vector((o, 0, 0)), (0.030, size[1] + 0.010, size[2] + 0.010), 0.16, m)
+                self.solid("mat_rouille", "spine_03", at + m @ Vector((o, -size[1] / 2 - 0.006, size[2] * 0.2)), (0.044, 0.008, 0.034), 0.3, m)
+            if corners:
+                for a in (-1, 1):
+                    for b in (-1, 1):
+                        self.solid("mat_rouille", "spine_03", at + m @ Vector((a * (size[0] / 2 - 0.022), 0, b * (size[2] / 2 - 0.022))), (0.052, size[1] + 0.006, 0.052), 0.3, m)
+        bag("mat_malle", 0.0, -0.16, -0.10, (0.62, 0.24, 0.42), 0.03)
+        bag("mat_valise", -0.06, -0.10, 0.27, (0.50, 0.19, 0.32), -0.10)
+        bag("mat_carton", 0.20, -0.36, -0.02, (0.30, 0.18, 0.30), 0.16, 1, False)
+        bag("mat_valise", -0.17, -0.35, 0.10, (0.34, 0.15, 0.26), 0.22)
+        bag("mat_malle", 0.10, -0.04, 0.50, (0.40, 0.20, 0.20), 0.08, 2, False)
+        for side in (-1, 1):
+            z = top.z; y = axis.y
+            strap = self.lay([(side * 0.20, y + 0.45, low.z), (side * 0.20, y + 0.45, z - 0.16), (side * 0.19, y + 0.30, z + 0.14), (side * 0.19, y, z + 0.28), (side * 0.19, y - 0.28, z + 0.14), (side * 0.22, y - 0.45, z - 0.2), (side * 0.22, y - 0.45, low.z)], 40)
+            self.tube([p + o * 0.016 for p, o in strap], 0.017, "mat_corde", None, 8)
+        belt = self.ring(Vector((0, low.y, low.z + 0.06)), Vector((0, 0, 1)), 0.7, 48)
+        self.tube([p + o * 0.015 for p, o in belt + belt[:1]], 0.018, "mat_corde", None, 8)
+
+    def chaines(self, parts, eyes):
+        """The Penitent: an iron face under the hood, chains round the robe and from the wrists."""
+        co = world(self.skin); head = self.bone("head"); front = co[co[:, 2] > head.z][:, 1].max()
+        me = self.skin.data; names = {g.index: g.name for g in self.skin.vertex_groups}
+        sight = world(eyes); pupils = [Vector(sight[sight[:, 0] * s > 0].mean(axis=0)) for s in (-1, 1)]
+        def masked(v):
+            p = v.co
+            return p.z > head.z - 0.01 and p.y > front - 0.115 and abs(v.normal.x) < 0.93 and p.z < co[:, 2].max() - 0.05 and all((Vector((p.x, 0, p.z)) - Vector((e.x, 0, e.z))).length > 0.021 for e in pupils)
+        use = {v.index: i for i, v in enumerate(v for v in me.vertices if masked(v))}
+        verts = [me.vertices[i].co + me.vertices[i].normal * 0.009 for i in use]
+        faces = [tuple(use[i] for i in p.vertices) for p in me.polygons if all(i in use for i in p.vertices)]
+        plate = self.mesh("Masque", "mat_rouille", verts, faces, "head")
+        bpy.context.view_layer.objects.active = plate
+        for kind, values in (("SMOOTH", dict(factor=0.6, iterations=6)), ("SOLIDIFY", dict(thickness=0.007, offset=1))):
+            m = plate.modifiers.new(kind, kind)
+            for k, v in values.items():
+                setattr(m, k, v)
+            bpy.ops.object.modifier_apply(modifier=m.name)
+        slot(eyes, "mat_braise")
+        hip, chest = self.bone("pelvis"), self.bone("spine_03", 0.5); up = Vector((0, 0, 1)); y = chest.y; z = self.bone("upperarm_l").z
+        for height, tilt, reach in ((hip.z + 0.10, 0.10, 0.6), (hip.z + 0.17, -0.12, 0.6), (chest.z - 0.02, 0.22, 0.6)):
+            loop = self.ring(Vector((0, y, height)), Vector((tilt, 0.1, 1)), reach, 44)
+            self.links([p + o * 0.018 for p, o in loop + loop[:1]])
+        for side in (-1, 1):
+            strap = self.lay([(side * -0.20, y + 0.45, hip.z + 0.05), (side * -0.08, y + 0.45, z - 0.25), (side * 0.12, y + 0.28, z + 0.08), (side * 0.13, y, z + 0.22), (side * 0.12, y - 0.28, z + 0.08), (side * -0.06, y - 0.45, z - 0.25), (side * -0.20, y - 0.45, hip.z + 0.05)], 44)
+            self.links([p + o * 0.018 for p, o in strap])
+        for tag in "lr":
+            self.tree = self.limbs[tag + "arm"]
+            fore, hand = self.bone("lowerarm_" + tag, 0.82), self.bone("hand_" + tag, 0.6)
+            along = self.bone("hand_" + tag) - self.bone("lowerarm_" + tag)
+            for k in range(2):
+                centre = fore - along.normalized() * 0.055 * k; axis = along.normalized(); u = axis.orthogonal().normalized(); w = axis.cross(u)
+                self.tube([centre + (u * np.cos(a) + w * np.sin(a)) * 0.068 for a in np.linspace(0, 2 * np.pi, 21)], 0.013, "mat_rouille", "lowerarm_" + tag, 8)
+            self.links([fore, hand + Vector((0, 0.03, -0.10)), hand + Vector((0, 0.05, -0.34)), hand + Vector((0, 0.03, -0.62))], "hand_" + tag, 0.042)
+        return None
+
     def bands(self):
         for name in ("upperarm_l", "upperarm_r", "calf_l", "calf_r"):
             along = 0.60 if "arm" in name else 0.42
@@ -740,7 +907,7 @@ class Gear:
                 self.solid("mat_caoutchouc", name, hit + Vector((0, 0.004, 0.0)), (0.100, 0.030, 0.140), 0.48)
 
 
-KINDS = {"peau": "skins", "oeil": "eyes/materials", "cils": "eyelashes", "sourcils": "eyebrows", "cheveux": "hair", "habit": "clothes"}
+KINDS = {"peau": "skins", "cuir": "skins", "oeil": "eyes/materials", "cils": "eyelashes", "sourcils": "eyebrows", "cheveux": "hair", "habit": "clothes"}
 
 
 def source(name):
@@ -794,7 +961,7 @@ def texture(name):
             open(path + ".import", "w").write(PARAMS % (6.0, normal))
     colour, normal, shade = source(name)
     kind = name.partition("_")[0]
-    size = {"peau": 1280, "oeil": 512, "cils": 512, "sourcils": 512, "cheveux": 768}.get(kind, 512 if any(k in name for k in ("shoe", "flats", "boots")) else 1024)
+    size = {"peau": 1280, "cuir": 1024, "oeil": 512, "cils": 512, "sourcils": 512, "cheveux": 768}.get(kind, 512 if any(k in name for k in ("shoe", "flats", "boots")) else 1024)
     picture = Image.open(colour)
     if name == "habit_male_casualsuit05" or kind == "habit" and picture.mode == "RGBA":
         # Nothing shows through a garment: cut-outs take the cloth beside them.
@@ -834,13 +1001,15 @@ def save_tones():
         f.writelines(f'\t"{k}": {v},\n' for k, v in sorted(TONES.items()))
         f.write("}\n## What the picture of each person takes: skin tint and hair dye.\nconst PEOPLE := {\n")
         f.writelines(f'\t"{k}": {{"tone": "{v.get("tone", "ffffff")}", "dye": "{v.get("dye")}"}},\n' for k, v in PEOPLE.items())
+        f.write("}\n## Threats on a human body: tint, dye, then the colour, the share and the embers of their deposit.\nconst CREATURES := {\n")
+        f.writelines(f'\t"{k}": {{"tone": "{v["tone"]}", "dye": "{v["dye"]}", "crust": "{v["crust"][0]}", "share": {v["crust"][1]}, "ember": {v["crust"][2]}}},\n' for k, v in CREATURES.items())
         f.write("}\n")
 
 
 TONES = {}
 TONES_FILE = os.path.join(HERE, "../prototype/scripts/people_tones.gd")
 if __name__ == "__main__":
-    wanted = sys.argv[3:] or list(PEOPLE)
+    wanted = sys.argv[3:] or list(EVERYONE)
     used = set()
     if os.environ.get("PEOPLE_WORKER") or len(wanted) < 4:
         for person in wanted:
@@ -859,5 +1028,5 @@ if __name__ == "__main__":
     else:
         with ThreadPoolExecutor(4) as pool:
             list(pool.map(texture, sorted(n for n in used if n not in KIT)))
-        if len(wanted) == len(PEOPLE):
+        if len(wanted) == len(EVERYONE):
             save_tones()

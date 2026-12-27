@@ -69,3 +69,43 @@ for path in sorted(ROOT.glob("*/*.png")):
     for name, data in (("normal", n * 0.5 + 0.5), ("orm", orm)):
         Image.fromarray((data * 255 + 0.5).astype("u1")).save(path.with_name(f"{path.stem}_{name}.png"), optimize=True)
     print(path.stem, "slope", round(float(np.abs(gx).mean()), 3), "ao", round(float(ao.mean()), 3), "seam", round(float(np.abs(h[:, 0] - h[:, -1]).mean() / np.abs(np.diff(h, axis=1)).mean()), 2))
+
+
+def hide():
+    """The skin of the beasts, made here from cells and folds: relief, then
+    occlusion and roughness, then the deep seams where embers may show."""
+    rng = np.random.default_rng(6)
+    y, x = np.mgrid[0:SIZE, 0:SIZE] / SIZE
+
+    def seams(count, soft):
+        points = rng.random((count, 2))
+        first, second = np.full((SIZE, SIZE), 9.0), np.full((SIZE, SIZE), 9.0)
+        for px, py in points:
+            dx, dy = np.abs(x + bend[0] - px) % 1, np.abs(y + bend[1] - py) % 1
+            far = np.hypot(np.minimum(dx, 1 - dx), np.minimum(dy, 1 - dy))
+            second = np.where(far < first, first, np.minimum(second, far))
+            first = np.minimum(first, far)
+        return np.clip((second - first) * count ** 0.5 / soft, 0, 1)
+
+    clouds = [blur(rng.normal(size=(SIZE, SIZE)), s) for s in (22, 22, 9, 1.2)]
+    clouds = [c / c.std() for c in clouds]
+    bend = clouds[0] * 0.012, clouds[1] * 0.012
+    plates, scales = seams(26, 0.30) ** 0.6, seams(620, 0.45) ** 0.7
+    folds = np.sin(2 * np.pi * (x * 3 + y * 11) + clouds[2] * 2.2)
+    h = plates * 0.55 + scales * 0.26 + folds * 0.10 + clouds[3] * 0.035 + clouds[2] * 0.05
+    gx, gy = (np.roll(h, -1, 1) - np.roll(h, 1, 1)) * 3.4, (np.roll(h, -1, 0) - np.roll(h, 1, 0)) * 3.4
+    n = np.stack([-gx, gy, np.ones_like(h)], -1)
+    n /= np.linalg.norm(n, axis=-1, keepdims=True)
+    deep = np.clip((h - blur(h, 12)) * 1.6, -1, 0)
+    out = ROOT / "betes"
+    out.mkdir(exist_ok=True)
+
+    def save(a, name):
+        Image.fromarray((np.clip(a, 0, 1) * 255).round().astype("u1")).save(out / (name + ".png"))
+    save(n * 0.5 + 0.5, "cuir_normal")
+    save(np.stack([1 + deep, 0.62 - 0.3 * deep + 0.05 * clouds[3], h], -1), "cuir_orm")
+    save(np.clip(0.78 + 0.3 * (h - h.mean()) + 0.06 * clouds[2], 0, 1)[..., None] * np.array([1, 0.97, 0.94]), "cuir")
+    save((1 - np.clip(plates * 2.4, 0, 1)) ** 1.5 * np.clip(0.55 + 0.5 * clouds[0], 0, 1), "cuir_braise")
+
+
+hide()

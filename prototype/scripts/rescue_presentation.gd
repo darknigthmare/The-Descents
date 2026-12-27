@@ -71,6 +71,7 @@ func _build_carry() -> void:
 			figure.get_node(side + "Leg").rotation.x = 0.22
 			# Forearms rest on the belly, over the sling.
 			figure.get_node(side + "Arm").rotation = Vector3(-0.62, 0.0, 0.42 if side == "Left" else -0.42)
+		figure.feel(&"Douleur")
 		figure.sling.show()
 		figure.hide()
 		carry_people[record[0]] = figure

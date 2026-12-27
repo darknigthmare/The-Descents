@@ -3,13 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
-uid="uid://4gkxxurouus2"
-path="res://.godot/imported/e03.glb-8d1071517161fcf25a80fdeeba4533b4.scn"
+uid="uid://bcfionwmpp74w"
+path="res://.godot/imported/noye.glb-4b6bd852a29cfc39fdb2eb90a2c2db87.scn"
 
 [deps]
 
-source_file="res://content/descente/formes/e03.glb"
-dest_files=["res://.godot/imported/e03.glb-8d1071517161fcf25a80fdeeba4533b4.scn"]
+source_file="res://assets/models/personnes/noye.glb"
+dest_files=["res://.godot/imported/noye.glb-4b6bd852a29cfc39fdb2eb90a2c2db87.scn"]
 
 [params]
 
@@ -25,7 +25,7 @@ nodes/use_name_suffixes=true
 nodes/use_node_type_suffixes=true
 meshes/ensure_tangents=true
 meshes/generate_lods=true
-meshes/create_shadow_meshes=false
+meshes/create_shadow_meshes=true
 meshes/light_baking=1
 meshes/lightmap_texel_size=0.2
 meshes/force_disable_compression=false

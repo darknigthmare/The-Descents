@@ -38,6 +38,7 @@ func start(player: CharacterBody3D) -> void:
 		var cloth := StandardMaterial3D.new()
 		cloth.albedo_color = person[3]
 		_figures[person[0]] = Geometry.human(self, self, person[2], cloth, false, person[1])
+	_figures.remi.feel(&"Soulagement")
 	_figures.nurse.rotation.y = PI
 	_figures.maelle.rotation.y = PI * 0.8
 	# Rémi sits up on the cot, legs along the blanket.

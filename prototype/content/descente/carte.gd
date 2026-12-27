@@ -86,6 +86,13 @@ func leaning(cell: Vector3i) -> Vector2i:
 			return side
 	return Vector2i.ZERO
 
+## Something stands here after all: nobody is led through it. Returns the square's middle.
+func fill(point: Vector3) -> Vector3:
+	var cell := cell_at(point)
+	layers[cell.z].rows[cell.y][cell.x] = "u"
+	_survey(cell.z)
+	return world(cell)
+
 func open_gate(mark: String) -> void:
 	open_gates[mark] = true
 	for index in layers.size():

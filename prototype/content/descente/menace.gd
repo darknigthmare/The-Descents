@@ -7,15 +7,15 @@ const Geometry = preload("res://scripts/presentation_geometry.gd")
 const SHAPES := "res://content/descente/formes/"
 ## walk, rush, sight, cone (degrees), warn, windup, reach, damage, recover, leash, search, body radius
 const SHEET := {
-	"E01": {"look": "human", "walk": 0.8},
-	"E03": {"look": "e03", "walk": 0.35, "rush": 1.25, "sight": 12.0, "cone": 100.0, "windup": 1.4, "reach": 1.5, "damage": 15.0, "recover": 4.0, "leash": 12.0, "search": 5.0, "tall": 1.85},
-	"E04": {"look": "e04", "walk": 1.1, "rush": 2.5, "sight": 10.0, "cone": 90.0, "windup": 2.2, "reach": 1.8, "damage": 24.0, "recover": 6.0, "leash": 8.0, "search": 4.0, "wide": true, "tall": 2.3},
-	"E05": {"look": "e05", "walk": 0.8, "rush": 1.8, "sight": 11.0, "cone": 70.0, "notice": 1.0, "windup": 1.2, "reach": 1.4, "damage": 18.0, "recover": 4.5, "leash": 16.0, "search": 6.0, "push": true, "tall": 2.0},
+	"E01": {"look": "human", "walk": 1.3},
+	"E03": {"look": "human", "body": "noye", "cloth": "8a8f88", "walk": 0.35, "rush": 1.25, "sight": 12.0, "cone": 100.0, "windup": 1.4, "reach": 1.5, "damage": 15.0, "recover": 4.0, "leash": 12.0, "search": 5.0, "tall": 1.85},
+	"E04": {"look": "human", "body": "porteur", "cloth": "4a4238", "walk": 1.1, "rush": 2.5, "sight": 10.0, "cone": 90.0, "windup": 2.2, "reach": 1.8, "damage": 24.0, "recover": 6.0, "leash": 8.0, "search": 4.0, "wide": true, "tall": 2.3},
+	"E05": {"look": "human", "body": "sillage", "cloth": "23282c", "walk": 0.8, "rush": 1.8, "sight": 11.0, "cone": 70.0, "notice": 1.0, "windup": 1.2, "reach": 1.4, "damage": 18.0, "recover": 4.5, "leash": 16.0, "search": 6.0, "push": true, "tall": 2.0},
 	"E06": {"look": "e06", "walk": 1.0, "rush": 2.8, "sight": 0.0, "cone": 0.0, "warn": 1.2, "windup": 1.0, "reach": 1.3, "damage": 10.0, "recover": 3.0, "leash": 8.0, "search": 4.0, "push": true, "tall": 0.6},
 	"E07": {"look": "human", "walk": 0.5, "rush": 1.7, "sight": 5.0, "cone": 120.0, "windup": 1.5, "reach": 1.2, "damage": 8.0, "recover": 5.0, "leash": 6.0, "search": 3.0},
 	"E08": {"look": "human", "walk": 0.85, "rush": 2.0, "sight": 10.0, "cone": 100.0, "windup": 2.0, "reach": 1.6, "damage": 20.0, "recover": 5.0, "leash": 14.0, "search": 9.0, "dwell": 6.0},
 	"E13": {"look": "human", "walk": 0.9, "rush": 2.2, "sight": 10.0, "cone": 110.0, "warn": 2.5, "windup": 1.8, "reach": 1.6, "damage": 18.0, "recover": 5.0, "leash": 14.0, "search": 10.0, "dwell": 4.0, "push": true},
-	"E14": {"look": "e14", "walk": 1.0, "rush": 2.7, "sight": 12.0, "cone": 130.0, "windup": 2.0, "reach": 2.1, "damage": 20.0, "recover": 5.5, "leash": 8.0, "search": 4.0, "tall": 2.4},
+	"E14": {"look": "human", "body": "penitent", "cloth": "2a1d19", "walk": 1.0, "rush": 2.7, "sight": 12.0, "cone": 130.0, "windup": 2.0, "reach": 2.1, "damage": 20.0, "recover": 5.5, "leash": 8.0, "search": 4.0, "tall": 2.4},
 	"E15": {"look": "e15", "walk": 0.0, "sight": 12.0, "cone": 60.0, "windup": 2.6, "reach": 8.0, "damage": 16.0, "recover": 7.0, "leash": 99.0, "tall": 2.6},
 	"E16": {"look": "e16", "walk": 0.7, "rush": 2.0, "sight": 9.0, "cone": 200.0, "windup": 2.8, "reach": 2.4, "damage": 26.0, "recover": 8.0, "leash": 7.0, "search": 4.0, "wide": true, "tall": 3.6}}
 const NAMES := {"E01": "LA RÉMANENCE", "E03": "LE NOYÉ SEC", "E04": "LE PORTEUR", "E05": "UN VEILLEUR", "E06": "UN CREUSEUR", "E07": "UNE PERSONNE DÉLIÉE", "E08": "LE CONTREMAÎTRE", "E13": "LE FIDÈLE DU PROTOCOLE", "E14": "LE PÉNITENT", "E15": "LE SOUFFLEUR", "E16": "LE GARDIEN"}
@@ -36,6 +36,9 @@ var carte: RefCounted
 var harm := 1.0
 var patience := 1.0
 var figure: Node3D
+var _glow: MeshInstance3D
+## Seconds a watched routine has been out of sight.
+var unseen := 0.0
 var _way := PackedVector3Array()
 var _aim := Vector3.INF
 var _replan := 0.0
@@ -71,28 +74,85 @@ func setup(threat: Dictionary, map: RefCounted, workshop: Node3D) -> void:
 	add_child(shape)
 	if sheet.look == "human":
 		var cloth := StandardMaterial3D.new()
-		cloth.albedo_color = Color(threat.get("cloth", "5a625c"))
-		figure = Geometry.human(workshop, self, Vector3.ZERO, cloth, false, threat.get("person", ""))
+		cloth.albedo_color = Color(threat.get("cloth", sheet.get("cloth", "5a625c")))
+		figure = Geometry.human(workshop, self, Vector3.ZERO, cloth, false, sheet.get("body", threat.get("person", "")))
+		_light(figure.find_child("Glow", true, false), threat)
 	else:
 		figure = load(SHAPES + sheet.look + ".glb").instantiate()
 		add_child(figure)
 		for part: MeshInstance3D in figure.find_children("*", "MeshInstance3D", true, false):
-			part.material_override = workshop._skin(part.mesh)
-			part.material_override.albedo_color = Color(2.3, 2.3, 2.3)
+			part.material_override = hide_of(part.mesh, kind)
 			if part.name == "Glow":
-				part.material_override.emission_enabled = true
-				part.material_override.emission = Color(threat.get("glow", "ff8a3a" if kind in ["E15", "E16"] else "ffd9a0"))
-				part.material_override.emission_energy_multiplier = 1.6
+				_light(part, threat)
 	if threat.has("carry"):
 		var cloth := StandardMaterial3D.new()
 		cloth.albedo_color = Color("e0b13c")
-		var child: Node3D = Geometry.human(workshop, figure, Vector3(0.45, 1.75, -0.55), cloth, false, threat.carry)
-		child.scale = Vector3.ONE * 0.72
-		child.rotation = Vector3(0, 0, PI * 0.5)
+		var child: Node3D = Geometry.human(workshop, figure, Vector3(0.52, 1.50, -0.66), cloth, false, threat.carry)
+		# On her back across both forearms.
+		child.basis = Basis(Vector3.BACK, Vector3.LEFT, Vector3.DOWN).scaled(Vector3.ONE * 0.72)
 	if stops.size() > 1:
 		face(stops[1] - stops[0], 1.0)
 	elif threat.has("turn"):
 		figure.rotation.y = threat.turn
+
+## Painted vertices under one relief of folds and plates, seen from three sides.
+## The beasts of the breach burn in the seams.
+static func hide_of(mesh: Mesh, kind: String) -> StandardMaterial3D:
+	const HIDE := "res://assets/materials/betes/cuir"
+	var skin: StandardMaterial3D = load("res://content/descente/architecture.gd")._skin(mesh)
+	skin.albedo_color = Color(2.3, 2.3, 2.3)
+	skin.albedo_texture = load(HIDE + ".png")
+	skin.normal_enabled = true
+	skin.normal_texture = load(HIDE + "_normal.png")
+	skin.normal_scale = 0.7 if kind == "E06" else 1.0
+	skin.ao_enabled = true
+	skin.ao_texture = load(HIDE + "_orm.png")
+	skin.ao_texture_channel = BaseMaterial3D.TEXTURE_CHANNEL_RED
+	skin.roughness_texture = load(HIDE + "_orm.png")
+	skin.roughness_texture_channel = BaseMaterial3D.TEXTURE_CHANNEL_GREEN
+	skin.roughness = 0.85
+	skin.uv1_triplanar = true
+	skin.uv1_scale = Vector3.ONE * {"E06": 4.0, "E10": 0.6}.get(kind, 0.9)
+	if kind in ["E15", "E16"]:
+		skin.emission_enabled = true
+		skin.emission_texture = load(HIDE + "_braise.png")
+		skin.emission = Color("ff4a12")
+		skin.emission_operator = BaseMaterial3D.EMISSION_OP_MULTIPLY
+		skin.emission_energy_multiplier = 1.1
+	else:
+		skin.subsurf_scatter_enabled = true
+		skin.subsurf_scatter_strength = 0.2
+	return skin
+
+func _light(part: MeshInstance3D, threat: Dictionary) -> void:
+	if part == null:
+		return
+	_glow = part
+	var fire := StandardMaterial3D.new()
+	fire.emission_enabled = true
+	fire.emission = Color(threat.get("glow", "ff8a3a" if kind in ["E15", "E16"] else "ffd9a0"))
+	fire.emission_energy_multiplier = 1.6
+	fire.albedo_color = fire.emission.darkened(0.5)
+	if kind in ["E15", "E16"]:
+		# A furnace, not a lamp: a dark skin splitting over the melt.
+		var melt := NoiseTexture2D.new()
+		melt.width = 256
+		melt.height = 256
+		melt.seamless = true
+		melt.noise = FastNoiseLite.new()
+		melt.noise.noise_type = FastNoiseLite.TYPE_CELLULAR
+		melt.noise.cellular_return_type = FastNoiseLite.RETURN_DISTANCE2_SUB
+		melt.noise.frequency = 0.03
+		melt.color_ramp = Gradient.new()
+		melt.color_ramp.offsets = PackedFloat32Array([0.0, 0.35, 0.8])
+		melt.color_ramp.colors = PackedColorArray([Color("ffd27a"), Color("e0440c"), Color("2a0602")])
+		fire.albedo_color = Color("140604")
+		fire.emission = Color.WHITE
+		fire.emission_texture = melt
+		fire.emission_operator = BaseMaterial3D.EMISSION_OP_MULTIPLY
+		fire.uv1_triplanar = true
+		fire.uv1_scale = Vector3.ONE * 1.6
+	part.material_override = fire
 
 func reset() -> void:
 	if state == State.DONE:
@@ -102,10 +162,24 @@ func reset() -> void:
 	grace = 5.0
 	_enter(State.ROUND)
 
-func settle(quiet := false) -> void:
+func settle() -> void:
 	_enter(State.DONE)
-	if not quiet and kind == "E01":
-		create_tween().tween_interval(0.8)
+	_stand_aside()
+
+## Settled in a passage one square wide: its back to the wall, room to get by.
+func _stand_aside() -> void:
+	var cell: Vector3i = carte.cell_at(position)
+	if kind == "E01" or cell.z < 0:
+		return
+	for side: Vector2i in [Vector2i.RIGHT, Vector2i.DOWN]:
+		var step := Vector3i(side.x, side.y, 0)
+		if carte.walkable(carte.at(cell + step)) or carte.walkable(carte.at(cell - step)):
+			continue
+		var wall := Vector3(side.x, 0, side.y)
+		position = carte.world(cell) + wall * 0.46
+		figure.rotation.y = atan2(wall.x, wall.z)
+		(get_child(0) as CollisionShape3D).shape.radius = 0.1
+		return
 
 func hostile() -> bool:
 	return state in [State.WARN, State.HUNT, State.WINDUP, State.SEARCH]
@@ -325,7 +399,8 @@ func _go(to: Vector3, speed: float, delta: float) -> float:
 		_replan = 0.6
 		_aim = to
 		_way = carte.path(global_position, to, sheet.get("wide", false))
-		if _way.is_empty() and sheet.get("wide", false):
+		# On its round it squeezes through a doorway; after someone, it stops there.
+		if sheet.get("wide", false) and (_way.is_empty() or (state in [State.ROUND, State.RETURN] and Vector2(_way[-1].x - to.x, _way[-1].z - to.z).length() > 1.0)):
 			_way = carte.path(global_position, to)
 		# The first square is the one underfoot: walking back to it would stutter.
 		if _way.size() > 1:
@@ -390,12 +465,14 @@ func _animate(delta: float, speed: float) -> void:
 		State.STUNNED:
 			if body: body.rotation.x = 0.18 + 0.03 * sin(clock * 11.0)
 			if other: other.rotation.x = 1.6
+	if data.has("carry"):
+		arm.rotation = Vector3(0.85, 0.0, 0.0)
+		other.rotation = Vector3(0.85, 0.0, 0.0)
 	var jaw := _part("Jaw")
 	if jaw:
 		jaw.rotation.x = -0.75 * smoothstep(0.0, 1.8, clock) if state == State.WINDUP else move_toward(jaw.rotation.x, 0.0, delta)
-	var glow := _part("Glow")
-	if glow:
+	if _glow:
 		var fire := 5.0 if state == State.WINDUP else (0.15 if state in [State.DONE, State.STUNNED] else 1.6)
-		glow.material_override.emission_energy_multiplier = lerpf(glow.material_override.emission_energy_multiplier, fire, minf(1.0, delta * 3.0))
+		_glow.material_override.emission_energy_multiplier = lerpf(_glow.material_override.emission_energy_multiplier, fire, minf(1.0, delta * 3.0))
 	if state == State.DONE and kind == "E16":
 		figure.position.y = move_toward(figure.position.y, -1.5, delta * 0.8)

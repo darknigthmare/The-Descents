@@ -118,6 +118,19 @@ func _speech(world: Node3D, figure: Node3D, stranger: Node3D, camera: Camera3D) 
 	voice.stop()
 	_look(head, 120)
 	_check(head.face.get_blend_shape_value(open) < 0.01 and head.talk < 0.01, "La bouche reste ouverte après la réplique.")
+	# Fear, pain, relief: each moves its own shape, slowly, and the last one leaves.
+	for mood in Gaze.MOODS:
+		var shape: int = head.face.find_blend_shape_by_name(mood)
+		_check(shape >= 0, "Un visage n’a pas l’expression %s." % mood)
+		figure.feel(mood)
+		_look(head, 3)
+		_check(head.face.get_blend_shape_value(shape) < 0.4, "%s arrive d’un coup." % mood)
+		_look(head, 150)
+		var others: Array = Gaze.MOODS.filter(func(m: StringName) -> bool: return m != mood and head.face.get_blend_shape_value(head.face.find_blend_shape_by_name(m)) > 0.02)
+		_check(head.face.get_blend_shape_value(shape) > 0.9 and others.is_empty(), "%s ne se lit pas seule sur le visage." % mood)
+	figure.feel(&"")
+	_look(head, 150)
+	_check(Gaze.MOODS.all(func(m: StringName) -> bool: return head.face.get_blend_shape_value(head.face.find_blend_shape_by_name(m)) < 0.02), "Une expression ne s’efface pas.")
 
 func _joint(figure: Node3D, bone: String) -> Vector3:
 	return figure.skeleton.get_bone_global_pose(figure.skeleton.find_bone(bone)).origin

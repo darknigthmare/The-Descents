@@ -102,7 +102,7 @@ const PLACES := {
 		"N": {"kind": "exit", "to": "S04", "sign": "CITERNE", "title": "Rejoindre la citerne"},
 		"P": {"kind": "read", "fact": "schema", "title": "Schéma des conduites", "text": ["Six secondes de calme, trois de sifflement, trois de vapeur. La vanne du sud vide tout pour de bon."]},
 		"V": {"kind": "act", "fact": "vanne", "title": "Ouvrir la purge", "time": 2.6, "text": "La pression tombe d’un coup. Au nord, un volet remonte."},
-		"O": {"kind": "talk", "who": "Youssef Amrani, ouvrier Pelagos", "look": "samuel", "cloth": "c2a13a", "fact": "ouvrier", "text": ["« Il y a un bunker, derrière les cavernes. J’y ai coulé du béton pour une porte qui ne donnait sur rien. »", "« Le grand, il a posé la petite devant la porte, doucement. Une dame en blouse l’a prise par la main. La porte s’est refermée. »"]},
+		"O": {"kind": "talk", "who": "Youssef Amrani, ouvrier Pelagos", "mood": "Peur", "look": "samuel", "cloth": "c2a13a", "fact": "ouvrier", "text": ["« Il y a un bunker, derrière les cavernes. J’y ai coulé du béton pour une porte qui ne donnait sur rien. »", "« Le grand, il a posé la petite devant la porte, doucement. Une dame en blouse l’a prise par la main. La porte s’est refermée. »"]},
 		"L": {"kind": "light", "fact": "lampe_1", "title": "Rallumer le projecteur", "time": 1.6, "text": "Un second faisceau tient la galerie. Croisez le vôtre avec lui."},
 		"D": {"kind": "path"}, "F": {"kind": "path"}, "M": {"kind": "path"}
 	}
@@ -215,7 +215,7 @@ const PLACES := {
 		"F": {"kind": "rope", "to": "R", "fact": "longueur_1"},
 		"T": {"kind": "rope", "to": "B", "fact": "longueur_2", "block": {"at": 0.45, "title": "Démêler les vieilles lignes", "time": 2.8, "text": "Trois générations de cordes se libèrent. La vôtre passe."}},
 		"B": {"kind": "rope", "to": "T", "fact": "longueur_2"},
-		"G": {"kind": "talk", "who": "Tomas, équipe Bravo", "look": "duo_a", "cloth": "d95f2e", "fact": "secouriste", "text": ["« Bravo, oui. J’étais au 29 quand ça a cassé. Je suis tombé dans l’eau, et l’eau m’a laissé ici. »", "« Dites au toit que Tomas est vivant. Dites-le avec ma date de naissance, qu’ils vous croient. »"]},
+		"G": {"kind": "talk", "who": "Tomas, équipe Bravo", "mood": "Douleur", "look": "duo_a", "cloth": "d95f2e", "fact": "secouriste", "text": ["« Bravo, oui. J’étais au 29 quand ça a cassé. Je suis tombé dans l’eau, et l’eau m’a laissé ici. »", "« Dites au toit que Tomas est vivant. Dites-le avec ma date de naissance, qu’ils vous croient. »"]},
 		"X": {"kind": "read", "fact": "plaque", "proof": true, "title": "Plaque du puits 6", "text": ["« PUITS 6, BOUCLE 6, SEUIL 6. Accès réservé. » Trois chiffres dans trois cases. Les écrans, plus tard, les ont collés.", "Quelqu’un a gravé dessous les noms de la troisième équipe."]}
 	}
 },
@@ -249,7 +249,7 @@ const PLACES := {
 		"P": {"kind": "read", "fact": "plan", "proof": true, "title": "Ordre d’isolement du bunker", "text": ["« Isolement total, personnel compris. » Donné trente et une heures avant le tsunami, signé de la direction technique.", "Le plan d’évacuation, au dos, n’a jamais été affiché."]},
 		"G": {"kind": "lure", "fact": "leurre", "title": "Faire émettre le poste du vestiaire", "time": 1.6, "text": "Le poste appelle dans le vide. Le Veilleur s’y rend et s’y fixe."},
 		"C": {"kind": "act", "fact": "verrou", "title": "Libérer les verrous", "time": 2.4, "prop": "service_latch_panel", "high": 0.9, "text": "Les verrous intérieurs se rétractent, puis les extérieurs. Dans cet ordre."},
-		"K": {"kind": "talk", "who": "Paul Ndiaye, technicien", "look": "theo", "cloth": "5d6f7a", "fact": "technicien", "text": ["« Ils ont fermé avec moi dedans. J’ai compté quatre repas. J’ai crié, au début. »", "« La petite est au confinement, avec Farida. C’est la seule pièce qu’ils n’ont jamais pu ouvrir d’ici. »"]},
+		"K": {"kind": "talk", "who": "Paul Ndiaye, technicien", "mood": "Soulagement", "look": "theo", "cloth": "5d6f7a", "fact": "technicien", "text": ["« Ils ont fermé avec moi dedans. J’ai compté quatre repas. J’ai crié, au début. »", "« La petite est au confinement, avec Farida. C’est la seule pièce qu’ils n’ont jamais pu ouvrir d’ici. »"]},
 		"A": {"kind": "path"}, "B": {"kind": "path"}, "D": {"kind": "path"}
 	}
 }

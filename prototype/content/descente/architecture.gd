@@ -717,7 +717,7 @@ func _shape(entry: Array) -> void:
 	var scene: Node3D = load(SHAPES + entry[0] + ".glb").instantiate()
 	scene.name = "Repere_" + entry[0]
 	for part: MeshInstance3D in scene.find_children("*", "MeshInstance3D", true, false):
-		part.material_override = _materials["roche"] if Furniture.MODELS.get(entry[0], ["", ""])[1] == "roche" else _skin(part.mesh)
+		part.material_override = _materials["roche"] if Furniture.MODELS.get(entry[0], ["", ""])[1] == "roche" else preload("res://content/descente/menace.gd").hide_of(part.mesh, "E10") if entry[0] == "e10" else _skin(part.mesh)
 	add_child(scene)
 	scene.position = (carte.anchors[entry[1]] if entry[1] is String else Vector3.ZERO) + (Vector3(entry[4][0], entry[4][1], entry[4][2]) if entry.size() > 4 else Vector3.ZERO)
 	scene.rotation.y = entry[2]

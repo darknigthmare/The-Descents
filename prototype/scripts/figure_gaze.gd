@@ -12,6 +12,9 @@ var clock := 0.0
 var identity := ""
 ## 0 silent, 1 in full voice; the body follows it with a hand.
 var talk := 0.0
+## What the face shows when it says nothing: a shape of the model, and how much.
+var _mood := &""
+var _much := 0.0
 var _voice: AudioStreamPlayer
 var _track := ""
 var _said := 0.0
@@ -22,6 +25,25 @@ func say(voice: AudioStreamPlayer, track: String) -> void:
 	_track = track
 	_said = 0.0
 	set_process(true)
+
+const MOODS: Array[StringName] = [&"Peur", &"Douleur", &"Soulagement"]
+
+func feel(mood: StringName, much := 1.0) -> void:
+	_mood = mood
+	_much = much * FULL
+	if not is_processing():
+		_show_mood(1.0)
+
+## A face changes in half a second, and softens while it speaks.
+func _show_mood(ease_in: float) -> void:
+	if face == null:
+		return
+	for mood in MOODS:
+		var shape := face.find_blend_shape_by_name(mood)
+		if shape < 0:
+			return
+		var goal := _much * (1.0 - 0.35 * talk) if mood == _mood else 0.0
+		face.set_blend_shape_value(shape, lerpf(face.get_blend_shape_value(shape), goal, ease_in))
 
 func _speak(delta: float) -> void:
 	var goal := Vector2.ZERO
@@ -47,6 +69,7 @@ func _process(delta: float) -> void:
 		return
 	clock = fmod(clock + delta, 7.4)
 	_speak(delta)
+	_show_mood(1.0 - exp(-4.0 * delta))
 	# Lids fall in a tenth of a second and rise a little slower.
 	var closing := 0.0
 	for start: float in [0.0, 4.1]:

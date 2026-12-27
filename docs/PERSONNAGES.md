@@ -31,6 +31,21 @@ Au-delà de 24 m, le squelette n’est recalculé que si une articulation bouge.
 
 Relancer cet outil après `tools/build_voices.py`.
 
+## Expressions
+
+Trois expressions s’ajoutent à la parole : `Peur`, `Douleur` et `Soulagement`. Une scène les demande par `feel("Peur")`, ou un point du catalogue par `"mood"`. Le visage change en une demi-seconde et s’adoucit pendant une réplique.
+
+| Situation | Expression |
+| --- | --- |
+| Rescapé blessé, personne portée | Douleur |
+| Personne qui attend, puis suit | Peur, plus légère en chemin |
+| Menace en chasse à moins de 14 m | Peur |
+| Relais ou refuge atteint | Soulagement |
+
+## Créatures sur un corps humain
+
+Le Noyé sec, le Porteur, le Veilleur et le Pénitent sont fabriqués par le même outil, avec `CREATURES` dans `tools/people_catalogue.py` : corps déformé, vêtements usés, croûte de sel, de rouille ou de braise, et leur charge, caméra ou chaînes. Le Creuseur, le Souffleur et le Gardien n’ont pas de corps humain : `tools/build_creatures.py` les sculpte.
+
 ## Matières
 
 | Shader | Rôle |
@@ -58,6 +73,6 @@ Le corps de base, les peaux, les cheveux et les vêtements employés viennent de
 
 ## Limites
 
-- Les lèvres suivent le volume et le timbre, pas chaque consonne. Les sourcils ne bougent pas.
+- Les lèvres suivent le volume et le timbre, pas chaque consonne.
 - Pas de simulation de tissu ni de cheveux.
-- Les créatures non humaines gardent leurs modèles précédents.
+- Le Répondant, le Chœur et les décors vivants gardent leurs modèles précédents.

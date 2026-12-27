@@ -359,9 +359,10 @@ static func _knot(a: Node3D) -> void:
 	# Listening horns, rank upon rank, all turned to the same mouth.
 	for i in 9:
 		var angle := PI + 0.42 + (PI - 0.84) * i / 8.0
-		var at := heart + Vector3(cos(angle), 0, sin(angle)) * 6.6
+		var at: Vector3 = heart + Vector3(cos(angle), 0, sin(angle)) * 6.6
 		if a.carte.mark_at(at) in "#% zGH" or i == 4:
 			continue
+		at = a.carte.fill(at)
 		var out := heart - at
 		_put(a, "pavillon", at, atan2(-out.x, -out.z), 1.25)
 		a._collide(at + Vector3.UP * 0.7, Vector3(0.6, 1.4, 0.6))

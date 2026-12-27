@@ -112,7 +112,7 @@ La mise en scène n’atteste pas un exorcisme lorsqu’une fusée masque la for
 
 **Valeurs proposées.** Taille au repos 2,3 m, largeur 1,1 m ; marche 1,1 m/s ; engagement bref 2,5 m/s pendant 3 s maximum ; perception à 10 m dans 90° ; préparation visible 2,2 s ; portée 1,8 m ; dommage 24 ; récupération 6 s ; poursuite de 8 m avant réorientation. Pas de victoire par dégâts. Deux sources de lumière convergentes pendant 2 s le font reculer de 3 m et ouvrent une fenêtre de 7 s.
 
-**États et règle.** Garde un seuil, détecte, protège une charge, avance, se couvre de la lumière, recule, retourne à son objectif. Il poursuit une fonction concrète ; il n’apparaît pas au hasard pour augmenter la difficulté. Ses trajets ne peuvent traverser une porte plus étroite que sa silhouette.
+**États et règle.** Garde un seuil, détecte, protège une charge, avance, se couvre de la lumière, recule, retourne à son objectif. Il poursuit une fonction concrète ; il n’apparaît pas au hasard pour augmenter la difficulté. Ses trajets ne peuvent traverser une porte plus étroite que sa silhouette. Dans le jeu, il passe une porte simple pendant sa ronde, mais ne la franchit pas en poursuite.
 
 **Contrejeu.** Préparer une deuxième lumière fixe, attirer l’attention vers un objet, fermer une porte lourde ou emprunter une ouverture latérale. Le joueur observe d’abord la réaction au faisceau avant de devoir l’exécuter avec une personne. Une hache ne suffit pas à arrêter l’élan ; un geste de défense éventuel donne seulement le temps d’atteindre un appui.
 
