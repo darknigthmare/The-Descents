@@ -60,6 +60,9 @@ func build(id: String, cloth: Color, watches: bool) -> void:
 	head.name = "Head"
 	_pivots.Body.add_child(head)
 	head.face = _face
+	head.identity = id
+	if _face != null:
+		head.add_to_group(&"visages")
 	head.set_process(watches)
 	_pivots.Head = head
 	for entry: Array in DRIVEN:
@@ -98,11 +101,18 @@ func _pose() -> void:
 	skeleton.position = _pivots.Body.position
 	# A chest that breathes, seventeen times a minute.
 	var breath := sin(_clock * 1.78) * 0.012
+	# Nobody stands still: weight goes from one foot to the other, each at their own pace.
+	var pace := 0.8 + 0.4 * absf(sin(hash(identity)))
+	var sway := Vector3(0.0, 0.055 * sin(_clock * 0.37 * pace) + 0.025 * sin(_clock * 0.83 * pace), 0.022 * sin(_clock * 0.29 * pace + 1.0))
+	# The right hand helps a sentence along, when it is free.
+	var hand: float = _pivots.Head.talk * (0.6 + 0.4 * sin(_clock * 2.3)) if _pivots.RightArm.get_child_count() == 0 and knees == 0.0 else 0.0
 	for joint: Array in _joints:
 		var turn: Vector3 = joint[0].rotation
 		var way := Basis()
 		if joint[2] is float:
-			way = Basis.from_euler(turn) if joint[2] == 1.0 else Basis.from_euler(turn * float(joint[2]) + Vector3(breath if joint[0].name == &"Body" else -breath, 0, 0))
+			way = Basis.from_euler(turn) if joint[2] == 1.0 else Basis.from_euler(turn * float(joint[2]) + (Vector3(breath, 0, 0) + sway if joint[0].name == &"Body" else Vector3(-breath, 0, 0) - sway * 0.8))
+			if joint[0].name == &"RightArm":
+				way *= Basis(Vector3.RIGHT, 0.22 * hand)
 		else:
 			var side := -1.0 if String(joint[0].name).begins_with("Left") else 1.0
 			match joint[2]:
@@ -113,7 +123,7 @@ func _pose() -> void:
 					way = Basis(Vector3.RIGHT, 0.35 * maxf(-turn.x, 0.0))
 				"lowerarm_":
 					# An elbow gives as the arm rises, unless the hand holds something in line.
-					way = Basis(Vector3.RIGHT, 0.0 if joint[0].get_child_count() > 0 else 0.34 * clampf(turn.x, 0.0, 1.6))
+					way = Basis(Vector3.RIGHT, 0.0 if joint[0].get_child_count() > 0 else 0.34 * clampf(turn.x, 0.0, 1.6) + (0.75 * hand if side > 0.0 else 0.0))
 				"clavicle_":
 					way = Basis(Vector3.BACK, side * 0.30 * smoothstep(1.1, 2.6, turn.x))
 		skeleton.set_bone_pose_rotation(joint[1], (joint[3] * way * joint[4]).get_rotation_quaternion())

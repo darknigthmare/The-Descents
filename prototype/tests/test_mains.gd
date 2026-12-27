@@ -31,7 +31,8 @@ func _in_view(at: Vector3) -> bool:
 ## How far a fingertip is from the handle.
 func _tip(hand: Node3D, finger: int) -> float:
 	var bones: Skeleton3D = hand.get_node("Skeleton3D")
-	var at := bones.get_bone_global_pose(4 + finger * 4) * Vector3(0, 0, -0.024)
+	# The fourth bone of a finger is its tip.
+	var at := bones.get_bone_global_pose(4 + finger * 4).origin
 	return Vector2(at.x, at.z).length()
 
 func _run() -> void:

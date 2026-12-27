@@ -256,6 +256,7 @@ func _notice(message:String) -> void:
 	if line and sound_enabled:
 		speech.stream = line
 		speech.play()
+		Voix.give_face(speech, message)
 		notice_time = maxf(notice_time, line.get_length() + 1.5)
 	elif sound_enabled: cue.play()
 

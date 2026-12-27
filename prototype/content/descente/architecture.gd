@@ -168,6 +168,7 @@ func _light() -> void:
 		furnace.directional_shadow_max_distance = 45.0
 		furnace.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
 		add_child(furnace)
+		add_child(preload("res://scripts/sun_shafts.gd").new(furnace, 0.30))
 		if alpine:
 			furnace.rotation_degrees = Vector3(-32, 148, 0)
 			furnace.light_color = Color("ffe6c8")

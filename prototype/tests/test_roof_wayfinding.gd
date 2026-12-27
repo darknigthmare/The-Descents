@@ -69,6 +69,9 @@ func _run() -> void:
 	var rope_top: Vector3 = Routes.for_id("R31_30").rope_top
 	_check(player.on_rope and player.global_position.distance_to(rope_top) < 0.05, "L’accès au rappel est obstrué.")
 	mission.free()
+	# The mixer lets go of the last sound a moment later.
+	OS.delay_msec(150)
+	await process_frame
 	for suffix in [".json", ".cfg"]:
 		if FileAccess.file_exists(path + suffix):
 			DirAccess.remove_absolute(ProjectSettings.globalize_path(path + suffix))

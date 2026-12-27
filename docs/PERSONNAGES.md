@@ -19,9 +19,17 @@ Ana, Samuel et Nora ont en plus des sangles de sauvetage, visibles seulement qua
 - le genou plie quand la jambe part en arrière, et selon `knees` pour une personne assise ;
 - le coude cède quand le bras monte, l’épaule se lève avec lui ;
 - le buste s’incline sur trois vertèbres, la tête tourne avec le cou ;
-- la poitrine respire, les paupières se ferment (`figure_gaze.gd`).
+- la poitrine respire, les paupières se ferment (`figure_gaze.gd`) ;
+- le poids passe d’un pied à l’autre, chacun à son rythme ;
+- pendant une réplique dite en face d’Alex, les lèvres suivent la voix, la tête appuie et la main droite accompagne si elle est libre.
 
 Au-delà de 24 m, le squelette n’est recalculé que si une articulation bouge.
+
+## Parler
+
+`tools/build_mouths.py` mesure chaque enregistrement douze fois par seconde : le volume ouvre la bouche, un timbre sourd l’arrondit. Le résultat est `scripts/bouches.gd`, relu par `scripts/voix.gd`. Rien n’est analysé pendant le jeu, donc le Web se comporte comme le PC. 117 répliques ont un visage possible ; la radio et Alex n’en ont pas. Une personne nommée ne parle que par sa propre bouche ; les autres répliques vont à la personne visible la plus proche, à moins de 9 m.
+
+Relancer cet outil après `tools/build_voices.py`.
 
 ## Matières
 
@@ -50,6 +58,6 @@ Le corps de base, les peaux, les cheveux et les vêtements employés viennent de
 
 ## Limites
 
-- Pas de mouvement des lèvres pendant les dialogues.
+- Les lèvres suivent le volume et le timbre, pas chaque consonne. Les sourcils ne bougent pas.
 - Pas de simulation de tissu ni de cheveux.
-- Les mains d’Alex à la première personne et les créatures non humaines gardent leurs modèles précédents.
+- Les créatures non humaines gardent leurs modèles précédents.

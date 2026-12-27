@@ -632,7 +632,7 @@ func _test_packed_look() -> void:
 			_check(tool != null and not tool.find_children("*", "MeshInstance3D", true, false).is_empty(), "Missing mounted tool: %s %d" % [slot, index])
 			tool.free()
 	loadout.apply({})
-	for path in ["pool_water", "caustics", "person_skin", "person_cloth", "person_hair", "person_kit", "finish", "light_shaft"]:
+	for path in ["pool_water", "caustics", "person_skin", "person_cloth", "person_hair", "person_kit", "finish", "light_shaft", "sun_shafts", "sea_spray", "nacre_sunlit_sky"]:
 		_check(load("res://shaders/" + path + ".gdshader") is Shader, "Missing mounted shader: " + path)
 
 func _collect_residential_models(parent: Node, result: Dictionary) -> void:

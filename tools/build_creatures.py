@@ -496,53 +496,6 @@ def mountain():
     piece("rotor", ["7c4b2c", "5d6668", "6a6c66"], .06, .02, .5, .008, Body=cradle, Wheel=wheel)
 
 
-def hands():
-    """Right hand around an upright handle at the origin, fingers straight, with a
-    bone in every phalanx, and the forearm that follows it. scripts/mains.gd bends
-    the fingers and mirrors the hand for the left: keep FAN there equal to it here."""
-    # 0 glove, 1 leather, 2 armour, 3 jacket, 4 reflective band
-    tones = ["7d8b94", "4b5358", "e0642f", "e2622c", "f0f4dc", "343a3d"]
-    parts = [cap((.047, -.026, .052), (.043, .026, .012), .021, .019, 0), cap((.050, -.034, .040), (.040, -.022, -.006), .018, .018, 0), cap((.052, .012, .050), (.046, .036, .000), .019, .016, 0), cap((.040, .000, .040), (.034, .000, .008), .020, .018, 1),
-             cap((.054, -.006, .062), (.060, -.012, .100), .028, .030, 0), ring((.060, -.012, .092), .029, .0055, (.05, -.06, 1), 5)]
-    owner = [0] * len(parts)
-    bones = [("Palm", -1, (0, 0, 0))]
-
-    def chain(name, at, ways, radii, tips):
-        parent = 0
-        for j, (way, r) in enumerate(zip(ways, radii)):
-            bones.append(("%s%d" % (name, j), parent, tuple(at)))
-            parent = len(bones) - 1
-            end = at + way
-            parts.append(cap(at, end, r, r * .95, 1 if j in tips else 0))
-            owner.append(parent)
-            at = end
-        return parent
-    for i, (y, r, reach, fan) in enumerate(((.034, .0108, 1.0, 7), (.0115, .0115, 1.06, 2), (-.0115, .0110, 1.02, -3), (-.034, .0095, .92, -9))):
-        way = np.array([0, np.sin(np.radians(fan)), -np.cos(np.radians(fan))])
-        at = np.array([.046, y, -.004])
-        last = chain("Finger%d" % i, at, [way * n * reach for n in (.036, .036, .032, .024)], [r * (1 - .05 * j) for j in range(4)], (3,))
-        parts.append(cap(at + [.0105, 0, -.004], at + way * .024 + [.0095, 0, 0], .0085, .0080, 2, (1, .9, 1)))
-        owner.append(last - 3)
-    chain("Thumb", np.array([.044, .030, .044]), [np.array(w) for w in ((-.012, .026, -.022), (-.006, .012, -.0225), (-.004, .006, -.024))], (.0155, .0130, .0110), (2,))
-    skin = lighten(mesh(parts, .0026, .0022, .0003), .42)
-    # A vertex follows the nearest phalanx, and its neighbours across the joint.
-    far = np.stack([f(skin[0]) for f, *_ in parts], 1)
-    near = np.stack([far[:, [k for k, o in enumerate(owner) if o == b]].min(1) for b in range(len(bones))], 1)
-    best = near.argmin(1)
-    up = np.array([max(b[1], 0) for b in bones])
-    own = np.arange(len(bones))
-    kin = (own[None] == best[:, None]) | (own[None] == up[best][:, None]) | (up[None] == best[:, None])
-    weight = np.where(kin, np.exp(-(near - near.min(1)[:, None]) / .0035), 0)
-    top = np.argsort(-weight, 1)[:, :4]
-    weight = np.take_along_axis(weight, top, 1)
-    hand = ("Hand", np.zeros(3), skin, paint(parts, tones, skin[0], skin[1], .22), top, weight / weight.sum(1)[:, None])
-    # Forearm from the wrist along +Z: cuff, sleeve folds, reflective band.
-    sleeve = [cap((0, 0, .010), (0, 0, .05), .036, .040, 3), cap((0, 0, .05), (.004, -.004, .24), .041, .050, 3), cap((.004, -.004, .24), (0, 0, .52), .051, .062, 3), ring((0, 0, .014), .034, .0075, (0, 0, 1), 5), ring((0, 0, .120), .0415, .0065, (.05, .02, 1), 4), ring((0, 0, .131), .0420, .0065, (.05, .02, 1), 4)]
-    sleeve += [ring((.002, -.002, z), .036 + .055 * z, .0085, (.25 * np.sin(z * 90), .3 * np.cos(z * 70), 1), 3) for z in (.055, .080, .175, .205, .245, .290, .345)]
-    arm = lighten(mesh(sleeve, .006, .006, .0004), .35)
-    write("mains", [hand, ("Arm", np.zeros(3), arm, paint(sleeve, tones, arm[0], arm[1], .22))], bones)
-
-
 def arms():
     """Other tools for the same four jobs. A node is one material, named after it
     (scripts/loadout.gd); the handle stands on Y as in rescue_asset_catalog.gd."""
@@ -606,6 +559,6 @@ def arms():
 
 if __name__ == "__main__":
     # Names on the command line limit the work to those families.
-    for make in (drowned, bearer, watcher, digger, penitent, blower, guardian, choir, scenery, furniture, mountain, hands, arms):
+    for make in (drowned, bearer, watcher, digger, penitent, blower, guardian, choir, scenery, furniture, mountain, arms):
         if len(sys.argv) < 2 or make.__name__ in sys.argv[1:]:
             make()

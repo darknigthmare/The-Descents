@@ -11,6 +11,8 @@ const CLOUD_SHADER = preload("res://shaders/nacre_cloud_deck.gdshader")
 const FAIR_SKY_SHADER = preload("res://shaders/nacre_sunlit_sky.gdshader")
 const FAIR_HAZE := Color("afd9e1")
 const FAIR_SUN := Vector3(-0.73, 0.19, -0.66)
+## Share of the sun carried by the fog in front of it; the sky shader matches it.
+const FAIR_SCATTER := 0.016
 const WEATHER_FIELD = preload("res://assets/weather/champ_maritime.png")
 const PANORAMA_PATH := "res://assets/weather/ciel_nacre.webp"
 const CYCLE_SECONDS := 230.0
@@ -222,6 +224,7 @@ func _build_cloud_deck() -> void:
 	fair_sky_material.set_shader_parameter("weather_field", WEATHER_FIELD)
 	fair_sky_material.set_shader_parameter("haze_tint", FAIR_HAZE)
 	fair_sky_material.set_shader_parameter("sun_direction", FAIR_SUN.normalized())
+	fair_sky_material.set_shader_parameter("sun_glow", Vector3(1.0, 0.871, 0.610) * 1.65 * PI * FAIR_SCATTER)
 	set_volumetric_clouds(volumetric_clouds)
 
 func _cloud_volume(volume: ImageTexture3D, fair: bool) -> ShaderMaterial:

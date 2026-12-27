@@ -4,6 +4,7 @@ extends SceneTree
 const Person = preload("res://scripts/person.gd")
 const People = preload("res://scripts/people_tones.gd").PEOPLE
 const Presentation = preload("res://scripts/presentation_geometry.gd")
+const Voix = preload("res://scripts/voix.gd")
 const Gaze = preload("res://scripts/figure_gaze.gd")
 var checks := 0
 var failures: Array[String] = []
@@ -75,6 +76,10 @@ func _run() -> void:
 			blinks += 1
 		shut = head.shut
 	_check(blinks == 2, "Clignements attendus : 2, obtenus : %d." % blinks)
+	_speech(world, figure, stranger, camera)
+	# The mixer lets go of a stopped voice a moment later.
+	OS.delay_msec(150)
+	await process_frame
 	world.free()
 	if failures.is_empty():
 		print("PASS figure heads: %d checks; %d distinct people, bones on their pivots, player-only gaze, neck limits and blinks." % [checks, People.size()])
@@ -84,6 +89,35 @@ func _run() -> void:
 			push_error(failure)
 		print("FAIL figure heads: %d failures / %d checks." % [failures.size(), checks])
 		quit(1)
+
+## A recorded line opens the mouth of whoever says it, and of nobody else.
+func _speech(world: Node3D, figure: Node3D, stranger: Node3D, camera: Camera3D) -> void:
+	var mouths := 0
+	for file: String in Voix.Mouths.LINES:
+		var entry: String = Voix.Mouths.LINES[file]
+		var stream: AudioStream = load(Voix.FOLDER + file + ".ogg")
+		_check(stream != null and absf(entry.get_slice("|", 1).length() / 24.0 - stream.get_length()) < 0.2, "Bouche et voix décalées : %s." % file)
+		mouths += 1
+	_check(mouths > 100, "Trop peu de répliques animées : %d." % mouths)
+	var file: String = Voix.Mouths.LINES.keys().filter(func(k: String) -> bool: return Voix.Mouths.LINES[k].begins_with("ana|"))[0]
+	camera.position = Vector3(0, 1.62, -2)
+	var voice := AudioStreamPlayer.new()
+	world.add_child(voice)
+	voice.stream = load(Voix.FOLDER + file + ".ogg")
+	voice.play()
+	var head: Node3D = figure.get_node("Body/Head")
+	var other: Node3D = stranger.get_node("Body/Head")
+	Voix.face_of(voice, file)
+	var open: int = head.face.find_blend_shape_by_name(&"Ouvre")
+	_check(open >= 0 and head.face.find_blend_shape_by_name(&"Rond") >= 0, "Un visage n’a pas de bouche mobile.")
+	var widest := 0.0
+	for i in 90:
+		head._process(1.0 / 60.0)
+		widest = maxf(widest, head.face.get_blend_shape_value(open))
+	_check(widest > 0.15 and widest < Gaze.FULL and head.talk > 0.2 and other.talk == 0.0, "La bouche d’Ana ne suit pas sa voix : %.2f." % widest)
+	voice.stop()
+	_look(head, 120)
+	_check(head.face.get_blend_shape_value(open) < 0.01 and head.talk < 0.01, "La bouche reste ouverte après la réplique.")
 
 func _joint(figure: Node3D, bone: String) -> Vector3:
 	return figure.skeleton.get_bone_global_pose(figure.skeleton.find_bone(bone)).origin

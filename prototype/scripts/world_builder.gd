@@ -290,6 +290,7 @@ func _process(delta: float) -> void:
 		if is_instance_valid(atmosphere):
 			atmosphere.sample_world(elapsed, incident_stage, reduced_motion)
 			atmosphere.set_flash(pulse, floori(elapsed / 24.0))
+			prologue_coast.spray.sample(false, false, 0.35 + 0.65 * float(atmosphere.snapshot().front), -1.0, reduced_motion)
 		moon.light_energy = 0.60 * (atmosphere.daylight() if is_instance_valid(atmosphere) else 1.0) + pulse
 	if is_instance_valid(atmosphere):
 		maritime_signals.sample(float(atmosphere.snapshot().weather_time),atmosphere.wind_level(),reduced_motion)

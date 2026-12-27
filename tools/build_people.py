@@ -187,7 +187,63 @@ def slot(ob, name):
 # colour, metal, roughness; the lamp is the only thing this smooth, and it glows
 KIT = {"mat_coque": ("e9e6dc", 0.0, 0.28), "mat_caoutchouc": ("15181b", 0.0, 0.62), "mat_sangle": ("22272d", 0.0, 0.92),
        "mat_secours": ("d85f1e", 0.0, 0.85), "mat_acier": ("b9c0c5", 0.9, 0.34), "mat_bande": ("d9dfbf", 0.1, 0.30), "mat_sac": ("c8461f", 0.0, 0.80),
-       "mat_lampe": ("d8f3ff", 0.0, 0.08), "mat_monture": ("1b1c20", 0.1, 0.30), "mat_botte": ("1d1a18", 0.0, 0.55), "mat_gant": ("22262a", 0.0, 0.80)}
+       "mat_dents": ("b9a18c", 0.0, 0.60), "mat_lampe": ("d8f3ff", 0.0, 0.08), "mat_monture": ("1b1c20", 0.1, 0.30), "mat_botte": ("1d1a18", 0.0, 0.55), "mat_gant": ("22262a", 0.0, 0.80)}
+
+
+def pieces(bm):
+    """The connected parts of a mesh, as lists of vertex indices."""
+    bm.verts.ensure_lookup_table()
+    seen = set()
+    for v in bm.verts:
+        if v.index in seen:
+            continue
+        piece, todo = {v.index}, [v]
+        while todo:
+            for e in todo.pop().link_edges:
+                for n in e.verts:
+                    if n.index not in piece:
+                        piece.add(n.index); todo.append(n)
+        seen |= piece
+        yield list(piece)
+
+
+def still_pieces(body):
+    """Hands and calves, cut off by the clothes, need none of the face's shapes."""
+    keys = body.data.shape_keys.key_blocks
+    at = [np.array([p.co for p in key.data]) for key in keys]
+    moved = sum(np.abs(a - at[0]).sum(axis=1) for a in at[1:]) > 1e-6
+    bm = bmesh.new(); bm.from_mesh(body.data)
+    still = [i for piece in pieces(bm) if not moved[piece].any() for i in piece]
+    bm.free()
+    if not still:
+        return []
+    for group in (body.data.polygons, body.data.edges, body.data.vertices):
+        group.foreach_set("select", [False] * len(group))
+    for i in still:
+        body.data.vertices[i].select = True
+    before = set(bpy.data.objects)
+    bpy.ops.object.select_all(action="DESELECT"); body.select_set(True); bpy.context.view_layer.objects.active = body
+    bpy.ops.object.mode_set(mode="EDIT"); bpy.ops.mesh.select_mode(type="VERT"); bpy.ops.mesh.separate(type="SELECTED"); bpy.ops.object.mode_set(mode="OBJECT")
+    made = list(set(bpy.data.objects) - before)
+    for ob in made:
+        ob.shape_key_clear()
+    return made
+
+
+def row_below(ob):
+    """1 for each vertex of a lower tooth or gum, by whole pieces."""
+    bm = bmesh.new(); bm.from_mesh(ob.data)
+    z = world(ob)[:, 2]; middle = (z.min() + z.max()) / 2
+    below = np.zeros(len(z))
+    for piece in pieces(bm):
+        below[piece] = float(z[piece].mean() < middle)
+    bm.free()
+    return below
+
+
+SHAPES = {"Clin": {"eyeBlinkLeft": 1, "eyeBlinkRight": 1},
+          "Ouvre": {"jawOpen": 0.75, "mouthLowerDownLeft": 0.06, "mouthLowerDownRight": 0.06, "mouthUpperUpLeft": 0.10, "mouthUpperUpRight": 0.10},
+          "Rond": {"jawOpen": 0.28, "mouthFunnel": 0.18, "mouthPucker": 0.85}}
 
 
 def kit(ob):
@@ -247,36 +303,52 @@ def build(who):
     clear = bmesh.new(); clear.from_mesh(eyes.data); uv = clear.loops.layers.uv.active
     bmesh.ops.delete(clear, geom=[f for f in clear.faces if all(l[uv].uv.x > 0.87 and l[uv].uv.y < 0.13 for l in f.loops)], context="FACES")
     clear.to_mesh(eyes.data); clear.free()
-    # The blink, on the skin and on the lashes that ride it.
+    # Only the front teeth are ever seen, and only while someone speaks.
+    teeth = wear("teeth", "teeth_base", "Teeth", "mat_dents")
+    front = world(teeth)[:, 1].min()
+    bm = bmesh.new(); bm.from_mesh(teeth.data)
+    bmesh.ops.delete(bm, geom=[v for v, p in zip(bm.verts, world(teeth)) if p[1] > front + 0.022], context="VERTS")
+    # Just in front of the skin that closes the mouth, behind the lips.
+    bmesh.ops.translate(bm, vec=teeth.matrix_world.inverted().to_3x3() @ Vector((0, -0.004, 0.002)), verts=bm.verts)
+    bm.to_mesh(teeth.data); bm.free()
+    m = teeth.modifiers.new("Alleger", "DECIMATE"); m.ratio = 0.30
+    bpy.context.view_layer.objects.active = teeth
+    bpy.ops.object.modifier_move_to_index(modifier=m.name, index=0)
+    bpy.ops.object.modifier_apply(modifier=m.name)
+    # The blink and the two mouths of speech, on the skin and on what rides it.
     body.shape_key_add(name="Basis") if not body.data.shape_keys else None
     base = world(body)
     units = os.path.join(DATA, "targets/faceunits")
     moves = {}
-    for key, files in {"Clin": ["eyeBlinkLeft", "eyeBlinkRight"]}.items():
+    for key, files in SHAPES.items():
         d = np.zeros_like(base)
-        for f in files:
+        for f, much in files.items():
             with open(f"{units}/{f}.target") as lines:
                 for line in lines:
                     p = line.split()
                     if len(p) == 4 and p[0].isdigit():
                         x, y, z = map(float, p[1:])
-                        d[int(p[0])] += np.array([x, -z, y]) * 0.1
+                        d[int(p[0])] += np.array([x, -z, y]) * 0.1 * much
         moves[key] = d
-    for ob in (body, lashes):
+    for ob in (body, lashes, teeth):
         if not ob.data.shape_keys:
             ob.shape_key_add(name="Basis")
         here = world(ob)
         if ob is body:
             near = None
-        else:
+        elif ob is lashes:
             tree = kdtree.KDTree(len(base))
             for i, p in enumerate(base):
                 if np.abs(moves["Clin"][i]).sum() > 0:
                     tree.insert(p, i)
             tree.balance()
             near = [[(i, 1 / (dist + 1e-4)) for _, i, dist in tree.find_n(p, 4)] for p in here]
+        if ob is teeth:
+            # Teeth are hard: the upper row stays, the lower one goes with the jaw.
+            lower = row_below(ob)
         for key, d in moves.items():
-            shift = d if near is None else np.array([sum(d[i] * w for i, w in n) / sum(w for _, w in n) for n in near])
+            jaw = SHAPES[key].get("jawOpen", 0) / SHAPES["Ouvre"]["jawOpen"]
+            shift = np.outer(lower, moves["Ouvre"][np.linalg.norm(moves["Ouvre"], axis=1).argmax()] * 0.85 * jaw) if ob is teeth else d if near is None else np.array([sum(d[i] * w for i, w in n) / sum(w for _, w in n) for n in near])
             block = ob.shape_key_add(name=key)
             block.data.foreach_set("co", (here + shift).ravel())
     slot(body, "peau_" + spec["skin"])
@@ -348,8 +420,9 @@ def build(who):
     for ob in parts:
         if ob.data.materials[0].name in KIT:
             kit(ob)
-    skin = join([body, lashes], "Corps")
-    rest = join([p for p in parts if p is not lashes], "Habits")
+    limbs = still_pieces(body)
+    skin = join([body, lashes, teeth], "Corps")
+    rest = join([p for p in parts if p not in (lashes, teeth)] + limbs, "Habits")
     for ob in (skin, rest, *slings):
         ob.parent = rig
         for m in list(ob.modifiers):

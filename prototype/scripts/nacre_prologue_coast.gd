@@ -13,6 +13,11 @@ const DEEP_WATER := 760.0
 const OFF_SHELF_GAIN := 0.26
 const OFFSHORE := 420.0
 const INLAND := -228.0
+const SunShafts := preload("res://scripts/sun_shafts.gd")
+# Under thick cloud only a veil comes through the breaks.
+const STORM_SCATTER := 0.012
+const STORM_SHAFTS := 0.16
+const FAIR_SHAFTS := 0.30
 const SUNNY := &"sunny"
 const TYPHOON := &"typhoon"
 const WAVE := &"wave"
@@ -28,6 +33,8 @@ var _air: Environment
 var _water: ShaderMaterial
 var _storm_light_colour: Color
 var _storm_light_rotation: Vector3
+var spray := preload("res://scripts/sea_spray.gd").new()
+var shafts: MeshInstance3D
 var _last_scenery_level := INF
 var _last_damage := -1.0
 var _last_wave_sample := -1.0
@@ -41,6 +48,11 @@ func bind(world: Node3D) -> void:
 	_air = world.get_node("environment").environment
 	_storm_light_rotation = _light.rotation
 	_storm_light_colour = _light.light_color
+	_air.fog_sun_scatter = STORM_SCATTER
+	spray.build(_island)
+	_world.add_child(spray)
+	shafts = SunShafts.new(_light, STORM_SHAFTS)
+	_world.add_child(shafts)
 	# Vertex displacement reaches beyond the flat mesh's imported bounds.
 	_sea.extra_cull_margin = CREST_RISE + 5.0
 	_water.set_shader_parameter("surge_profile", Vector3(CREST_RISE, FRONT_WIDTH, BACK_WIDTH))
@@ -73,6 +85,8 @@ func set_phase(next: StringName, amount: float, reduced: bool) -> void:
 		_light.light_color = Color("fff0cd") if sunny else _storm_light_colour
 		_light.light_specular = 0.5 if sunny else 0.02
 		_light.rotation = Basis.looking_at(-_world.atmosphere.FAIR_SUN, Vector3.UP).get_euler() if sunny else _storm_light_rotation
+		_air.fog_sun_scatter = _world.atmosphere.FAIR_SCATTER if sunny else STORM_SCATTER
+		shafts.strength = FAIR_SHAFTS if sunny else STORM_SHAFTS
 		_water.set_shader_parameter("sunlit", sunny)
 		_water.set_shader_parameter("prologue_sea", phase != AFTERMATH)
 		if phase == AFTERMATH:
@@ -88,6 +102,7 @@ func set_phase(next: StringName, amount: float, reduced: bool) -> void:
 
 func sample_weather(clock: float, reduced: bool) -> void:
 	var sunny := phase == SUNNY
+	spray.sample(sunny, true, 0.10 if sunny else 0.9, progress if phase == WAVE else -1.0, reduced)
 	var t := progress if phase == WAVE else 0.0
 	var cinematic_clock := 90.0 + (t * 12.0 if phase == WAVE else fmod(clock, 16.0))
 	if sunny:

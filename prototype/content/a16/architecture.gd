@@ -238,6 +238,7 @@ func _environment() -> void:
 		sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
 		sun.directional_shadow_max_distance = 55.0
 		add_child(sun)
+		add_child(preload("res://scripts/sun_shafts.gd").new(sun, 0.35))
 	for p in [Vector3(-15, 4.5, 1), Vector3(-3, 3.8, -1), Vector3(-12, 4, 16), Vector3(10, 4.2, -13), Vector3(14, 4, 11)]:
 		var light := OmniLight3D.new()
 		light.position = p

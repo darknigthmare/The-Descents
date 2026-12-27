@@ -16,7 +16,7 @@ const MODEL := preload("res://content/descente/formes/mains.glb")
 const VIEW_FOV := 62.0
 ## Drawn over walls they would otherwise sink into.
 const NEARER := 0.12
-const WRIST := Vector3(0.060, -0.012, 0.088)
+const WRIST := Vector3(0.036, 0.007, 0.111)
 const ELBOW := Vector3(0.36, -0.62, 0.06)
 const RADIANS := PI / 180.0
 ## at: the hand. lean: the handle, in degrees. spin: the model about its handle.
@@ -29,11 +29,11 @@ const HELD := {
 }
 const TORCH := {"at": Vector3(-0.25, -0.24, -0.47), "lean": Vector3(-84, -4, 0), "palm": Vector3(20, -58, 0), "grip": Vector3(0.0, 0.10, 0.0)}
 ## Fingers, from straight to closed around a handle: how far each phalanx has
-## turned, in degrees, and how the straight fingers fan out (see build_creatures.py).
-const CLOSED: Array[float] = [27.0, 79.0, 130.0, 176.0]
+## turned, in degrees, and how the straight fingers fan out (see tools/build_hands.py). The last bone is the fingertip.
+const CLOSED: Array[float] = [60.0, 145.0, 190.0, 190.0]
 const FAN: Array[float] = [7.0, 2.0, -3.0, -9.0]
-const THUMB_OPEN: Array[Vector3] = [Vector3(-0.012, 0.026, -0.022), Vector3(-0.006, 0.012, -0.0225), Vector3(-0.004, 0.006, -0.024)]
-const THUMB_CLOSED: Array[Vector3] = [Vector3(-0.030, 0.020, -0.002), Vector3(-0.028, 0.002, -0.008), Vector3(-0.017, -0.006, -0.020)]
+const THUMB_OPEN: Array[Vector3] = [Vector3(-0.012, 0.023, -0.027), Vector3(-0.010, 0.016, -0.039), Vector3(-0.007, 0.006, -0.032)]
+const THUMB_CLOSED: Array[Vector3] = [Vector3(-0.50, 0.25, -0.83), Vector3(-0.80, -0.35, -0.48), Vector3(-0.25, -0.45, -0.86)]
 ## Where a thin handle runs through a tight fist.
 const SEAT := Vector3(0.008, 0.0, -0.006)
 ## The same hand turned palm down, fingers ahead.

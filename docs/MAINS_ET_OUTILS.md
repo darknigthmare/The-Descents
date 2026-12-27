@@ -2,7 +2,7 @@
 
 ![Hache devant une barricade, coup de hache, extincteur, corde de rappel](Nacre/mains/vue.webp)
 
-L’outil est tenu à droite, la torche à gauche, le centre de l’image reste libre. Les gants et les avant-bras sont modelés par `tools/build_creatures.py hands`. `scripts/mains.gd` les anime, dans la tour comme dans les chapitres du 16 à la montagne.
+L’outil est tenu à droite, la torche à gauche, le centre de l’image reste libre. Les gants et les avant-bras sont modelés par `tools/build_hands.py`, à partir du même corps anatomique que les personnages. `scripts/mains.gd` les anime, dans la tour comme dans les chapitres du 16 à la montagne.
 
 | Situation | Réponse |
 | --- | --- |
