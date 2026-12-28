@@ -6,6 +6,7 @@ const Tones := preload("res://scripts/people_tones.gd")
 const FOLDER := "res://assets/models/personnes/"
 const SKIN := preload("res://shaders/person_skin.gdshader")
 const CLOTH := preload("res://shaders/person_cloth.gdshader")
+const HIDE := preload("res://shaders/creature_skin.gdshader")
 const HAIR := preload("res://shaders/person_hair.gdshader")
 const KIT := preload("res://shaders/person_kit.gdshader")
 const STRANGERS := ["anonyme_1", "anonyme_2", "anonyme_3", "anonyme_4"]
@@ -33,7 +34,7 @@ var _last: Array = []
 var _clock := 0.0
 
 static func who(person: String, helmet: bool, at: Vector3, shade: Color) -> String:
-	if Tones.PEOPLE.has(person):
+	if Tones.PEOPLE.has(person) or Tones.CREATURES.has(person):
 		return person
 	var pool: Array = CREW if helmet else STRANGERS
 	return pool[absi(hash([snappedf(at.x, 0.1), snappedf(at.z, 0.1), shade.to_html()])) % pool.size()]
@@ -60,6 +61,9 @@ func build(id: String, cloth: Color, watches: bool) -> void:
 	head.name = "Head"
 	_pivots.Body.add_child(head)
 	head.face = _face
+	head.identity = id
+	if _face != null:
+		head.add_to_group(&"visages")
 	head.set_process(watches)
 	_pivots.Head = head
 	for entry: Array in DRIVEN:
@@ -77,6 +81,10 @@ func build(id: String, cloth: Color, watches: bool) -> void:
 			_joints.append([_pivots[pair[1]], bone, pair[0], _above(bone), skeleton.get_bone_global_rest(bone).basis.orthonormalized()])
 	_clock = fposmod(position.x * 1.7 + position.z * 2.3, 6.0)
 	_pose()
+
+## Fear, pain or relief on the face: "Peur", "Douleur", "Soulagement", or nothing.
+func feel(mood: StringName, much := 1.0) -> void:
+	_pivots.Head.feel(mood, much)
 
 func _above(bone: int) -> Basis:
 	var parent := skeleton.get_bone_parent(bone)
@@ -98,11 +106,18 @@ func _pose() -> void:
 	skeleton.position = _pivots.Body.position
 	# A chest that breathes, seventeen times a minute.
 	var breath := sin(_clock * 1.78) * 0.012
+	# Nobody stands still: weight goes from one foot to the other, each at their own pace.
+	var pace := 0.8 + 0.4 * absf(sin(hash(identity)))
+	var sway := Vector3(0.0, 0.055 * sin(_clock * 0.37 * pace) + 0.025 * sin(_clock * 0.83 * pace), 0.022 * sin(_clock * 0.29 * pace + 1.0))
+	# The right hand helps a sentence along, when it is free.
+	var hand: float = _pivots.Head.talk * (0.6 + 0.4 * sin(_clock * 2.3)) if _pivots.RightArm.get_child_count() == 0 and knees == 0.0 else 0.0
 	for joint: Array in _joints:
 		var turn: Vector3 = joint[0].rotation
 		var way := Basis()
 		if joint[2] is float:
-			way = Basis.from_euler(turn) if joint[2] == 1.0 else Basis.from_euler(turn * float(joint[2]) + Vector3(breath if joint[0].name == &"Body" else -breath, 0, 0))
+			way = Basis.from_euler(turn) if joint[2] == 1.0 else Basis.from_euler(turn * float(joint[2]) + (Vector3(breath, 0, 0) + sway if joint[0].name == &"Body" else Vector3(-breath, 0, 0) - sway * 0.8))
+			if joint[0].name == &"RightArm":
+				way *= Basis(Vector3.RIGHT, 0.22 * hand)
 		else:
 			var side := -1.0 if String(joint[0].name).begins_with("Left") else 1.0
 			match joint[2]:
@@ -113,31 +128,39 @@ func _pose() -> void:
 					way = Basis(Vector3.RIGHT, 0.35 * maxf(-turn.x, 0.0))
 				"lowerarm_":
 					# An elbow gives as the arm rises, unless the hand holds something in line.
-					way = Basis(Vector3.RIGHT, 0.0 if joint[0].get_child_count() > 0 else 0.34 * clampf(turn.x, 0.0, 1.6))
+					way = Basis(Vector3.RIGHT, 0.0 if joint[0].get_child_count() > 0 else 0.34 * clampf(turn.x, 0.0, 1.6) + (0.75 * hand if side > 0.0 else 0.0))
 				"clavicle_":
 					way = Basis(Vector3.BACK, side * 0.30 * smoothstep(1.1, 2.6, turn.x))
 		skeleton.set_bone_pose_rotation(joint[1], (joint[3] * way * joint[4]).get_rotation_quaternion())
 
+## A creature wears a person's skin, and a hood is cut from its robe: one picture each.
+static func _sheet(name_value: String) -> String:
+	return name_value.trim_suffix("_hood").replace("cuir_", "peau_")
+
 ## Pictures and colours are shared: one material per person, cloth and dye.
 static func surface(name_value: String, id: String, cloth: Color) -> Material:
 	var kind := name_value.get_slice("_", 0)
-	var key := name_value + (id if kind in ["peau", "cheveux", "sourcils"] else "") + (cloth.to_html() if kind == "habit" else "")
+	var key := name_value + (id if kind in ["peau", "cuir", "cheveux", "sourcils"] or Tones.CREATURES.has(id) else "") + (cloth.to_html() if kind == "habit" else "")
 	if _shared.has(key):
 		return _shared[key]
 	var picture: Texture2D = null
 	if kind != "equipement":
-		picture = load(FOLDER + "textures/" + name_value + ".webp")
-	var look: Dictionary = Tones.PEOPLE.get(id, {})
+		picture = load(FOLDER + "textures/" + _sheet(name_value) + ".webp")
+	var look: Dictionary = Tones.PEOPLE.get(id, Tones.CREATURES.get(id, {}))
 	var material: Material
 	match kind:
-		"peau", "cils", "sourcils", "cheveux", "habit":
+		"peau", "cuir", "cils", "sourcils", "cheveux", "habit":
 			material = ShaderMaterial.new()
-			material.shader = SKIN if kind == "peau" else CLOTH if kind == "habit" else HAIR
+			material.shader = SKIN if kind == "peau" else HIDE if kind == "cuir" else CLOTH if kind == "habit" else HAIR
 			material.set_shader_parameter("picture", picture)
-			if kind == "peau":
+			if look.has("crust") and kind in ["cuir", "habit"]:
+				material.set_shader_parameter("crust", Color(look.crust))
+				material.set_shader_parameter("share", look.share)
+				material.set_shader_parameter("ember", look.ember)
+			if kind in ["peau", "cuir"]:
 				material.set_shader_parameter("tone", Color(look.tone))
 			elif kind == "habit":
-				var relief := FOLDER + "textures/" + name_value + "_relief.webp"
+				var relief := FOLDER + "textures/" + _sheet(name_value) + "_relief.webp"
 				if ResourceLoader.exists(relief):
 					material.set_shader_parameter("relief", load(relief))
 				material.set_shader_parameter("dye", cloth)

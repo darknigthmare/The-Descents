@@ -190,7 +190,7 @@ const PLACES := {
 		"#.#..#.#####.###.#####.####2####",
 		"#.#G.#.#.t.....t.#...#.#.......#",
 		"#.#..#.#....*....#.R.#.#.*..!..N",
-		"#B....C#.t..Z..t.#...1.D.......#",
+		"#B....C#.t..Z..t.....1.D.......#",
 		"################################"],
 	"goals": [["bracelet", "Trouver à qui appartient le bracelet de la chambre 1."], ["patiente", "Calmer la patiente : lampe baissée, bracelet en main."], [["isole", "parle"], "Écarter l’opérateur : lui montrer les preuves, ou l’enfermer."]],
 	"onward": "La voie du sas est libre. Descendre aux laboratoires.",
@@ -329,7 +329,7 @@ const PLACES := {
 		"D": {"kind": "act", "fact": "deblai", "title": "Dégager les gravats à la hache", "time": 3.4, "text": "Le passage s’ouvre. De l’autre côté, les coups s’arrêtent, puis reprennent plus vite."},
 		"K": {"kind": "act", "fact": "cale", "title": "Serrer la cale de la travée", "time": 3.0, "text": "La vis mord. La travée ne bouge plus, et ne bougera plus."},
 		"T": {"kind": "read", "fact": "marques", "proof": true, "title": "Marques de secours sous la peinture", "text": ["« Équipe 2, vers H. Quatre entrés. » La date a cinq ans. Le communiqué de l’époque parlait d’un simple chantier.", "Rien ne dit qu’Hespérie avait déjà basculé. Quelqu’un y était allé chercher quelqu’un, voilà tout."]},
-		"Y": {"kind": "talk", "who": "Sacha, équipe Relais", "look": "duo_b", "cloth": "d95f2e", "fact": "equipe", "text": ["« Bravo, groupe Relais. On est deux, on est entiers. Notre radio est morte au 29, pas nous. »", "« Dites à Varga qu’on remonte par la cage nord dès qu’on a dormi une heure. »"]},
+		"Y": {"kind": "talk", "who": "Sacha, équipe Relais", "mood": "Soulagement", "look": "duo_b", "cloth": "d95f2e", "fact": "equipe", "text": ["« Bravo, groupe Relais. On est deux, on est entiers. Notre radio est morte au 29, pas nous. »", "« Dites à Varga qu’on remonte par la cage nord dès qu’on a dormi une heure. »"]},
 		"Z": {"kind": "read", "fact": "releve", "title": "Carnet de l’équipe Relais", "text": ["Relevé des appuis encore bons. En dernière page : « Ce n’est pas nous qui avons répondu à 16 h 40. »"]}
 	}
 },

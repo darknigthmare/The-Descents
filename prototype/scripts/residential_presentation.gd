@@ -67,6 +67,7 @@ func apply_state(value: Dictionary) -> void:
 			cursors[id] = paths[id].size()
 			arrived[id] = true
 		statuses[id] = next
+		figures[id].feel(&"Soulagement" if next == "received" else &"Peur", 0.45 if next == "following" else 1.0)
 		person_targets[id].set_meta("used", next == "received")
 	_update_people_labels(Vector3.INF)
 	var opened: bool = "service_access" in last_actions

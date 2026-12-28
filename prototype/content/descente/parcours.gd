@@ -111,7 +111,7 @@ func start(player: CharacterBody3D) -> void:
 		add_child(foe)
 		foes.append(foe)
 		if (threat.has("fact") and has_fact(threat.fact)) or threat.get("stop", []).any(has_fact):
-			foe.settle(true)
+			foe.settle()
 	for data: Dictionary in place.get("presences", []):
 		var presence := Presence.new()
 		add_child(presence)
@@ -163,6 +163,7 @@ func _dress(mark: String) -> void:
 			_piece(node, Vector3(0, 0.22, 0.05), Vector3(0.6, 0.44, 0.5), "bois")
 		if not point.get("still", false):
 			figures[mark] = person
+			_mood(mark)
 		return
 	var model: String = point.get("prop", "")
 	if not model.is_empty():
@@ -321,6 +322,19 @@ func _refresh_points() -> void:
 		if point.kind == "escort" and done and figures.has(mark) and _follow.get("mark", "") != mark:
 			var spot: Vector3 = carte.anchors[point.to]
 			figures[mark].global_position = spot + Vector3(0.7, 0, 0.3)
+			_mood(mark)
+
+## Afraid until someone comes, less so on the way, relieved at the relay; and
+## afraid again as soon as something hunts close by.
+func _mood(mark: String) -> void:
+	var point: Dictionary = place.points[mark]
+	if foes.any(func(foe: Menace) -> bool: return foe.state in [Menace.State.HUNT, Menace.State.WINDUP] and foe.global_position.distance_to(figures[mark].global_position) < 14.0):
+		figures[mark].feel(&"Peur")
+	elif point.kind == "escort":
+		if has_fact(point.fact): figures[mark].feel(&"Soulagement")
+		else: figures[mark].feel(&"Peur", 0.45 if mark == _follow.get("mark", "") else 0.8)
+	else:
+		figures[mark].feel(StringName(point.get("mood", "")))
 
 # --- reading the scene -------------------------------------------------------
 
@@ -589,6 +603,7 @@ func tick(delta: float) -> void:
 		if lure.time <= 0.0: lure = {}
 	_breath += delta
 	for mark: String in figures:
+		_mood(mark)
 		if mark != _follow.get("mark", "") and figures[mark].is_visible_in_tree() and figures[mark].global_position.distance_to(_player.global_position) < 5.0:
 			var to: Vector3 = _player.global_position - figures[mark].global_position
 			figures[mark].global_rotation.y = lerp_angle(figures[mark].global_rotation.y, atan2(-to.x, -to.z), minf(1.0, delta * 2.5))
@@ -858,7 +873,9 @@ func _threats(delta: float) -> void:
 				var away := at - foe.global_position
 				_player.velocity += Vector3(away.x, 0, away.z).normalized() * 6.0
 		if foe.kind == "E01" and foe.data.has("fact") and not has_fact(foe.data.fact):
-			if foe.flat_to(at) > 16.0 or not foe.clear_to(at):
+			# A corner hides it for a moment: only losing it starts the count again.
+			foe.unseen = foe.unseen + delta if foe.flat_to(at) > 16.0 or not foe.clear_to(at) else 0.0
+			if foe.unseen > 5.0:
 				foe.rounds = 0
 			elif foe.rounds >= 2:
 				_say(foe.data.answer)

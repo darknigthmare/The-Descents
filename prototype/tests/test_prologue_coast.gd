@@ -107,5 +107,40 @@ func _exercise() -> void:
 	world.sample_prologue_coast(&"sunny")
 	world.sample_prologue_coast(&"aftermath")
 	check(is_equal_approx(world.maritime_signals.buoys[0].position.y, Island.SEA_Y), "Skipping from an unplayed island restores the actual buoy transform.")
+	_spray_and_shafts(world, coast, island, air, sun)
 	check(world.incident_stage == "intact", "The later collapse of Hespérie remains untriggered.")
 	world.free()
+
+func _spray_and_shafts(world: Node3D, coast: RefCounted, island: Node3D, air: Environment, sun: DirectionalLight3D) -> void:
+	var spray: Node3D = coast.spray
+	for tide in 2:
+		var level: float = Island.SEA_Y + [Island.ORDINARY_TIDE_OFFSET, 0.0][tide]
+		var line: Array = spray.shoreline(island, level)
+		check(line[0].size() > 60 and line[0].size() == line[1].size(), "Spray needs a shore at tide %d." % tide)
+		for i in line[0].size():
+			if line[0][i].y != level or line[1][i].y < 0.5 or not spray.shores[tide].visibility_aabb.has_point(line[0][i]):
+				check(false, "Spray leaves the waterline at %s." % line[0][i])
+				break
+	world.set_reduced_motion(false)
+	var on := func() -> Array: return [spray.shores[0].emitting, spray.shores[1].emitting, spray.crest.emitting]
+	for state: Array in [[&"sunny", 0.0, [false, false, false]], [&"typhoon", 0.8, [true, false, false]], [&"wave", 0.5, [false, true, true]]]:
+		world.sample_prologue_coast(state[0], state[1])
+		if state[0] != &"wave":
+			check(on.call() == state[2], "Spray in %s: %s." % [state[0], on.call()])
+		else:
+			check(spray.crest.emitting and not spray.shores[0].emitting and absf(spray.crest.position.z - Coast.front_position(0.5)) < 4.0, "The crest spray leaves the wave.")
+	world.set_reduced_motion(true)
+	world.sample_prologue_coast(&"wave", 0.5)
+	check(on.call() == [false, false, false], "Reduced motion keeps the spray flying.")
+	world.sample_prologue_coast(&"sunny")
+	check(air.fog_sun_scatter > 0.0 and coast.shafts.strength > 0.0, "Sunlight no longer scatters in the air.")
+	var eye := Camera3D.new()
+	world.add_child(eye)
+	eye.current = true
+	for way in [1.0, -1.0]:
+		eye.look_at_from_position(Vector3(900, 0, 900), Vector3(900, 0, 900) + sun.global_basis.z * way)
+		coast.shafts._process(0.0)
+		check(coast.shafts.visible == (way > 0.0), "Beams must be paid for only when facing the sun.")
+		check(way < 0.0 or coast.shafts.global_position.is_equal_approx(eye.global_position), "The beams stay behind and the draw budget hides them.")
+	eye.free()
+	world.sample_prologue_coast(&"aftermath")

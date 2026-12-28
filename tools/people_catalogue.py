@@ -48,3 +48,18 @@ PEOPLE = {
     "secours_3": man(0.54, {F: 1}, "young_african_male", "", "120e0d", [WORK], muscle=0.72, crew=True, tall=1.83),
     "secours_4": man(0.56, {A: 0.7, C: 0.3}, "young_asian_male", "", "191514", [WORK], muscle=0.68, crew=True, tall=1.76),
 }
+
+# Threats that were people once: same bodies, pushed further than any person.
+# `bend` turns a bone forward and `swell` scales it before the stance is frozen;
+# `gear` names what build_people.py adds; `crust` is the deposit laid on skin and cloth.
+CREATURES = {
+    "noye": man(0.86, {C: 1}, "old_caucasian_male", "long01", "8f8b80", ["elvs_crude_t-shirt_male", WOOL], weight=0.0, muscle=0.12, tall=1.85, eyes="grey", tone="b9bdb4",
+                face={"head-fat": -0.65, "cheek-volume": -0.65, "eye-scale": 0.4, "chin-jaw-drop": 0.5}, bend={"spine_02": 7, "spine_03": 9, "neck_01": 8}, crust=("a8a294", 0.55, 0.0)),
+    "porteur": man(0.78, {C: 1}, "old_caucasian_male", "", "2a201a", [OVERALL], weight=0.86, muscle=1.0, tall=2.05, eyes="brown", tone="8f8a80",
+                   face={"head-fat": 0.5, "chin-width": 0.65, "eye-scale": -0.65}, bend={"spine_01": 14, "spine_02": 16, "spine_03": 14, "neck_01": -14, "head": -16},
+                   swell={"upperarm": 1.34, "lowerarm": 1.12, "head": 0.86, "thigh": 0.94}, gear="bagages", crust=("4a4034", 0.62, 0.0)),
+    "sillage": man(0.55, {C: 1}, "old_caucasian_male", "", "2a201a", ["male_elegantsuit01", "shoes03"], weight=0.08, muscle=0.2, tall=1.77, tone="9d9c98",
+                   bend={"spine_03": 5}, swell={"upperarm": 1.08, "lowerarm": 1.12}, gear="camera", crust=("20262a", 0.2, 0.0)),
+    "penitent": man(0.80, {C: 1}, "old_caucasian_male", "", "14100e", ["donitz_monk_robe", "donitz_monk_robe_hood"], weight=0.3, muscle=0.95, tall=2.22, tone="7a4f42",
+                    bend={"spine_02": 8, "spine_03": 10, "neck_01": 6}, swell={"upperarm": 1.10, "lowerarm": 1.12}, gear="chaines", crust=("1b1310", 0.55, 1.0)),
+}

@@ -2,7 +2,7 @@
 
 ![Hache devant une barricade, coup de hache, extincteur, corde de rappel](Nacre/mains/vue.webp)
 
-L’outil est tenu à droite, la torche à gauche, le centre de l’image reste libre. Les gants et les avant-bras sont modelés par `tools/build_creatures.py hands`. `scripts/mains.gd` les anime, dans la tour comme dans les chapitres du 16 à la montagne.
+L’outil est tenu à droite, la torche à gauche, le centre de l’image reste libre. Les gants et les avant-bras sont modelés par `tools/build_hands.py`, à partir du même corps anatomique que les personnages. `scripts/mains.gd` les anime, dans la tour comme dans les chapitres du 16 à la montagne.
 
 | Situation | Réponse |
 | --- | --- |
@@ -13,7 +13,7 @@ L’outil est tenu à droite, la torche à gauche, le centre de l’image reste 
 | Changement d’outil | L’ancien descend avant que le nouveau monte |
 | Travail | La torche s’abaisse, la seconde main vient sur le manche |
 | Objet ramassé, commande | L’outil s’écarte, une main ouverte se tend |
-| Rappel | Une main guide le brin, l’autre freine sous le descendeur ; les deux se desserrent quand la corde file |
+| Rappel | Une main guide le brin tressé, l’autre freine sous le descendeur ; les deux se desserrent quand la corde file et la poignée bascule |
 
 | Outil | Geste | Choc |
 | --- | --- | --- |
@@ -80,7 +80,7 @@ Les rappels s’effacent quand ils ont servi. **H** les ramène pendant dix seco
 | Touches de la corde | 14 s passées sur la corde |
 | Panneau d’escalier | 5 s passées dans un escalier |
 
-## Parcours du toit au refuge du 15
+## Parcours du toit à la sortie
 
 Six tests jouent la campagne avec les commandes du jeu : marche, regard, accroupi, E, outils, corde, clavier. Rien n’est déplacé à la main. Chacun repart du point de sauvegarde laissé par le précédent.
 
@@ -103,6 +103,26 @@ Le trajet de 25 à 15 a révélé quatre défauts, corrigés :
 - dix-sept constats et gestes d’Alex étaient muets.
 
 Au 16, l’objectif dit maintenant de rejoindre Rémi quand il attend au tableau.
+
+### Sous le refuge du 15
+
+Cinq autres tests, sur le même joueur automatique (`test_parcours_descente.gd`), couvrent les 40 lieux sous le 15 et Mountain Hole, menaces et dangers actifs. Chaque segment part d’un pointage reconstitué, pas de celui du précédent. Le joueur cherche lui-même ce qui reste à faire, contourne les menaces, recule devant un coup annoncé, éclaire le Noyé, s’accroupit sous les passages bas et attend le calme avant un danger au sol.
+
+| Test | Trajet | Temps de jeu |
+| --- | --- | --- |
+| `test_parcours_descente.gd` | 14 → 6, puis toute l’Hespérie | 10 min 28 s |
+| `test_parcours_rivage.gd` | 5 → 0 | 2 min 04 s |
+| `test_parcours_souterrains.gd` | S01 → S07 | 3 min 06 s |
+| `test_parcours_seuil.gd` | B01 → sortie, fin au jour | 6 min 43 s |
+| `test_parcours_montagne.gd` | M01 → M06, fin en cordée | 4 min 40 s |
+
+Ils ont révélé cinq défauts, corrigés :
+
+- au 9, fermer le volet sur l’opérateur enfermait le joueur sans issue : la chambre de la patiente donne maintenant sur le sas ;
+- en S03, le Porteur restait planté dans la seule porte menant au projecteur : il la passe pendant sa ronde ;
+- au 9, un Veilleur neutralisé bouchait un couloir : une menace apaisée s’y range contre le mur ;
+- au nœud I04, des pavillons d’écoute occupaient des cases dites libres : personne n’est plus conduit à travers ;
+- au 13 et au salon d’Hespérie, un simple angle mort annulait une ronde observée : il faut maintenant la perdre de vue cinq secondes. La figure marche aussi plus vite.
 
 Avec un écran et `-- dossier`, chaque test garde une image par moment.
 

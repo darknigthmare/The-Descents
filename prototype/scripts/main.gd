@@ -2445,6 +2445,7 @@ func _voice_line(message: String) -> void:
 	audio_voice.stream_paused = false
 	audio_voice.stream = stream
 	audio_voice.play()
+	Voix.give_face(audio_voice, message)
 
 func _setting_changed(setting: String, value: Variant) -> void:
 	if not Preferences.valid_value(setting, value):

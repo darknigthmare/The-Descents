@@ -92,6 +92,8 @@ La mise en scène n’atteste pas un exorcisme lorsqu’une fusée masque la for
 
 **Contrejeu.** Demander un détail du dernier transfert, comparer au journal, couper le canal, rejoindre un relais authentifié. Ignorer l’appel ne bloque pas la campagne. Les questions utilisent des données déjà connues et consultables ; aucun test de mémoire rapide n’est requis. Un témoignage indépendant permet de résoudre la contradiction sans reconnaître une voix d’acteur.
 
+**Présence en jeu.** En S06 et P666, la voix a une silhouette facultative : l’enregistrement troué de la personne imitée, de dos, sans yeux. La lampe ou l’approche l’efface. [Modèle](PERSONNAGES.md).
+
 **Son, placement et reprise.** Même traitement de base que les vrais secours ; l’erreur vient du contexte ou du timing. A22 introduit le faux appel, A17 permet sa vérification. Les événements sont persistés et ne redémarrent pas après chaque chargement. Recette : priorité de transport, journal plein, sous-titres longs, source inconnue sans stéréo et choix de ne pas répondre.
 
 ## E03 Le Noyé sec
@@ -112,7 +114,7 @@ La mise en scène n’atteste pas un exorcisme lorsqu’une fusée masque la for
 
 **Valeurs proposées.** Taille au repos 2,3 m, largeur 1,1 m ; marche 1,1 m/s ; engagement bref 2,5 m/s pendant 3 s maximum ; perception à 10 m dans 90° ; préparation visible 2,2 s ; portée 1,8 m ; dommage 24 ; récupération 6 s ; poursuite de 8 m avant réorientation. Pas de victoire par dégâts. Deux sources de lumière convergentes pendant 2 s le font reculer de 3 m et ouvrent une fenêtre de 7 s.
 
-**États et règle.** Garde un seuil, détecte, protège une charge, avance, se couvre de la lumière, recule, retourne à son objectif. Il poursuit une fonction concrète ; il n’apparaît pas au hasard pour augmenter la difficulté. Ses trajets ne peuvent traverser une porte plus étroite que sa silhouette.
+**États et règle.** Garde un seuil, détecte, protège une charge, avance, se couvre de la lumière, recule, retourne à son objectif. Il poursuit une fonction concrète ; il n’apparaît pas au hasard pour augmenter la difficulté. Ses trajets ne peuvent traverser une porte plus étroite que sa silhouette. Dans le jeu, il passe une porte simple pendant sa ronde, mais ne la franchit pas en poursuite.
 
 **Contrejeu.** Préparer une deuxième lumière fixe, attirer l’attention vers un objet, fermer une porte lourde ou emprunter une ouverture latérale. Le joueur observe d’abord la réaction au faisceau avant de devoir l’exécuter avec une personne. Une hache ne suffit pas à arrêter l’élan ; un geste de défense éventuel donne seulement le temps d’atteindre un appui.
 
@@ -187,6 +189,8 @@ La mise en scène n’atteste pas un exorcisme lorsqu’une fusée masque la for
 **États et règle.** Réponse globale, liaison ciblée, préparation, interruption, liaison isolée ou détournée, accalmie, prochaine étape. Les choix portent sur énergie, motif et réponse humaine. Le système conserve les résultats des objectifs accomplis et n’annule pas un sauvetage antérieur lorsque le joueur échoue à une autre liaison.
 
 **Contrejeu et fins.** Couper ou détourner les réseaux selon les preuves, obtenir une confirmation d’un témoin, cesser une réponse qui alimente la présence. Les options de résolution sont annoncées par leurs conséquences locales. La fin dépend de plusieurs états persistants ; aucune option de confort ou de difficulté ne donne automatiquement la mauvaise fin.
+
+**Présence en jeu.** En I04, un tronc de 7 m porte des visages aux yeux fermés. Leurs bouches s’ouvrent avant la vague et se taisent liaison par liaison. [Modèle](PERSONNAGES.md).
 
 **Son, placement et reprise.** Les voix reprennent des motifs entendus plus haut, avec mots compréhensibles et silences de décision. Aucun volume extrême n’est nécessaire à l’intensité. Rencontre unique dans I04, au-delà de P666, avec routes et stations préparées. Le checkpoint reprend à une accalmie entre objectifs avec le même état d’Alma, du seuil et des preuves.
 

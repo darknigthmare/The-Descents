@@ -91,7 +91,7 @@ func _strike(place: String, kind: String) -> void:
 	await _open(place)
 	var foe := _foe(kind)
 	for other: Menace in course.foes:
-		if other != foe: other.settle(true)
+		if other != foe: other.settle()
 	_steps(0.1)
 	_check(foe.state == Menace.State.ROUND, kind + " attaque dès l’entrée.")
 	foe.grace = 0.0
@@ -206,7 +206,7 @@ func _dangers() -> void:
 	for id: String in Places.places():
 		if not Places.get_place(id).has("hazards"): continue
 		await _open(id)
-		for foe: Menace in course.foes: foe.settle(true)
+		for foe: Menace in course.foes: foe.settle()
 		var danger: Dictionary = course.place.hazards[0]
 		player.global_position = rooms.carte.world(rooms.carte.cells[danger.cells][0]) + Vector3.UP * 0.07
 		var told := _steps(danger.get("calm", 8.0) + 1.0, func() -> bool: return course._hazards[0].phase == 1)

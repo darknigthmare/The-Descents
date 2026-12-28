@@ -66,9 +66,10 @@ def ring(c, R, r, axis, col=0, stretch=1.0):
     return d, col, c - R * stretch - r, c + R * stretch + r
 
 
-def mesh(parts, step, k=0.04, rough=0.0, cut=()):
-    lo = np.min([p[2] for p in parts], 0) - step * 3 - rough
-    hi = np.max([p[3] for p in parts], 0) + step * 3 + rough
+def mesh(parts, step, k=0.04, rough=0.0, cut=(), fold=None, crisp=()):
+    whole = parts + list(crisp)
+    lo = np.min([p[2] for p in whole], 0) - step * 3 - rough
+    hi = np.max([p[3] for p in whole], 0) + step * 3 + rough
     n = np.ceil((hi - lo) / step).astype(int) + 1
     grid = np.stack(np.meshgrid(*[np.arange(m) for m in n], indexing="ij"), -1).reshape(-1, 3) * step + lo
 
@@ -78,8 +79,10 @@ def mesh(parts, step, k=0.04, rough=0.0, cut=()):
         d = m - k * np.log(np.exp(-(ds - m) / k).sum(0))
         for f, *_ in cut:
             d = np.maximum(d, -f(p))
-        return d + rough * noise(p)
-    v = field(grid).reshape(n)
+        d = d + rough * noise(p) + (fold(p) if fold else 0)
+        # Teeth, claws and feelers keep their own edges.
+        return np.min([d] + [f(p) for f, *_ in crisp], axis=0)
+    v = np.concatenate([field(grid[i:i + 150000]) for i in range(0, len(grid), 150000)]).reshape(n)
     # Surface nets: one vertex per crossed cell, placed at the mean crossing.
     inside = v < 0
     total, count = np.zeros((*(n - 1), 3)), np.zeros(n - 1)
@@ -137,7 +140,8 @@ def paint(parts, palette, pos, normal, grime):
 
 def write(name, nodes, bones=()):
     """bones: (name, parent index, place) for the first node, whose tuple then ends
-    with the four bones of each vertex and their weights."""
+    with the four bones of each vertex and their weights. A node may end instead with
+    one shape: (name, how far each vertex goes)."""
     blob, views, access, meshes, gl = b"", [], [], [], []
     for title, pivot, (pos, normal, tri), color, *hung in nodes:
         def put(a, target, kind, comp):
@@ -154,10 +158,13 @@ def write(name, nodes, bones=()):
         rgba = np.concatenate([color, np.ones((len(color), 1))], 1)
         attrs = {"POSITION": put((pos - pivot).astype("<f4"), 34962, "VEC3", 5126), "NORMAL": put(normal.astype("<f4"), 34962, "VEC3", 5126),
                  "COLOR_0": put((rgba * 255).round().astype("u1"), 34962, "VEC4", 5121)}
-        if hung:
+        if len(hung) == 2:
             attrs["JOINTS_0"] = put(hung[0].astype("<u2"), 34962, "VEC4", 5123)
             attrs["WEIGHTS_0"] = put(hung[1].astype("<f4"), 34962, "VEC4", 5126)
-        meshes.append({"name": title, "primitives": [{"attributes": attrs, "indices": put(tri.astype("<u4").ravel(), 34963, "SCALAR", 5125), "material": 0}]})
+        shape = {}
+        if len(hung) == 1:
+            shape = {"extras": {"targetNames": [hung[0][0]]}, "weights": [0.0]}
+        meshes.append({"name": title, **shape, "primitives": [{**({"targets": [{"POSITION": put(hung[0][1].astype("<f4"), 34962, "VEC3", 5126)}]} if shape else {}), "attributes": attrs, "indices": put(tri.astype("<u4").ravel(), 34963, "SCALAR", 5125), "material": 0}]})
         gl.append({"name": title, "mesh": len(meshes) - 1, "translation": [float(x) for x in pivot]})
     scene, extra = list(range(len(gl))), {}
     if bones:
@@ -186,21 +193,26 @@ def write(name, nodes, bones=()):
 
 
 def lighten(built, keep):
-    """Drops the triangles that flat areas do not need; normals come from the field."""
-    pos, normal, tri = built
+    """Drops the triangles that flat areas do not need; normals are made again."""
+    pos, _, tri = built
     small, faces = fast_simplification.simplify(pos.astype("f4"), tri.astype("i4"), 1 - keep)
-    near = np.concatenate([((small[i:i + 256, None] - pos[None]) ** 2).sum(-1).argmin(1) for i in range(0, len(small), 256)])
-    return small.astype(float), normal[near], faces
+    small = small.astype(float)
+    # Normals of what is left: the nearest old vertex may face the other way on a thin rib.
+    flat = np.cross(small[faces[:, 1]] - small[faces[:, 0]], small[faces[:, 2]] - small[faces[:, 0]])
+    turned = np.zeros_like(small)
+    for corner in faces.T:
+        np.add.at(turned, corner, flat)
+    return small, turned / np.maximum(np.linalg.norm(turned, axis=1), 1e-12)[:, None], faces
 
 
 def sculpt(name, palette, parts, step, k=0.04, rough=0.0, grime=0.45, keep=1.0):
     nodes = []
     for title, spec in parts.items():
         cut = spec.get("cut", ())
-        m = mesh(spec["add"], spec.get("step", step), spec.get("k", k), spec.get("rough", rough), cut)
+        m = mesh(spec["add"], spec.get("step", step), spec.get("k", k), spec.get("rough", rough), cut, spec.get("fold"), spec.get("crisp", ()))
         if keep < 1:
             m = lighten(m, keep)
-        nodes.append((title, np.array(spec["at"], float), m, paint(spec["add"], palette, m[0], m[1], grime)))
+        nodes.append((title, np.array(spec["at"], float), m, paint(spec["add"] + list(spec.get("crisp", ())), palette, m[0], m[1], grime)))
     write(name, nodes)
 
 
@@ -215,49 +227,41 @@ def limbs(arm, leg):
     return out
 
 
-def drowned():
-    body = [cap((0, .95, 0), (0, 1.25, .02), .13, .15, 0, (1.2, 1, .8)), cap((0, 1.25, .02), (0, 1.47, .03), .16, .13, 0, (1.35, 1, .75)),
-            cap((0, 1.5, .02), (0, 1.60, -.03), .055), cap((0, 1.70, -.06), (0, 1.77, -.03), .085, .1, 1), cap((0, 1.62, -.10), (0, 1.66, -.09), .045, .05, 1)]
-    body += [cap((s * .05 * i, 1.10 + .075 * i, -.115), (s * .15, 1.08 + .08 * i, -.05), .014, .012, 1) for s in (-1, 1) for i in (1, 2, 3)]
-    body += [cap((x, y, z), (x * 1.1, y - .02, z * 1.1), r, r * .6, 2) for x, y, z, r in [(.2, 1.42, .04, .06), (-.13, 1.35, .13, .08), (.09, 1.12, .12, .06), (-.17, 1.02, 0, .05), (.06, 1.80, .02, .05)]]
-    eyes = [cap((s * .036, 1.705, -.16), (s * .036, 1.705, -.13), .022) for s in (-1, 1)] + [cap((-.02, 1.615, -.15), (.02, 1.615, -.15), .013)]
-    arm = lambda s: {"at": (s * .22, 1.42, .03), "add": [cap((s * .22, 1.42, .03), (s * .27, 1.10, .04), .055, .04), cap((s * .27, 1.10, .04), (s * .27, .80, -.03), .042, .03)] +
-                     [cap((s * .27, .80, -.03), (s * (.25 + .018 * i), .62, -.06 + .02 * i), .014, .008) for i in range(4)] + [cap((s * .27, 1.12, .07), (s * .28, 1.02, .07), .045, .02, 2)]}
-    leg = lambda s: {"at": (s * .1, .93, 0), "add": [cap((s * .1, .93, 0), (s * .11, .5, -.02), .08, .055), cap((s * .11, .5, -.02), (s * .11, .09, .02), .055, .035), cap((s * .11, .045, .03), (s * .12, .035, -.14), .045, .035), cap((s * .13, .40, .03), (s * .13, .28, .04), .05, .03, 2)]}
-    sculpt("e03", ["8d8a80", "a39e90", "d8d3c4"], {"Body": {"at": (0, .95, 0), "add": body, "cut": eyes}, **limbs(arm, leg)}, .017, .022, .006, .6)
-
-
-def bearer():
-    body = [cap((0, .95, .15), (0, 1.55, .05), .30, .42, 0, (1.15, 1, .95)), cap((-.42, 1.72, .02), (.42, 1.72, .02), .26, .26), cap((0, 1.62, -.30), (0, 1.52, -.48), .13, .12, 1), cap((0, 1.45, -.46), (0, 1.42, -.53), .07, .06, 1)]
-    body += [cap((x, y, z), (x * .8, y + .1, z + .05), r, r * .85, 2, (1, .85, 1)) for x, y, z, r in [(-.25, 1.95, .28, .28), (.28, 1.98, .25, .26), (0, 2.12, .2, .22), (.02, 1.65, .5, .3)]]
-    body += [ring((0, 1.62, .1), .52, .022, (0, .55, 1), 3, 1.0), ring((0, 1.35, .1), .46, .022, (0, 1, .35), 3, 1.0)]
-    body += [cap((s * .05, 1.35 - .08 * i, -.33 + .02 * i), (s * .24, 1.32 - .08 * i, -.25), .03, .02, 1) for s in (-1, 1) for i in range(4)]
-    eyes = [cap((s * .055, 1.56, -.62), (s * .055, 1.56, -.56), .026) for s in (-1, 1)]
-    arm = lambda s: {"at": (s * .55, 1.72, 0), "add": [cap((s * .55, 1.72, 0), (s * .72, 1.12, -.08), .19, .14), cap((s * .72, 1.12, -.08), (s * .66, .5, -.25), .15, .12, 1), cap((s * .66, .42, -.27), (s * .64, .3, -.33), .13, .11, 1)] +
-                     [cap((s * (.56 + .06 * i), .30, -.36), (s * (.55 + .065 * i), .12, -.40), .038, .02, 1) for i in range(4)]}
-    leg = lambda s: {"at": (s * .22, .9, .15), "add": [cap((s * .22, .9, .15), (s * .28, .48, -.02), .19, .13), cap((s * .28, .48, -.02), (s * .28, .1, .12), .13, .09), cap((s * .28, .07, .13), (s * .3, .06, -.14), .09, .08, 1)]}
-    sculpt("e04", ["4c463f", "6d6156", "7c6749", "2b2723"], {"Body": {"at": (0, .95, .1), "add": body, "cut": eyes}, **limbs(arm, leg)}, .032, .045, .012, .6)
-
-
-def watcher():
-    body = [cap((0, 1.0, 0), (0, 1.5, 0), .09, .13, 0, (1.15, 1, .8)), cap((-.14, 1.56, 0), (.14, 1.56, 0), .05), cap((0, 1.56, 0), (0, 1.80, -.05), .035, .03, 1),
-            box((0, 1.90, -.06), (.24, .17, .30), .035, 2), cap((0, 1.90, -.2), (0, 1.90, -.27), .07, .075, 3), ring((0, 1.90, -.27), .072, .012, (0, 0, 1), 2)]
-    body += [cap((s * .09, 1.98, .04), (s * .10, 2.16, .10), .006, .004, 3) for s in (-1, 1)] + [cap((.03, 1.8, .06), (.06, 1.45, .12), .012, .012, 3), cap((-.03, 1.8, .06), (-.05, 1.4, .12), .012, .012, 3)]
-    glow = {"at": (0, 1.90, -.06), "add": [cap((0, 1.90, -.275), (0, 1.90, -.285), .045, .045, 4)], "step": .012, "rough": 0}
-    arm = lambda s: {"at": (s * .17, 1.55, 0), "add": [cap((s * .17, 1.55, 0), (s * .22, 1.12, .05), .035, .028), cap((s * .22, 1.12, .05), (s * .2, .68, -.06), .028, .02)] + [cap((s * .2, .68, -.06), (s * (.18 + .017 * i), .46, -.09), .010, .006, 1) for i in range(4)]}
-    leg = lambda s: {"at": (s * .07, 1.0, 0), "add": [cap((s * .07, 1.0, 0), (s * .09, .52, -.03), .055, .04), cap((s * .09, .52, -.03), (s * .09, .07, .02), .04, .028), cap((s * .09, .04, .03), (s * .09, .03, -.15), .035, .028, 3)]}
-    sculpt("e05", ["2f363a", "8c8378", "aab0a8", "1b1f22", "ffd9a0"], {"Body": {"at": (0, 1.0, 0), "add": body}, "Glow": glow, **limbs(arm, leg)}, .015, .014, .003, .4)
-
-
 def digger():
-    body = [cap((0, .30, .30), (0, .34, -.05), .10, .14, 0, (1.1, .8, 1)), cap((0, .34, -.05), (0, .29, -.32), .135, .09, 0, (1.1, .8, 1)), cap((0, .27, -.36), (0, .22, -.50), .075, .035, 1), cap((0, .28, .32), (0, .16, .58), .05, .012, 1)]
-    body += [cap((0, .43 - .03 * abs(i - 2), .22 - .12 * i), (0, .50 - .035 * abs(i - 2), .27 - .12 * i), .03, .008, 2) for i in range(5)]
-    mouth = [cap((-.03, .205, -.54), (.03, .205, -.54), .016)]
-    out = {"Body": {"at": (0, .3, 0), "add": body, "cut": mouth}}
+    """A blind burrower: naked folded hide, spade hands, a star of feelers round the nose."""
+    body = [cap((0, .30, .30), (0, .34, .08), .095, .115, 0, (1.1, .85, 1)), cap((0, .34, .10), (0, .33, -.16), .12, .125, 0, (1.1, .85, 1)), cap((0, .32, -.16), (0, .27, -.36), .115, .082, 0, (1.1, .8, 1)),
+            cap((0, .265, -.36), (0, .225, -.49), .068, .036, 1, (1.1, .85, 1)), cap((0, .205, -.36), (0, .185, -.47), .045, .024, 1, (1.2, .7, 1))]
+    body += [cap((0, .28 - .012 * i - .0012 * i * i, .34 + .028 * i), (0, .268 - .012 * i - .0014 * i * i, .36 + .028 * i), .044 - .0036 * i, .036 - .0034 * i, 1) for i in range(10)]
+    body += [cap((0, .435 - .0055 * (i - 4) ** 2 * .5, .26 - .055 * i), (0, .447 - .0055 * (i - 4) ** 2 * .5, .27 - .055 * i), .017, .012, 1) for i in range(10)]
+    # Ribs under the hide, shoulder blades, haunches.
+    for q in (-1, 1):
+        for i in range(6):
+            z = .13 - .045 * i
+            arc = [(q * (.03 + .10 * np.sin(t)), .33 + .09 * np.cos(t), z - .02 * t) for t in np.linspace(.35, 2.2, 6)]
+            body += [cap(a, b, .0105, .0105) for a, b in zip(arc, arc[1:])]
+        body += [cap((q * .07, .405, -.12), (q * .115, .33, -.21), .050, .045), cap((q * .08, .33, .22), (q * .11, .28, .17), .070, .055), cap((q * .045, .300, -.40), (q * .062, .292, -.36), .013, .010), cap((q * .085, .34, -.31), (q * .10, .345, -.295), .020, .009, 1)]
+        body += [cap((q * .010, .196, -.505), (q * .009, .168, -.512), .0075, .005, 2)]
+    star = []
+    for i in range(16):
+        a = i * 2 * np.pi / 16 + .2
+        c, h = np.cos(a), np.sin(a)
+        star += [cap((c * .024, .225 + h * .022, -.515), (c * .050, .225 + h * .046, -.552 + .006 * (i % 3)), .0072, .0050, 3), cap((c * .050, .225 + h * .046, -.552 + .006 * (i % 3)), (c * .066, .225 + h * .060, -.548), .0050, .0024, 3)]
+    mouth = [cap((-.036, .197, -.46), (.036, .197, -.46), .0065), cap((0, .197, -.46), (0, .195, -.52), .013, .02)] + [cap((q * .011, .232, -.53), (q * .012, .230, -.50), .006) for q in (-1, 1)]
+    wrinkle = lambda p: .0021 * np.sin(p[:, 2] * 235 + 5 * noise(p * .8) + p[:, 1] * 40) * np.clip(1.2 - np.abs(p[:, 2] + .27) * 6, .22, 1)
+    out = {"Body": {"at": (0, .3, 0), "add": body, "crisp": star, "cut": mouth, "fold": wrinkle}}
     for side, s in (("Left", -1), ("Right", 1)):
-        out[side + "Arm"] = {"at": (s * .11, .32, -.2), "add": [cap((s * .11, .32, -.2), (s * .27, .26, -.26), .055, .045), cap((s * .27, .26, -.26), (s * .26, .07, -.34), .05, .045, 1)] + [cap((s * (.21 + .04 * i), .06, -.36), (s * (.2 + .045 * i), .015, -.50), .02, .006, 2) for i in range(3)]}
-        out[side + "Leg"] = {"at": (s * .09, .30, .22), "add": [cap((s * .09, .30, .22), (s * .22, .27, .16), .06, .04), cap((s * .22, .27, .16), (s * .21, .05, .26), .04, .03, 1), cap((s * .21, .03, .26), (s * .22, .025, .14), .028, .018, 2)]}
-    sculpt("e06", ["6f655c", "9a8574", "d6cbb0"], out, .013, .018, .004, .5)
+        arm = [cap((s * .10, .33, -.2), (s * .20, .30, -.22), .058, .047), cap((s * .19, .31, -.21), (s * .27, .24, -.27), .046, .042), cap((s * .27, .24, -.27), (s * .265, .10, -.33), .043, .034, 1), cap((s * .25, .24, -.25), (s * .25, .13, -.31), .020, .012, 1),
+               cap((s * .235, .062, -.35), (s * .295, .062, -.345), .036, .034, 1, (1, .6, 1.25))]
+        for i in range(5):
+            x, z = .205 + .030 * i, -.392 + .012 * abs(i - 2)
+            arm += [cap((s * x, .060, z + .03), (s * (x + .006 * (i - 2)), .050, z - .015), .0155, .0125, 1), cap((s * (x + .006 * (i - 2)), .050, z - .015), (s * (x + .010 * (i - 2)), .036, z - .055), .0105, .0070, 2), cap((s * (x + .010 * (i - 2)), .036, z - .055), (s * (x + .012 * (i - 2)), .010, z - .092), .0070, .0018, 2)]
+        out[side + "Arm"] = {"at": (s * .11, .32, -.2), "add": arm, "k": .010, "fold": lambda p: .0013 * np.sin(p[:, 1] * 260 + 5 * noise(p))}
+        leg = [cap((s * .09, .30, .22), (s * .21, .28, .15), .064, .043), cap((s * .21, .28, .15), (s * .215, .13, .25), .038, .024, 1), cap((s * .215, .13, .25), (s * .215, .045, .25), .024, .022, 1), cap((s * .215, .030, .255), (s * .222, .026, .16), .025, .022, 1, (1.2, .8, 1))]
+        for i in range(4):
+            x = .192 + .020 * i
+            leg += [cap((s * x, .024, .155), (s * (x + .004 * (i - 1.5)), .020, .118), .0100, .0075, 1), cap((s * (x + .004 * (i - 1.5)), .020, .118), (s * (x + .006 * (i - 1.5)), .006, .092), .0055, .0014, 2)]
+        out[side + "Leg"] = {"at": (s * .09, .30, .22), "add": leg, "k": .010}
+    sculpt("e06", ["7d6c61", "94796c", "b9ae92", "8e5a52"], out, .0075, .013, .0016, .42, .42)
 
 
 def chain(points, col, size=.055):
@@ -271,61 +275,252 @@ def chain(points, col, size=.055):
     return links
 
 
-def penitent():
-    body = [cap((0, 1.05, .05), (0, 1.62, 0), .17, .24, 0, (1.15, 1, .85)), cap((-.28, 1.84, .02), (.28, 1.80, .02), .13, .16), cap((0, 1.90, -.10), (0, 2.02, -.26), .07, .07, 1), cap((0, 2.1, -.3), (0, 2.22, -.22), .1, .12, 1), cap((0, 2.02, -.38), (0, 2.03, -.42), .055, .04, 1)]
-    body += [cap((x, y, z), (x * 1.5, y + .22, z + .12), .045, .006, 3) for x, y, z in [(.2, 1.92, .1), (-.22, 1.90, .1), (.07, 1.85, .2), (-.08, 1.65, .22), (.09, 1.45, .2)]]
-    body += [ring((0, 1.5, 0), .27, .024, (.2, 1, .1), 2), ring((0, 1.32, .02), .25, .024, (-.25, 1, 0), 2), box((0, 2.12, -.335), (.27, .07, .06), .012, 2)]
-    arm = lambda s: {"at": (s * .36, 1.82, 0), "k": .02, "add": [cap((s * .36, 1.82, 0), (s * .52, 1.42, .04), .1, .075), cap((s * .52, 1.42, .04), (s * .52, 1.36, .02), .10, .10, 1), cap((s * .52, 1.36, .02), (s * .47, .93, -.12), .075, .06), cap((s * .47, .9, -.12), (s * .46, .82, -.15), .08, .06, 1), ring((s * .47, 1.0, -.09), .085, .025, (0, 1, .3), 2)] +
-                     chain([(s * .46, .82, -.15), (s * .47, .45, -.2), (s * .52, .1, -.3), (s * .62, .06, -.75)], 2)}
-    leg = lambda s: {"at": (s * .14, 1.05, .05), "add": [cap((s * .14, 1.05, .05), (s * .2, .6, -.08), .13, .09), cap((s * .2, .6, -.08), (s * .19, .56, -.06), .1, .1, 1), cap((s * .19, .55, -.05), (s * .19, .1, .06), .075, .055), cap((s * .19, .06, .07), (s * .21, .04, -.16), .06, .05, 1), ring((s * .19, .22, .03), .08, .024, (0, 1, 0), 2)]}
-    sculpt("e14", ["3d2f2c", "7a4a3c", "6b6158", "1d1615"], {"Body": {"at": (0, 1.1, 0), "add": body}, **limbs(arm, leg)}, .023, .03, .012, .6)
+def twist(a, b, r, turn, col=0, steps=9, wide=1.0):
+    """A muscle or a root that winds from a to b."""
+    a, b = np.array(a, float), np.array(b, float)
+    along = (b - a) / np.linalg.norm(b - a)
+    side = np.cross(along, [0, 0, 1] if abs(along[2]) < .9 else [1, 0, 0])
+    side /= np.linalg.norm(side)
+    up = np.cross(along, side)
+    path = [a + (b - a) * t + (side * np.cos(turn[0] + turn[1] * t) + up * np.sin(turn[0] + turn[1] * t)) * turn[2] * np.sin(np.pi * t) for t in np.linspace(0, 1, steps)]
+    thick = [r * (.62 + .38 * np.sin(np.pi * t)) * wide for t in np.linspace(0, 1, steps)]
+    return [cap(p, q, u, v, col) for p, q, u, v in zip(path, path[1:], thick, thick[1:])]
+
+
+def collar(c, R, r, axis, col, bolts=10):
+    """An iron band with its bolts."""
+    c, axis = np.array(c, float), np.array(axis, float) / np.linalg.norm(axis)
+    side = np.cross(axis, [0, 1, 0] if abs(axis[1]) < .9 else [1, 0, 0])
+    side /= np.linalg.norm(side)
+    up = np.cross(axis, side)
+    out = [ring(c + axis * h, R, r, axis, col) for h in (-r * .9, r * .9)]
+    for i in range(bolts):
+        o = side * np.cos(i * 2 * np.pi / bolts) + up * np.sin(i * 2 * np.pi / bolts)
+        out.append(cap(c + o * (R + r * .8), c + o * (R + r * 1.7), r * .42, r * .36, col))
+    return out
+
+
+def slag(p, much, size):
+    """Cooled plates: cells pushed out, seams sunk between them."""
+    q = p * size + .35 * noise(p * .9)[:, None]
+    base, first, second = np.floor(q), np.full(len(p), 9.), np.full(len(p), 9.)
+    for i in np.ndindex(3, 3, 3):
+        cell = base + np.array(i) - 1
+        jitter = np.modf(np.sin(cell @ np.array([[127.1, 269.5, 113.5], [311.7, 183.3, 271.9], [74.7, 246.1, 124.6]])) * 43758.5)[0] * .5 + .5
+        gap = np.linalg.norm(cell + jitter - q, axis=1)
+        second = np.where(gap < first, first, np.minimum(second, gap))
+        first = np.minimum(first, gap)
+    return much * (np.exp(-((second - first) / .10) ** 2) - .35 * np.clip(second - first, 0, .6))
 
 
 def blower():
-    body = [cap((0, .5, .25), (0, 1.2, .1), .95, .85, 0, (1.05, 1, .95)), cap((0, 1.7, -.1), (0, 1.75, -.55), .62, .55, 1)]
-    body += [cap((np.cos(a) * .9, .3, .25 + np.sin(a) * .85), (np.cos(a) * 1.55, .02, .25 + np.sin(a) * 1.4), .26, .10, 0) for a in np.linspace(.2, 6.0, 9)]
-    body += [cap((np.cos(a) * .7, 1.3, .3 + np.sin(a) * .5), (np.cos(a) * .95, 2.3 + .2 * np.sin(5 * a), .6 + np.sin(a) * .6), .12, .015, 3) for a in np.linspace(.1, 3.0, 6)]
-    body += [cap((s * .75, .9, .7), (s * 1.3, 1.6, 1.3), .13, .13, 2) for s in (-1, 1)] + [ring((s * 1.02, 1.25, 1.0), .15, .05, (s * .55, .7, .6), 2) for s in (-1, 1)]
-    hole = [cap((0, 1.68, -.55), (0, 1.66, -1.4), .30, .50)]
-    glow = {"at": (0, 1.68, -.5), "add": [cap((0, 1.68, -.55), (0, 1.68, -.62), .27, .3, 4)], "rough": .02}
-    jaw = {"at": (0, 1.42, -.55), "add": [cap((-.3, 1.34, -.72), (.3, 1.34, -.72), .15, .15, 1), cap((0, 1.28, -.6), (0, 1.32, -.98), .17, .13, 1)] + [cap((-.3 + .12 * i, 1.42, -.92 + .05 * abs(i - 2.5)), (-.3 + .12 * i, 1.60, -.96 + .05 * abs(i - 2.5)), .035, .008, 3) for i in range(6)]}
-    sculpt("e15", ["40302c", "6e3f33", "7d7a70", "211817", "ff7a2a"], {"Body": {"at": (0, 0, .2), "add": body, "cut": hole}, "Glow": glow, "Jaw": jaw}, .05, .06, .03, .6)
+    """Rooted muscle grown round an extraction pipe: lips, rows of teeth, a furnace for a throat."""
+    r = np.random.default_rng(15)
+    body = [cap((0, .5, .25), (0, 1.2, .1), .86, .74, 0, (1.05, 1, .95)), cap((0, 1.66, -.05), (0, 1.70, -.42), .56, .50, 0)]
+    for i in range(16):
+        a = i * 2 * np.pi / 16
+        body += twist((np.cos(a) * .98, .18, .25 + np.sin(a) * .92), (np.cos(a) * .50, 1.95 - .25 * np.sin(a), -.05 + np.sin(a) * .42), .125, (a, 2.2, .16), i % 3 == 0)
+    for i in range(13):
+        a = .15 + i * 5.9 / 13
+        far = r.uniform(1.35, 1.75)
+        foot = np.array((np.cos(a) * far, .03, .25 + np.sin(a) * far * .9))
+        body += twist((np.cos(a) * .85, .42, .25 + np.sin(a) * .8), foot, .17, (a, 3, .10), 0) + [cap(foot, foot + (np.cos(a) * .22, -.02, np.sin(a) * .2), .10, .03, 3)]
+    # The lips, swollen and split, folded back over the rim.
+    for i in range(18):
+        a = i * 2 * np.pi / 18
+        body.append(cap((np.cos(a) * .47, 1.69 + np.sin(a) * .47, -.72), (np.cos(a + .25) * .44, 1.69 + np.sin(a + .25) * .44, -.84), .105 + .02 * (i % 2), .085, 1))
+    teeth = []
+    for n, z, R, long in ((20, -.80, .40, .17), (17, -.66, .37, .15)):
+        for i in range(n):
+            a = i * 2 * np.pi / n
+            if np.sin(a) > -.35:
+                teeth.append(cap((np.cos(a) * R, 1.69 + np.sin(a) * R, z), (np.cos(a) * (R - long), 1.69 + np.sin(a) * (R - long), z - .07), .032, .006, 2))
+    for i in range(9):
+        a = .15 + i * 2.85 / 8
+        foot = np.array((np.cos(a) * .62, 1.62, .22 + np.sin(a) * .42))
+        tip = foot * (1.3, 1, 1.3) + (0, r.uniform(.55, 1.0), .15)
+        body += twist(foot, tip, .10, (a, 2, .07), 3, 6)
+    for s in (-1, 1):
+        body += [cap((s * .62, .95, .62), (s * 1.02, 1.30, .98), .125, .125, 4), cap((s * 1.02, 1.30, .98), (s * 1.12, 2.15, 1.10), .125, .125, 4)] + collar((s * .84, 1.12, .80), .155, .036, (s * .40, .35, .36), 4) + collar((s * 1.08, 1.75, 1.05), .155, .036, (s * .10, .85, .12), 4)
+    hole = [cap((0, 1.69, -.35), (0, 1.69, -.62), .26, .36), cap((0, 1.69, -.62), (0, 1.69, -1.4), .37, .42)]
+    hide = lambda p: slag(p, .030, 5.5) * np.clip(1.5 - np.abs(p[:, 1] - .7), .25, 1) + .008 * np.sin(p[:, 1] * 46 + 6 * noise(p * .5))
+    glow = {"at": (0, 1.68, -.5), "add": [cap((0, 1.69, -.40), (0, 1.69, -.47), .25, .28, 5)], "rough": .03, "step": .05}
+    jaw = [cap((-.36, 1.36, -.70), (0, 1.24, -.92), .12, .13, 1), cap((.36, 1.36, -.70), (0, 1.24, -.92), .12, .13, 1), cap((-.2, 1.30, -.62), (.2, 1.30, -.62), .15, .15, 1), cap((0, 1.33, -.62), (0, 1.36, -.98), .10, .055, 0, (1.5, .7, 1))]
+    fangs = [cap((x, 1.36 - .10 * (1 - abs(x) / .4), -.78 - .22 * (1 - abs(x) / .4)), (x * .86, 1.56 - .06 * (1 - abs(x) / .4), -.80 - .20 * (1 - abs(x) / .4)), .034, .006, 2) for x in np.linspace(-.38, .38, 11)]
+    sculpt("e15", ["4a3630", "7a4236", "b9a888", "241a18", "7d7a70", "ff7a2a"], {"Body": {"at": (0, 0, .2), "add": body, "crisp": teeth, "cut": hole, "fold": hide, "k": .035}, "Glow": glow, "Jaw": {"at": (0, 1.42, -.55), "add": jaw, "crisp": fangs, "k": .025, "step": .022, "fold": lambda p: .006 * np.sin(p[:, 0] * 90 + 5 * noise(p))}}, .034, .04, .012, .5, .34)
 
 
 def guardian():
-    body = [cap((0, 2.2, .1), (0, 2.75, -.05), .62, .55, 0, (1.15, 1, 1)), cap((0, 3.1, -.35), (0, 3.3, -.45), .28, .22, 1), cap((0, 2.98, -.62), (0, 2.9, -.68), .13, .09, 1)]
-    body += [cap((x, y, z), (x * 1.7, y + .55, z + .35), .11, .012, 3) for x, y, z in [(.35, 2.95, .1), (-.38, 2.9, .12), (.12, 3.05, .3), (-.16, 2.75, .5), (.3, 2.5, .5)]]
-    body += [cap((s * .1 * i, 2.7 - .13 * i, -.52), (s * (.38 + .03 * i), 2.62 - .13 * i, -.38), .05, .03, 1) for s in (-1, 1) for i in range(4)]
-    glow = {"at": (0, 2.45, -.4), "add": [cap((0, 2.62, -.50), (0, 2.25, -.48), .1, .07, 4)], "rough": .02, "step": .035}
-    out = {"Body": {"at": (0, 2.3, 0), "add": body}, "Glow": glow}
+    """Three limbs under one ribcage, and a skull that hangs between the shoulders."""
+    r = np.random.default_rng(16)
+    body = [cap((0, 2.15, .12), (0, 2.70, 0), .46, .50, 0, (1.15, 1, 1)), cap((-.50, 2.95, .02), (.50, 2.95, .02), .27, .27, 0)]
+    for s in (-1, 1):
+        body += twist((0, 3.16, .15), (s * .66, 2.80, -.05), .17, (0, 2, .05)) + twist((s * .12, 3.05, -.28), (s * .62, 2.78, -.18), .12, (1, 2, .04), 1) + twist((s * .10, 2.86, -.42), (s * .58, 2.66, -.22), .13, (2, 2, .04), 1)
+        # Ribs that no longer hold anything in.
+        for i in range(6):
+            arc = [(s * (.10 + .50 * np.sin(t)), 2.72 - .12 * i - .05 * t, .10 - .62 * np.cos(t - .35) * (1 - .05 * i)) for t in np.linspace(.12, 2.1, 7)]
+            body += [cap(a, b, .042 - .003 * i, .042 - .003 * i, 2) for a, b in zip(arc, arc[1:])]
+        body += twist((s * .22, 2.0, .05), (s * .34, 2.55, .32), .13, (0, 2, .05), 1)
+    teeth = []
+    # Neck and skull, thrust forward.
+    body += twist((0, 2.98, -.10), (0, 3.02, -.60), .17, (0, 3, .03), 1) + [cap((0, 3.10, -.66), (0, 3.06, -.84), .185, .150, 2, (.92, 1, 1)), cap((0, 2.97, -.92), (0, 2.90, -1.00), .085, .070, 2)]
+    for s in (-1, 1):
+        body += [cap((s * .055, 3.125, -.985), (s * .145, 3.12, -.90), .030, .030, 2), cap((s * .15, 3.04, -.86), (s * .09, 2.97, -.97), .030, .026, 2), cap((s * .13, 2.98, -.72), (s * .085, 2.83, -.93), .040, .034, 2), cap((s * .085, 2.83, -.93), (0, 2.80, -1.00), .036, .036, 2)]
+        teeth += [cap((s * (.018 + .030 * i), 2.885, -1.045 + .022 * i), (s * (.018 + .028 * i), 2.835, -1.040 + .022 * i), .0135, .008, 2) for i in range(3)]
+        horn = [(s * .13, 3.20, -.72), (s * .27, 3.34, -.62), (s * .36, 3.40, -.42), (s * .37, 3.50, -.22)]
+        body += [cap(a, b, u, v, 3) for a, b, u, v in zip(horn, horn[1:], (.062, .050, .034), (.050, .034, .008))]
+    for i in range(9):
+        z = -.30 + .085 * i
+        body.append(cap((0, 3.17 - .035 * max(0, i - 4) ** 1.6, z), (0, 3.36 - .035 * max(0, i - 4) ** 1.6 - .012 * i, z + .10), .060, .010, 3))
+    for x, y, z in [(.35, 2.95, .18), (-.38, 2.92, .2), (.2, 2.72, .46), (-.22, 2.66, .46)]:
+        body += twist((x, y, z), (x * 1.9, y + r.uniform(.3, .55), z + .32), .085, (x, 2, .04), 3, 6)
+    eyes = [cap((s * .072, 3.075, -1.06), (s * .068, 3.075, -.90), .043) for s in (-1, 1)] + [cap((s * .014, 3.005, -1.07), (s * .014, 3.03, -.96), .015) for s in (-1, 1)] + [cap((0, 2.55, -.62), (0, 2.30, -.58), .19, .15)]
+    glow = {"at": (0, 2.45, -.4), "add": [cap((0, 2.58, -.34), (0, 2.28, -.32), .16, .12, 5)] + [cap((s * .070, 3.075, -.945), (s * .070, 3.075, -.950), .022, .022, 5) for s in (-1, 1)], "rough": .012, "step": .018, "k": .02}
+    hide = lambda p: slag(p, .020, 7) + .005 * np.sin(p[:, 1] * 70 + 6 * noise(p * .7))
+    out = {"Body": {"at": (0, 2.3, 0), "add": body, "crisp": teeth, "cut": eyes, "fold": lambda p: hide(p) * np.where((p[:, 1] > 2.75) & (p[:, 2] < -.5), .12, 1), "k": .026, "step": .026}, "Glow": glow}
     for title, a in (("LeftLeg", 2.5), ("RightLeg", .64), ("BackLeg", 4.71)):
         c, z = np.cos(a), -np.sin(a)
-        out[title] = {"at": (c * .45, 2.15, z * .4 + .1), "add": [cap((c * .45, 2.15, z * .4 + .1), (c * 1.2, 1.75, z * 1.1 + .1), .26, .2), cap((c * 1.2, 1.75, z * 1.1 + .1), (c * 1.25, 1.62, z * 1.14 + .1), .25, .23, 1), cap((c * 1.24, 1.6, z * 1.14 + .1), (c * 1.12, .2, z * 1.0 + .1), .2, .16), cap((c * 1.12, .14, z + .1), (c * 1.3, .08, z * 1.2 + .1), .22, .12, 1), ring((c * 1.18, .9, z * 1.06 + .1), .21, .05, (0, 1, 0), 2)]}
+        at = lambda R, y: np.array((c * R, y, z * R * .9 + .1))
+        t = np.array((-z, 0, c))
+        leg = twist(at(.40, 2.15), at(1.18, 1.78), .19, (0, 2, .05), 0) + twist(at(.45, 2.02), at(1.15, 1.62), .14, (2, 2, .05), 1) + [cap(at(1.18, 1.80), at(1.27, 1.62), .20, .19, 3)]
+        leg += twist(at(1.25, 1.66), at(1.14, .42), .15, (0, 2.5, .04), 0) + twist(at(1.10, 1.60), at(1.06, .75), .11, (1, 2, .05), 1) + twist(at(1.16, .55), at(1.14, .16), .13, (0, 1, .01), 0, 4)
+        leg += [box(at(1.37, 1.28), (.20, .46, .20), .05, 3, 0, 0), box(at(1.33, .82), (.18, .36, .18), .05, 3)] + collar(at(1.15, .50), .175, .040, (0, 1, 0), 4)
+        for i in (-1, 0, 1):
+            toe = at(1.20, .12) + t * .13 * i
+            tip = at(1.52 - .06 * abs(i), .07) + t * .24 * i
+            leg += [cap(toe, tip, .105, .070, 1), cap(tip, tip * (1.13, 0, 1.13) + (0, .012, 0), .060, .010, 3)]
+        out[title] = {"at": at(.45, 2.15), "add": leg, "fold": hide}
     for side, s in (("Left", -1), ("Right", 1)):
-        out[side + "Arm"] = {"at": (s * .6, 2.75, -.1), "add": [cap((s * .6, 2.75, -.1), (s * 1.05, 2.2, -.45), .2, .15), cap((s * 1.05, 2.2, -.45), (s * .85, 1.45, -.95), .15, .13), cap((s * .85, 1.4, -.98), (s * .78, 1.1, -1.05), .22, .26, 2)]}
-    sculpt("e16", ["35282a", "74473b", "655c55", "1a1415", "ff5a22"], out, .05, .07, .03, .6)
+        arm = twist((s * .58, 2.86, -.05), (s * 1.04, 2.22, -.42), .17, (0, 2, .05), 0) + twist((s * .66, 2.70, -.16), (s * 1.02, 2.24, -.50), .12, (2, 2, .05), 1) + [cap((s * 1.04, 2.24, -.44), (s * 1.05, 2.14, -.50), .15, .15, 3)]
+        arm += twist((s * 1.05, 2.18, -.47), (s * .88, 1.50, -.92), .145, (0, 2, .04), 0) + twist((s * .98, 2.10, -.46), (s * .84, 1.60, -.84), .10, (2, 2, .04), 1) + collar((s * .895, 1.56, -.88), .165, .036, (-s * .17, -.68, -.45), 4)
+        # The fists have set into hammers of slag.
+        arm += [box((s * .84, 1.36, -1.00), (.36, .34, .36), .07, 3, .3 * s, .2), box((s * .80, 1.14, -1.05), (.42, .26, .42), .06, 3, -.3 * s, -.15)] + [cap((s * (.68 + .085 * i), 1.24, -1.22), (s * (.68 + .085 * i), 1.10, -1.24), .055, .048, 3) for i in range(4)]
+        out[side + "Arm"] = {"at": (s * .6, 2.75, -.1), "add": arm, "fold": hide}
+    sculpt("e16", ["3d2d2d", "74443a", "b3a286", "211a1a", "6b645c", "ff5a22"], out, .027, .024, .006, .5, .30)
+
+
+def singer(who):
+    """The front of one person's head, eyes shut: points, faces, colour, and the way the mouth opens."""
+    raw = (OUT.parents[2] / f"assets/models/personnes/{who}.glb").read_bytes()
+    size = int.from_bytes(raw[12:16], "little")
+    doc = json.loads(raw[20:20 + size])
+
+    def table(index):
+        a = doc["accessors"][index]
+        wide = {"SCALAR": 1, "VEC2": 2, "VEC3": 3}[a["type"]]
+        def view(v, kind, count, more=0):
+            return np.frombuffer(raw, kind, count, 28 + size + doc["bufferViews"][v].get("byteOffset", 0) + more)
+        out = view(a["bufferView"], {5126: "<f4", 5125: "<u4", 5123: "<u2"}[a["componentType"]], a["count"] * wide, a.get("byteOffset", 0)).reshape(-1, wide).copy() if "bufferView" in a else np.zeros((a["count"], wide), "<f4")
+        if "sparse" in a:
+            sp = a["sparse"]
+            where = view(sp["indices"]["bufferView"], {5123: "<u2", 5125: "<u4", 5121: "u1"}[sp["indices"]["componentType"]], sp["count"])
+            out[where] = view(sp["values"]["bufferView"], "<f4", sp["count"] * wide).reshape(-1, wide)
+        return out
+    skin = next(m for m in doc["meshes"] if m["name"] == "Corps")
+    part = next(p for p in skin["primitives"] if doc["materials"][p["material"]]["name"].startswith("peau_"))
+    pos, uv, tri = (table(i) for i in (part["attributes"]["POSITION"], part["attributes"]["TEXCOORD_0"], part["indices"]))
+    move = {n: table(t["POSITION"]) for n, t in zip(skin["extras"]["targetNames"], part["targets"])}
+    # The picture's seams split points the sculpture wants whole.
+    _, first, same = np.unique((pos * 8192).round().astype(int), axis=0, return_index=True, return_inverse=True)
+    pos, uv, tri = pos[first].astype(float), uv[first], same.ravel()[tri.reshape(-1, 3)]
+    move = {n: m[first].astype(float) for n, m in move.items()}
+    top, front = pos[:, 1].max(), pos[pos[:, 1] > pos[:, 1].max() - .2][:, 2].min()
+    pos = pos + .94 * move["Clin"] + .30 * move["Rond"] + .20 * move["Douleur"]
+    keep = (pos[:, 1] > top - .275) & (pos[:, 2] < front + .135)
+    tri = tri[keep[tri].all(1)]
+    tri = tri[(tri[:, 0] != tri[:, 1]) & (tri[:, 1] != tri[:, 2]) & (tri[:, 0] != tri[:, 2])]
+    used, at = np.unique(tri, return_inverse=True)
+    dark = (uv[used, 0] > .764) & (uv[used, 1] > .863)
+    middle = np.array([0, top - .125, front + .10])
+    full, sing = pos[used] - middle, (.62 * move["Ouvre"] + .30 * move["Rond"])[used]
+    # Seen from the floor below: a quarter of a portrait's triangles is enough.
+    small, faces = fast_simplification.simplify(full.astype("f4"), at.reshape(-1, 3).astype("i4"), target_count=1400)
+    near = np.concatenate([np.linalg.norm(full - p, axis=1).argmin(keepdims=True) for p in small])
+    return small.astype(float), faces, dark[near], sing[near]
 
 
 def choir():
+    """A trunk of braided muscle. The people it kept lean out of it, eyes shut, and sing."""
     r = np.random.default_rng(6)
-    add = [cap((0, 0, 0), (0, 5.2, 0), 1.15, .5), cap((0, 5.0, 0), (0, 6.6, 0), .5, 1.0)]
-    cut, voids = [], []
-    for i in range(26):
-        a, y = r.uniform(0, 6.28), .5 + i * .18
-        R = 1.18 - .12 * y
-        c, z = np.cos(a), np.sin(a)
-        s = r.uniform(.8, 1.35)
-        n = np.array([c, 0, z])
-        t = np.array([-z, 0, c])
-        f = np.array([c * R, y, z * R])
-        add.append(cap(f - (0, .06 * s, 0), f + (0, .07 * s, 0), .115 * s, .125 * s, 1))
-        add.append(cap(f + n * .1 * s, f + n * .14 * s - (0, .03 * s, 0), .03 * s, .035 * s, 1))
-        for q in (-1, 1):
-            cut.append(cap(f + n * .14 * s + t * q * .05 * s + (0, .05 * s, 0), f + n * .2 * s + t * q * .05 * s + (0, .05 * s, 0), .027 * s))
-        cut.append(cap(f + n * .12 * s - (0, .10 * s, 0), f + n * .2 * s - (0, .13 * s, 0), .042 * s, .05 * s))
-    for a in np.linspace(0, 5.5, 8):
-        add.append(cap((np.cos(a) * .9, .4, np.sin(a) * .9), (np.cos(a) * 2.6, .02, np.sin(a) * 2.6), .3, .08))
-    sculpt("e10", ["3a2b2c", "8a6a5c"], {"Body": {"at": (0, 0, 0), "add": add, "cut": cut}}, .055, .05, .015, .6)
+    R = lambda y: 1.02 - .30 * np.clip(y / 3.2, 0, 1) + .34 * np.clip((y - 4.4) / 2.0, 0, 1) ** 2
+    add = [cap((0, 0, 0), (0, 4.4, 0), .84, .52), cap((0, 4.4, 0), (0, 6.3, 0), .52, .74)]
+    for i in range(15):
+        a = i * 2 * np.pi / 15
+        last = None
+        for y in np.linspace(.1, 6.5, 17):
+            w = a + .42 * y + .12 * np.sin(y * 2.1 + i)
+            p = np.array([np.cos(w) * (R(y) - .10), y, np.sin(w) * (R(y) - .10)])
+            if last is not None:
+                add.append(cap(last, p, .115 + .03 * np.sin(y * 3 + i), .115 + .03 * np.sin(y * 3 + .4 + i), i % 3 == 0))
+            last = p
+    # Roots, and the ragged rim it breathes through.
+    for i in range(11):
+        a = i * 2 * np.pi / 11 + .2
+        far = r.uniform(2.0, 2.9)
+        foot = np.array([np.cos(a) * far, .02, np.sin(a) * far])
+        add += twist((np.cos(a) * .72, .75, np.sin(a) * .72), foot, .24, (a, 3, .12), i % 2) + [cap(foot, foot * 1.22, .11, .02)]
+    for i in range(14):
+        a = i * 2 * np.pi / 14
+        add.append(cap((np.cos(a) * .92, 6.35, np.sin(a) * .92), (np.cos(a) * r.uniform(1.0, 1.35), r.uniform(6.6, 7.1), np.sin(a) * 1.1), .12, .015, 1))
+    voices = [singer(who) for who in ("ana", "marc", "jeanne", "samuel", "mina", "veilleur", "sofia", "varga", "salome", "magasinier")]
+    crowd = [[[], [], [], []] for _ in range(3)]
+    placed = []
+    for i in range(400):
+        if len(placed) == 36:
+            break
+        y = r.uniform(.8, 5.9)
+        a = r.uniform(np.pi * .98, np.pi * 2.02) if r.random() < .82 else r.uniform(0, np.pi)
+        s = r.uniform(2.1, 4.2) if len(placed) > 5 else r.uniform(3.9, 4.6)
+        out = np.array([np.cos(a), 0, np.sin(a)])
+        at = out * (R(y) + .012 * s) + (0, y, 0)
+        if any(np.linalg.norm(at - q) < .100 * (s + z) for q, z in placed):
+            continue
+        placed.append((at, s))
+        # Heads thrown back, each towards the opening above.
+        lift, roll = r.uniform(-.10, .38), r.uniform(-.35, .35)
+        ahead = out + (0, 0, -.45) if out[2] < 0 else out
+        ahead = ahead / np.linalg.norm(ahead) * np.cos(lift) + np.array([0, np.sin(lift), 0])
+        side = np.cross(ahead, [0, 1, 0]); side /= np.linalg.norm(side)
+        up = np.cross(side, ahead)
+        side, up = side * np.cos(roll) + up * np.sin(roll), up * np.cos(roll) - side * np.sin(roll)
+        turn = np.stack([side, up, -ahead]) * s
+        pos, tri, dark, sing = voices[(len(placed) - 1) % len(voices)]
+        # What holds a head: a neck of the same flesh, and folds closing round the face.
+        root = out * (R(y) - .30) + (0, y - .28 * s, 0)
+        add += [cap(root, at - ahead * .050 * s, .100 * s, .066 * s, 1), cap(at - ahead * .02 * s + up * .025 * s, at - ahead * .02 * s - up * .05 * s, .062 * s, .048 * s, 1)]
+        for k in range(12):
+            b, c = k * np.pi / 6, (k + 1) * np.pi / 6
+            p, q = (at - ahead * (.012 + .014 * np.sin(3 * w + i)) * s + (side * np.cos(w) * .080 + up * (np.sin(w) * .112 - .005)) * s for w in (b, c))
+            add.append(cap(p, q, .021 * s, .021 * s, k % 2))
+        group = crowd[len(placed) % 3]
+        start = sum(map(len, group[0]))
+        group[0].append(pos @ turn + at)
+        group[1].append(tri + start)
+        # Skin turns into trunk before the cut edge is reached.
+        edge = np.clip((np.maximum(np.hypot(pos[:, 0] / .078, (pos[:, 1] + .004) / .118), .55 + pos[:, 2] / .075) - .62) / .38, 0, 1)[:, None] ** 1.5
+        tone = np.array([(.72, .58, .52), (.60, .47, .42), (.80, .68, .61), (.54, .43, .39)][len(placed) % 4]) * r.uniform(.85, 1.1)
+        hollow = np.exp(-((np.abs(pos[:, 0]) - .032) ** 2 + (pos[:, 1] - .018) ** 2) / .0004) * .45
+        rough = .5 + .5 * np.clip(noise(pos * 9 + i), -1, 1)
+        group[2].append(np.where(dark[:, None], (.035, .006, .004), (tone * (1 - edge) + np.array((.44, .34, .31)) * edge) * ((1 - hollow) * (.72 + .28 * rough))[:, None]) ** 2.2)
+        group[3].append(sing @ turn)
+    body = lighten(mesh(add, .058, .035, .010, fold=lambda p: .010 * np.sin(p[:, 1] * 38 + 5 * noise(p * .6))), .30)
+    nodes = [("Body", np.zeros(3), body, paint(add, ["6a544d", "94776c"], body[0], body[1], .5))]
+    for i, (pos, tri, color, sing) in enumerate(crowd):
+        pos, tri = np.concatenate(pos), np.concatenate(tri)
+        flat = np.cross(pos[tri[:, 1]] - pos[tri[:, 0]], pos[tri[:, 2]] - pos[tri[:, 0]])
+        normal = np.zeros_like(pos)
+        for corner in tri.T:
+            np.add.at(normal, corner, flat)
+        nodes.append((f"Voix{i + 1}", np.zeros(3), (pos, normal / np.maximum(np.linalg.norm(normal, axis=1), 1e-12)[:, None], tri), np.concatenate(color), ("Chant", np.concatenate(sing))))
+    write("e10", nodes)
+
+
+def spanner():
+    """The Foreman's pipe wrench, held where its handle begins: it points away from the hand."""
+    steel = [cap((0, 0, .10), (0, 0, -.30), .016, .019, 0, (.62, 1, 1)), box((0, .004, -.335), (.026, .066, .075), .008), cap((0, .030, -.36), (0, .046, -.455), .017, .013, 0, (.8, 1, 1)), box((0, .034, -.452), (.024, .060, .026), .005)]
+    jaw = [cap((0, -.034, -.30), (0, -.034, -.415), .010, .010, 1), box((0, -.018, -.418), (.022, .052, .024), .005, 1)] + [ring((0, -.034, z), .013, .0035, (0, 0, 1), 1) for z in np.linspace(-.375, -.325, 5)]
+    eye = [ring((0, 0, .112), .015, .007, (1, 0, 0), 0)]
+    sculpt("cle", ["8d8c86", "5d5a55"], {"Cle": {"at": (0, 0, 0), "add": steel + eye, "crisp": jaw}}, .0052, .006, .0006, .55, .45)
 
 
 def scenery():
@@ -496,53 +691,6 @@ def mountain():
     piece("rotor", ["7c4b2c", "5d6668", "6a6c66"], .06, .02, .5, .008, Body=cradle, Wheel=wheel)
 
 
-def hands():
-    """Right hand around an upright handle at the origin, fingers straight, with a
-    bone in every phalanx, and the forearm that follows it. scripts/mains.gd bends
-    the fingers and mirrors the hand for the left: keep FAN there equal to it here."""
-    # 0 glove, 1 leather, 2 armour, 3 jacket, 4 reflective band
-    tones = ["7d8b94", "4b5358", "e0642f", "e2622c", "f0f4dc", "343a3d"]
-    parts = [cap((.047, -.026, .052), (.043, .026, .012), .021, .019, 0), cap((.050, -.034, .040), (.040, -.022, -.006), .018, .018, 0), cap((.052, .012, .050), (.046, .036, .000), .019, .016, 0), cap((.040, .000, .040), (.034, .000, .008), .020, .018, 1),
-             cap((.054, -.006, .062), (.060, -.012, .100), .028, .030, 0), ring((.060, -.012, .092), .029, .0055, (.05, -.06, 1), 5)]
-    owner = [0] * len(parts)
-    bones = [("Palm", -1, (0, 0, 0))]
-
-    def chain(name, at, ways, radii, tips):
-        parent = 0
-        for j, (way, r) in enumerate(zip(ways, radii)):
-            bones.append(("%s%d" % (name, j), parent, tuple(at)))
-            parent = len(bones) - 1
-            end = at + way
-            parts.append(cap(at, end, r, r * .95, 1 if j in tips else 0))
-            owner.append(parent)
-            at = end
-        return parent
-    for i, (y, r, reach, fan) in enumerate(((.034, .0108, 1.0, 7), (.0115, .0115, 1.06, 2), (-.0115, .0110, 1.02, -3), (-.034, .0095, .92, -9))):
-        way = np.array([0, np.sin(np.radians(fan)), -np.cos(np.radians(fan))])
-        at = np.array([.046, y, -.004])
-        last = chain("Finger%d" % i, at, [way * n * reach for n in (.036, .036, .032, .024)], [r * (1 - .05 * j) for j in range(4)], (3,))
-        parts.append(cap(at + [.0105, 0, -.004], at + way * .024 + [.0095, 0, 0], .0085, .0080, 2, (1, .9, 1)))
-        owner.append(last - 3)
-    chain("Thumb", np.array([.044, .030, .044]), [np.array(w) for w in ((-.012, .026, -.022), (-.006, .012, -.0225), (-.004, .006, -.024))], (.0155, .0130, .0110), (2,))
-    skin = lighten(mesh(parts, .0026, .0022, .0003), .42)
-    # A vertex follows the nearest phalanx, and its neighbours across the joint.
-    far = np.stack([f(skin[0]) for f, *_ in parts], 1)
-    near = np.stack([far[:, [k for k, o in enumerate(owner) if o == b]].min(1) for b in range(len(bones))], 1)
-    best = near.argmin(1)
-    up = np.array([max(b[1], 0) for b in bones])
-    own = np.arange(len(bones))
-    kin = (own[None] == best[:, None]) | (own[None] == up[best][:, None]) | (up[None] == best[:, None])
-    weight = np.where(kin, np.exp(-(near - near.min(1)[:, None]) / .0035), 0)
-    top = np.argsort(-weight, 1)[:, :4]
-    weight = np.take_along_axis(weight, top, 1)
-    hand = ("Hand", np.zeros(3), skin, paint(parts, tones, skin[0], skin[1], .22), top, weight / weight.sum(1)[:, None])
-    # Forearm from the wrist along +Z: cuff, sleeve folds, reflective band.
-    sleeve = [cap((0, 0, .010), (0, 0, .05), .036, .040, 3), cap((0, 0, .05), (.004, -.004, .24), .041, .050, 3), cap((.004, -.004, .24), (0, 0, .52), .051, .062, 3), ring((0, 0, .014), .034, .0075, (0, 0, 1), 5), ring((0, 0, .120), .0415, .0065, (.05, .02, 1), 4), ring((0, 0, .131), .0420, .0065, (.05, .02, 1), 4)]
-    sleeve += [ring((.002, -.002, z), .036 + .055 * z, .0085, (.25 * np.sin(z * 90), .3 * np.cos(z * 70), 1), 3) for z in (.055, .080, .175, .205, .245, .290, .345)]
-    arm = lighten(mesh(sleeve, .006, .006, .0004), .35)
-    write("mains", [hand, ("Arm", np.zeros(3), arm, paint(sleeve, tones, arm[0], arm[1], .22))], bones)
-
-
 def arms():
     """Other tools for the same four jobs. A node is one material, named after it
     (scripts/loadout.gd); the handle stands on Y as in rescue_asset_catalog.gd."""
@@ -606,6 +754,6 @@ def arms():
 
 if __name__ == "__main__":
     # Names on the command line limit the work to those families.
-    for make in (drowned, bearer, watcher, digger, penitent, blower, guardian, choir, scenery, furniture, mountain, hands, arms):
+    for make in (digger, blower, guardian, choir, spanner, scenery, furniture, mountain, arms):
         if len(sys.argv) < 2 or make.__name__ in sys.argv[1:]:
             make()

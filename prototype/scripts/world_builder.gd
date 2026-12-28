@@ -290,6 +290,7 @@ func _process(delta: float) -> void:
 		if is_instance_valid(atmosphere):
 			atmosphere.sample_world(elapsed, incident_stage, reduced_motion)
 			atmosphere.set_flash(pulse, floori(elapsed / 24.0))
+			prologue_coast.spray.sample(false, false, 0.35 + 0.65 * float(atmosphere.snapshot().front), -1.0, reduced_motion)
 		moon.light_energy = 0.60 * (atmosphere.daylight() if is_instance_valid(atmosphere) else 1.0) + pulse
 	if is_instance_valid(atmosphere):
 		maritime_signals.sample(float(atmosphere.snapshot().weather_time),atmosphere.wind_level(),reduced_motion)
@@ -671,7 +672,7 @@ func _build_floor(number: int, spec: Dictionary) -> void:
 	if bool(spec.get("survivor", number in [30,28,26])):
 		var survivor_name: String = str(spec.get("survivor_name", {30:"Ana Rios",28:"Samuel Breton",26:"Nora Haddad"}.get(number,"Rescapé")))
 		var survivor: Node3D = _interaction(floor_node, Vector3(7, y, -6), "survivor", "survivor_%d" % number, number, survivor_name, "Personne isolée. Stabilisez-la puis conduisez-la à la balise de treuil.")
-		_human(survivor, Vector3.ZERO, materials["blue"] if number == 28 else materials["cream"], false, {30: "ana", 28: "samuel", 26: "nora"}.get(number, ""))
+		_human(survivor, Vector3.ZERO, materials["blue"] if number == 28 else materials["cream"], false, {30: "ana", 28: "samuel", 26: "nora"}.get(number, "")).feel(&"Douleur")
 		_label(survivor, Vector3(0, 2.25, 0), survivor_name, 30, Color("a9e5d6"), 0.008)
 	if bool(spec.get("evidence", number in [29,27,26])):
 		var evidence: Node3D = _interaction(floor_node, Vector3(7, y, 6), "evidence", "evidence_%d" % number, number, str(spec.get("evidence_title", "Archive SILLAGE")), str(spec.get("evidence_text", "Un enregistrement antérieur à la catastrophe mentionne des voix venant des fondations.")))
@@ -1005,6 +1006,7 @@ func _build_roof_reception(roof: Node3D) -> void:
 				_box(reception, Vector3(xx, 0.55, 0), Vector3(0.07, 0.08, 2.6), materials["metal"])
 			var patient: Node3D = _human(reception, Vector3(0, 0.79, -0.88), materials["cream"], false, "ana")
 			patient.name = "Patient"
+			patient.feel(&"Soulagement")
 			patient.rotation.x = PI / 2
 			for wheel_x: float in [-0.41, 0.41]:
 				for wheel_z: float in [-0.82, 0.82]:
@@ -1015,6 +1017,7 @@ func _build_roof_reception(roof: Node3D) -> void:
 		else:
 			var patient: Node3D = _human(reception, Vector3.ZERO, materials["blue"] if index == 1 else materials["cream"], false, "samuel" if index == 1 else "nora")
 			patient.name = "Patient"
+			patient.feel(&"Soulagement")
 			if index == 2:
 				# Nora sits on a folding cot, hands on her knees.
 				patient.position.y = 0.50 - patient.get_node("LeftLeg").position.y

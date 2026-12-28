@@ -3,13 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
-uid="uid://bh3it8yuph5hj"
-path="res://.godot/imported/e05.glb-fe7e82b3e0731e9fc912d73ffa251a89.scn"
+uid="uid://wqjymn4jeol6"
+path="res://.godot/imported/sillage.glb-49f3237dbbaa514695b480628b86a924.scn"
 
 [deps]
 
-source_file="res://content/descente/formes/e05.glb"
-dest_files=["res://.godot/imported/e05.glb-fe7e82b3e0731e9fc912d73ffa251a89.scn"]
+source_file="res://assets/models/personnes/sillage.glb"
+dest_files=["res://.godot/imported/sillage.glb-49f3237dbbaa514695b480628b86a924.scn"]
 
 [params]
 

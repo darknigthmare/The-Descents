@@ -35,6 +35,8 @@ var _clock := 0.0
 var _ears: Array[Node3D] = []
 var _cords := {}
 var _flesh: Array[StandardMaterial3D] = []
+## E10: the faces, in three groups that never quite sing together.
+var _voices: Array[MeshInstance3D] = []
 ## F01: 0 asleep, 1 in the air. They warn at a third.
 var stir := 0.0
 var flying := 0.0
@@ -82,15 +84,60 @@ func _exit_tree() -> void:
 
 # --- E02 ------------------------------------------------------------------------
 
-## Someone stands where the voice comes from, always with his back turned.
+const ECHO := preload("res://shaders/answerer.gdshader")
+var _echo: Array[ShaderMaterial] = []
+var _here := 0.0
+
+## Someone stands where the voice comes from, always with his back turned: a
+## recording of him, with gaps, no eyes and no features.
 func _voice() -> void:
-	var cloth := StandardMaterial3D.new()
-	cloth.albedo_color = Color(data.get("cloth", "e0b13c"))
-	_figure = Geometry.human(_course.architecture, self, Vector3.ZERO, cloth, false, data.look)
-	_figure.scale = Vector3.ONE * float(data.get("size", 1.0))
+	_stage(_course.architecture)
 	position = _course.carte.anchors[data.at] + Vector3(data.offset[0], 0, data.offset[1])
 	_figure.rotation.y = float(data.get("turn", 0.0))
 	_figure.visible = false
+
+func _stage(workshop: Node) -> void:
+	var cloth := StandardMaterial3D.new()
+	cloth.albedo_color = Color(data.get("cloth", "e0b13c"))
+	_figure = Geometry.human(workshop, self, Vector3.ZERO, cloth, false, data.look)
+	_figure.scale = Vector3.ONE * float(data.get("size", 1.0))
+	_figure.get_node("Body/Head").set_process(false)
+	for mesh: MeshInstance3D in _figure.find_children("*", "MeshInstance3D", true, false):
+		mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		for i in mesh.mesh.get_surface_count():
+			mesh.set_surface_override_material(i, _recording(mesh.mesh.surface_get_material(i).resource_name, mesh.get_surface_override_material(i)))
+
+func _recording(part: String, worn: Material) -> ShaderMaterial:
+	var kind_of := part.get_slice("_", 0)
+	var copy := ShaderMaterial.new()
+	copy.shader = ECHO
+	copy.set_shader_parameter("tall", 1.7 * _figure.scale.y)
+	if kind_of in ["oeil", "cils", "sourcils"]:
+		copy.set_shader_parameter("absent", 1.0)
+	elif worn is ShaderMaterial and worn.get_shader_parameter("picture") != null:
+		copy.set_shader_parameter("picture", worn.get_shader_parameter("picture"))
+		var skin := kind_of == "peau"
+		copy.set_shader_parameter("dye", worn.get_shader_parameter("tone" if skin else "dye"))
+		copy.set_shader_parameter("light", 1.0 if skin else worn.get_shader_parameter("light"))
+		copy.set_shader_parameter("tinted", 0.0 if skin else 1.0)
+		copy.set_shader_parameter("painted", 1.0 if kind_of == "habit" else 0.0)
+		copy.set_shader_parameter("cut_out", 1.0 if kind_of == "cheveux" else 0.0)
+		copy.set_shader_parameter("blank", 1.0 if skin else 0.0)
+	else:
+		copy.set_shader_parameter("dye", Color("8a857a"))
+	_echo.append(copy)
+	return copy
+
+## It comes and goes in bands; while it calls, the head turns further than a neck does.
+func _flicker(delta: float) -> void:
+	_here = move_toward(_here, 1.0 if showing else 0.0, delta * 2.2)
+	var loud := clampf(calling, 0.0, 1.0) * (0.55 + 0.45 * sin(_clock * 13.0) * sin(_clock * 5.3))
+	for copy in _echo:
+		copy.set_shader_parameter("here", _here)
+		copy.set_shader_parameter("voice", loud)
+	var head: Node3D = _figure.get_node("Body/Head")
+	head.rotation.y = move_toward(head.rotation.y, 2.3 if calling > 0.0 else 0.0, delta * 0.7)
+	_figure.visible = _here > 0.0
 
 func resolved() -> bool:
 	return not _course.offered(data.at)
@@ -110,7 +157,7 @@ func _answer(delta: float, player: CharacterBody3D) -> void:
 			if not showing: _behind = -1.0
 		else:
 			showing = false
-		_figure.visible = showing
+		_flicker(delta)
 		return
 	var distance := player.global_position.distance_to(global_position)
 	_hidden = maxf(0.0, _hidden - delta)
@@ -122,7 +169,7 @@ func _answer(delta: float, player: CharacterBody3D) -> void:
 		_hidden = 12.0
 		_lit = 0.0
 	showing = _hidden <= 0.0 and distance > NEAR and distance < FAR
-	_figure.visible = showing
+	_flicker(delta)
 	_wait -= delta
 	if calling > 0.0:
 		calling -= delta
@@ -182,9 +229,14 @@ func _choir() -> void:
 	var mouth: Node3D = _course.architecture.get_node("Repere_e10")
 	for part: MeshInstance3D in mouth.find_children("*", "MeshInstance3D", true, false):
 		var flesh: StandardMaterial3D = part.material_override
-		flesh.albedo_color = Color(2.0, 2.0, 2.0)
+		if part.get_blend_shape_count() > 0:
+			_voices.append(part)
 		flesh.emission_enabled = true
-		flesh.emission = Color("ff5a2a")
+		# The light is in the cracks of the trunk; the faces only take a little of it.
+		flesh.emission = Color("ff5a2a") if part.get_blend_shape_count() == 0 else Color("1a0804")
+		if part.get_blend_shape_count() == 0:
+			flesh.emission_texture = preload("res://assets/materials/betes/cuir_braise.png")
+			flesh.emission_operator = BaseMaterial3D.EMISSION_OP_MULTIPLY
 		flesh.emission_energy_multiplier = 0.05
 		_flesh.append(flesh)
 	_figure = mouth
@@ -218,9 +270,12 @@ func _sing(delta: float) -> void:
 		links += int(not cut)
 		_cords[mark].emission_energy_multiplier = move_toward(_cords[mark].emission_energy_multiplier, 0.0 if cut else 1.3 + sin(_clock * 3.0) * 0.5 + 1.5 * _course.wave(), delta * 3.0)
 	var over: bool = _course.current_goal().is_empty()
-	var force: float = 0.0 if over else (0.05 + 0.45 * _course.wave()) * (0.4 + 0.3 * links)
+	var force: float = 0.0 if over else (0.4 + 3.2 * _course.wave()) * (0.4 + 0.3 * links)
 	for flesh in _flesh:
 		flesh.emission_energy_multiplier = lerpf(flesh.emission_energy_multiplier, force, minf(1.0, delta * 4.0))
+	for i in _voices.size():
+		var open: float = 0.0 if over else clampf(0.22 + 0.16 * sin(_clock * (1.1 + 0.23 * i) + i * 2.1) + 0.62 * _course.wave(), 0.0, 0.94)
+		_voices[i].set_blend_shape_value(0, lerpf(_voices[i].get_blend_shape_value(0), open * (0.4 + 0.2 * links), minf(1.0, delta * 5.0)))
 	# It draws breath before it pushes: the announcement can be seen from anywhere.
 	var breath: float = 1.0 + (0.06 * _course.wave() + 0.012 * sin(_clock * 1.3)) * (0.0 if over else 1.0)
 	_figure.scale = Vector3(breath, 2.0 - breath, breath)

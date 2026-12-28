@@ -111,7 +111,7 @@ static func aircraft(w: Node3D, parent: Node3D, pos: Vector3, aircraft_name: Str
 	w._light(h,Vector3(0,-0.4,-1.75),Color("d3e9e6"),1.6,10)
 	return {"helicopter":h,"rotor":rotor}
 
-static func human(_w: Node3D, parent: Node3D, pos: Vector3, clothing: Material, helmet: bool, person := "") -> Node3D:
+static func human(_w: Node, parent: Node3D, pos: Vector3, clothing: Material, helmet: bool, person := "") -> Node3D:
 	var p := preload("res://scripts/person.gd").new()
 	p.name = "RescueFigure" if helmet else "CivilianFigure"
 	parent.add_child(p)

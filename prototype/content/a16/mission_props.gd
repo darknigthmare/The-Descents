@@ -6,6 +6,7 @@ const STEEL := Color("#43555d")
 const PALE := Color("#d8e2df")
 
 var _materials: Dictionary = {}
+var _safe := false
 var _client_model: Node3D
 var _body: Node3D
 var _coach: Node3D
@@ -116,6 +117,7 @@ func face_direction(direction: Vector3, delta: float) -> void:
 
 func pose(phase: float, walking: bool, fearful: bool) -> void:
 	var stride := sin(phase) if walking else 0.0
+	_client_model.feel(&"Soulagement" if _safe else &"Peur", 1.0 if fearful or _safe else 0.45)
 	_body.rotation.x = -0.16 if fearful else -0.035
 	_body.position.y = absf(cos(phase)) * 0.017 if walking else 0.0
 	for i in range(2):
@@ -125,6 +127,7 @@ func pose(phase: float, walking: bool, fearful: bool) -> void:
 		_arms[i].rotation.z = -side * (0.12 if fearful else 0.07)
 
 func set_refuge_received(value: bool) -> void:
+	_safe = value
 	_refuge_light.material_override = _material(BEACON, 0.8) if value else _material(ORANGE, 0.35)
 
 func _joint(parent: Node3D, at: Vector3) -> Node3D:

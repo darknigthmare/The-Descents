@@ -51,7 +51,11 @@ func _run() -> void:
 		"res://scripts/coastal_signals.gd", "res://scripts/tower_exterior.gd",
 		"res://assets/weather/ciel_nacre.webp", "res://assets/weather/champ_maritime.png", "res://assets/weather/houle_nacre.png",
 		"res://shaders/nacre_cloud_deck.gdshader", "res://shaders/nacre_resort.gdshader",
-		"res://shaders/nacre_stone.gdshader", "res://shaders/book_spines.gdshader", "res://shaders/contact_shadow.gdshader", "res://shaders/hotel_glass.gdshader"
+		"res://shaders/nacre_stone.gdshader", "res://shaders/book_spines.gdshader", "res://shaders/contact_shadow.gdshader", "res://shaders/hotel_glass.gdshader",
+		"res://shaders/creature_skin.gdshader", "res://shaders/rope_sheath.gdshader", "res://assets/materials/betes/cuir_normal.png", "res://assets/materials/betes/cuir_braise.png",
+		"res://assets/models/personnes/noye.glb", "res://assets/models/personnes/porteur.glb", "res://assets/models/personnes/sillage.glb", "res://assets/models/personnes/penitent.glb",
+		"res://content/descente/formes/e06.glb", "res://content/descente/formes/e15.glb", "res://content/descente/formes/e16.glb",
+		"res://content/descente/formes/e10.glb", "res://content/descente/formes/cle.glb", "res://shaders/answerer.gdshader"
 	]:
 		_check(ResourceLoader.exists(path), "Ressource du littoral absente du paquet : "+path)
 	_check(RescueAssets.all_ids().size() == 16, "The exported kit lost an authored rescue model.")
@@ -632,7 +636,7 @@ func _test_packed_look() -> void:
 			_check(tool != null and not tool.find_children("*", "MeshInstance3D", true, false).is_empty(), "Missing mounted tool: %s %d" % [slot, index])
 			tool.free()
 	loadout.apply({})
-	for path in ["pool_water", "caustics", "person_skin", "person_cloth", "person_hair", "person_kit", "finish", "light_shaft"]:
+	for path in ["pool_water", "caustics", "person_skin", "person_cloth", "person_hair", "person_kit", "finish", "light_shaft", "sun_shafts", "sea_spray", "nacre_sunlit_sky"]:
 		_check(load("res://shaders/" + path + ".gdshader") is Shader, "Missing mounted shader: " + path)
 
 func _collect_residential_models(parent: Node, result: Dictionary) -> void:

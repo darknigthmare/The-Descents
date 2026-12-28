@@ -27,5 +27,12 @@ void fragment() {
 	SSS_STRENGTH = 0.20;
 	flesh = 1.0;
 	BACKLIGHT = vec3(0.14, 0.03, 0.016);
-	
+	// The inside of the mouth has its own corner of the picture, out of the light.
+	if (UV.x > 0.764 && UV.y > 0.863) {
+		ALBEDO *= 0.06;
+		SPECULAR = 0.0;
+		SSS_STRENGTH = 0.0;
+		flesh = 0.0;
+		BACKLIGHT = vec3(0.0);
+	}
 }

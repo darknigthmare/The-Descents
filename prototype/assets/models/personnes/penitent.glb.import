@@ -3,13 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
-uid="uid://b6tnl0qevmdjy"
-path="res://.godot/imported/e04.glb-8322b814bc3069d45f83fb3e4f7cb0c5.scn"
+uid="uid://bh0ap8hvkm5rd"
+path="res://.godot/imported/penitent.glb-1939529f2da72652775ac0ee46f527f9.scn"
 
 [deps]
 
-source_file="res://content/descente/formes/e04.glb"
-dest_files=["res://.godot/imported/e04.glb-8322b814bc3069d45f83fb3e4f7cb0c5.scn"]
+source_file="res://assets/models/personnes/penitent.glb"
+dest_files=["res://.godot/imported/penitent.glb-1939529f2da72652775ac0ee46f527f9.scn"]
 
 [params]
 

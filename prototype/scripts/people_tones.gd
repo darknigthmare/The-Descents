@@ -11,12 +11,16 @@ const LIGHT := {
 	"cheveux_toigo_blunt_bob": 0.5297,
 	"cheveux_toigo_curled_under_bob": 0.3614,
 	"cheveux_toigo_inverted_bob": 0.7432,
+	"habit_donitz_monk_robe": 0.2793,
+	"habit_donitz_monk_robe_hood": 0.161,
+	"habit_elvs_crude_t-shirt_male": 0.9681,
 	"habit_female_casualsuit01": 0.2131,
 	"habit_female_elegantsuit01": 0.1785,
 	"habit_male_casualsuit01": 0.2842,
 	"habit_male_casualsuit03": 0.1174,
 	"habit_male_casualsuit05": 0.1511,
 	"habit_male_casualsuit06": 0.5333,
+	"habit_male_elegantsuit01": 0.2054,
 	"habit_male_worksuit01": 0.4271,
 	"habit_toigo_basic_tucked_t-shirt": 0.5136,
 	"habit_toigo_fisherman_sweater": 0.2634,
@@ -50,4 +54,11 @@ const PEOPLE := {
 	"secours_2": {"tone": "e4c0a4", "dye": "2a1c16"},
 	"secours_3": {"tone": "ffffff", "dye": "120e0d"},
 	"secours_4": {"tone": "ffffff", "dye": "191514"},
+}
+## Threats on a human body: tint, dye, then the colour, the share and the embers of their deposit.
+const CREATURES := {
+	"noye": {"tone": "b9bdb4", "dye": "8f8b80", "crust": "a8a294", "share": 0.55, "ember": 0.0},
+	"porteur": {"tone": "8f8a80", "dye": "2a201a", "crust": "4a4034", "share": 0.62, "ember": 0.0},
+	"sillage": {"tone": "9d9c98", "dye": "2a201a", "crust": "20262a", "share": 0.2, "ember": 0.0},
+	"penitent": {"tone": "7a4f42", "dye": "14100e", "crust": "1b1310", "share": 0.55, "ember": 1.0},
 }
