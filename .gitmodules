@@ -20,3 +20,7 @@
 [submodule ".ai-tools/upstream/3dviz-pro-max"]
 	path = .ai-tools/upstream/3dviz-pro-max
 	url = https://github.com/viettranx/3dviz-pro-max.git
+
+[submodule ".ai-tools/agent-sprite-forge/upstream"]
+	path = .ai-tools/agent-sprite-forge/upstream
+	url = https://github.com/0x0funky/agent-sprite-forge.git
